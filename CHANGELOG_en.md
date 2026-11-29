@@ -6,7 +6,7 @@ What changed in each version of Waytrace: what's new, what was adjusted and what
 
 ---
 
-## 1.0.9 · In progress
+## 1.0.9 · In review
 
 **New**
 
@@ -20,7 +20,7 @@ What changed in each version of Waytrace: what's new, what was adjusted and what
 - Parallel Footprints: the system sharing screen showed a blank document instead of the Waytrace icon.
 - In English, a few labels on Places were cut off or left in Chinese.
 
-## 1.0.8 · In review
+## 1.0.8 · 2026-11-27
 
 **Changed**
 
