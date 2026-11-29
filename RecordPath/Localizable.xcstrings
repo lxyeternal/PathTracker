@@ -11582,6 +11582,46 @@
         }
       }
     },
+    "这份邀请只能发给指定的人": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This invitation only goes to people you name"
+          }
+        }
+      }
+    },
+    "换成可以转发的链接": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Switch to a Link You Can Forward"
+          }
+        }
+      }
+    },
+    "用“信息”或“邮件”邀请": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Invite by Messages or Mail"
+          }
+        }
+      }
+    },
+    "你的共享是早期版本建立的，只能通过“信息”或“邮件”邀请，发不到微信等应用。换成新链接后可以发到任何地方，但已经在看你足迹的朋友需要再打开一次新的邀请。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your share was made by an earlier version and can only invite people through Messages or Mail, not WeChat or other apps. A new link can be sent anywhere, but friends who already see your footprints will need to open the new invitation once."
+          }
+        }
+      }
+    },
     "停止与所有人共享？": {
       "localizations": {
         "en": {

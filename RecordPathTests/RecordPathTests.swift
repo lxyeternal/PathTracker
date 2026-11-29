@@ -1564,3 +1564,24 @@ struct ParallelFootprintTests {
         #expect(ParallelMatch.compare(mine: Array(mine.values), theirs: Array(theirs.values)).passedBy.isEmpty)
     }
 }
+
+/// With every fix coming in, a stop is told from fixes that stay where they are.
+struct StillnessTests {
+    private func fix(_ metres: Double, accuracy: Double = 10) -> CLLocation {
+        CLLocation(coordinate: CLLocationCoordinate2D(latitude: 30 + metres / 111_000, longitude: 120),
+                   altitude: 0, horizontalAccuracy: accuracy, verticalAccuracy: 5, timestamp: Date())
+    }
+
+    @Test func theFirstGoodFixCountsAndAPoorOneNeverDoes() {
+        #expect(LocationEngine.hasMoved(to: fix(0), from: nil, maxAccuracy: 65, minStep: 8))
+        #expect(!LocationEngine.hasMoved(to: fix(500, accuracy: 200), from: fix(0), maxAccuracy: 65, minStep: 8))
+        #expect(!LocationEngine.hasMoved(to: fix(0, accuracy: -1), from: nil, maxAccuracy: 65, minStep: 8))
+    }
+
+    @Test func wanderingOnTheSpotIsNotMoving() {
+        #expect(!LocationEngine.hasMoved(to: fix(5), from: fix(0), maxAccuracy: 65, minStep: 8))
+        // A vague fix has to get further before it means anything.
+        #expect(!LocationEngine.hasMoved(to: fix(15, accuracy: 40), from: fix(0), maxAccuracy: 65, minStep: 8))
+        #expect(LocationEngine.hasMoved(to: fix(12), from: fix(0), maxAccuracy: 65, minStep: 8))
+    }
+}

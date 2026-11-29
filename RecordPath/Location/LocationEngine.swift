@@ -77,6 +77,8 @@ final class LocationEngine {
     private var isUpdatingQuietly = false
     /// Stands in for live updates' "stationary": no fix for a while means the phone is still.
     private var stillTask: Task<Void, Never>?
+    /// Where the phone last got to; fixes that stay around it don't count as moving.
+    private var quietReference: CLLocation?
     /// Whether fixes are coming in, from either source.
     private var isUpdating: Bool { updatesTask != nil || isUpdatingQuietly }
     private var anchor: (location: CLLocation, since: Date, latSum: Double, lonSum: Double, count: Int)?
@@ -256,7 +258,11 @@ final class LocationEngine {
             // pauses updates in the background it doesn't bring them back on its own.
             quietManager.pausesLocationUpdatesAutomatically = false
             quietManager.desiredAccuracy = detailed ? kCLLocationAccuracyBest : kCLLocationAccuracyNearestTenMeters
-            quietManager.distanceFilter = detailed ? kCLDistanceFilterNone : 5
+            // Never a distance in metres: with significant changes also on, iOS suspends an app
+            // in the background that asks for filtered fixes, and the path came out as a few
+            // points joined by straight lines. Every fix comes in; `record` keeps one every
+            // few metres.
+            quietManager.distanceFilter = kCLDistanceFilterNone
             quietManager.activityType = detailed ? .fitness : .other
             quietManager.startUpdatingLocation()
             isUpdatingQuietly = true
@@ -305,6 +311,7 @@ final class LocationEngine {
     private func stopQuietUpdates() {
         stillTask?.cancel()
         stillTask = nil
+        quietReference = nil
         guard isUpdatingQuietly else { return }
         quietManager.stopUpdatingLocation()
         isUpdatingQuietly = false
@@ -476,12 +483,28 @@ final class LocationEngine {
     /// Fixes from the plain location manager, oldest first.
     private func handleQuiet(_ locations: [CLLocation]) {
         guard isUpdatingQuietly else { return }
-        locations.forEach(handle)
-        watchForStillness()
+        var moved = stillTask == nil
+        for location in locations {
+            handle(location)
+            if Self.hasMoved(to: location, from: quietReference, maxAccuracy: Tuning.maxAccuracy, minStep: Tuning.minStepDistance) {
+                quietReference = location
+                moved = true
+            }
+        }
+        if moved { watchForStillness() }
     }
 
-    /// A phone that isn't moving sends no fixes (they come every few metres), so a quiet
-    /// half minute, with the motion chip agreeing, is what live updates called stationary.
+    /// Whether a fix is somewhere new, rather than the same spot reported again: fixes come
+    /// every second whether the phone moves or not, and wander by a few metres indoors.
+    nonisolated static func hasMoved(to location: CLLocation, from reference: CLLocation?,
+                                     maxAccuracy: CLLocationAccuracy, minStep: CLLocationDistance) -> Bool {
+        guard location.horizontalAccuracy > 0, location.horizontalAccuracy <= maxAccuracy else { return false }
+        guard let reference else { return true }
+        return location.distance(from: reference) >= max(minStep, location.horizontalAccuracy * 0.5)
+    }
+
+    /// Half a minute without getting anywhere, with the motion chip agreeing, is what live
+    /// updates called stationary.
     private func watchForStillness() {
         stillTask?.cancel()
         stillTask = Task { [weak self] in

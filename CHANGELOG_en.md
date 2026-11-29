@@ -14,6 +14,10 @@ What changed in each version of Waytrace: what's new, what was adjusted and what
 
 **Fixed**
 
+- With location set to “Always”, routes recorded in the background came out broken, as straight lines between a few points. The whole route is recorded in the background again.
+- Parallel Footprints: the share sheet took a long time to appear after tapping Invite a Friend.
+- Parallel Footprints: with a share made by an early version, the invitation couldn’t be sent to WeChat or other apps, and tapping them did nothing. The app now says so and offers a link that can be forwarded.
+- Parallel Footprints: the system sharing screen showed a blank document instead of the Waytrace icon.
 - In English, a few labels on Places were cut off or left in Chinese.
 
 ## 1.0.8 · In review

@@ -59,4 +59,9 @@ struct ParallelInviteTests {
             #expect(ParallelSharing.shareLink(fromInvite: invite)?.absoluteString == "https://\(host)/share/0a1B2c3D4e5F6g7H8")
         }
     }
+
+    /// Apple's sharing screen shows a blank document when it's given no picture.
+    @MainActor @Test func theSharingScreenHasTheAppIcon() {
+        #expect(InviteSharing.appIcon?.pngData()?.isEmpty == false)
+    }
 }

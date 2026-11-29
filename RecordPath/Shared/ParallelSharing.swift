@@ -62,6 +62,10 @@ final class ParallelSharing {
     @ObservationIgnored private var lastUpload = Date.distantPast
     @ObservationIgnored private var lastSummary = ""
     @ObservationIgnored private var lastInvite: (link: URL, at: Date)?
+    /// The share as last seen with a link anyone can open, so inviting doesn't ask iCloud again.
+    @ObservationIgnored private var readyShare: CKShare?
+    /// iCloud refused to open up an older share; asking again each time only makes inviting slow.
+    @ObservationIgnored private var upgradeRefused = false
 
     private init() {}
 
@@ -72,14 +76,14 @@ final class ParallelSharing {
     /// The share of this person's footprint zone, made the first time; the days are uploaded
     /// before anyone is invited.
     func prepareShare() async throws -> CKShare {
+        if let readyShare {
+            startSharing()
+            return readyShare
+        }
         do {
-            guard try await container.accountStatus() == .available else { throw CKError(.notAuthenticated) }
-            // Each zone and record reports its own result; a failure there doesn't throw by itself.
-            let zones = try await privateDB.modifyRecordZones(saving: [CKRecordZone(zoneID: zoneID)], deleting: [])
-            _ = try zones.saveResults[zoneID]?.get()
             let share: CKShare
             if let existing = try await existingShare() {
-                if existing.publicPermission == .none {
+                if existing.publicPermission == .none, !upgradeRefused {
                     // Shares from before invitations went through a link anyone can forward.
                     existing.publicPermission = .readOnly
                     do {
@@ -88,39 +92,74 @@ final class ParallelSharing {
                     } catch {
                         // iCloud can refuse to change an older share (one made through Apple's
                         // sharing screen carries single-use links). The share as it is still
-                        // works: the invitation then goes through Apple's screen instead.
+                        // works for people invited by name; `replaceShare` makes a new one.
                         Diagnostics.record("parallel share kept private: \(error)")
+                        upgradeRefused = true
                         share = try await existingShare() ?? existing
                     }
                 } else {
                     share = existing
                 }
             } else {
-                let made = CKShare(recordZoneID: zoneID)
-                made[CKShare.SystemFieldKey.title] = String(localized: "漫迹 · 平行足迹", bundle: .appLanguage)
-                // The invitation is a link that can be forwarded in any chat app. Whoever opens it
-                // can accept, but nobody appears in the app until both have shared.
-                made.publicPermission = .readOnly
-                let saved = try await privateDB.modifyRecords(saving: [made], deleting: [])
-                // The share as the server keeps it, with the link the invitation needs.
-                guard let result = saved.saveResults[made.recordID], let stored = try result.get() as? CKShare else {
-                    throw CKError(.internalError)
-                }
-                share = stored
+                share = try await makeShare()
             }
-            isSharing = true
+            if share.publicPermission != .none, share.url != nil { readyShare = share }
             Diagnostics.record("parallel share ready link=\(share.url != nil)")
-            // The history goes up in the background: the invitation shouldn't wait for years
-            // of days to upload.
-            Task {
-                do { try await self.upload(force: true) } catch { self.lastError = Self.describe(error) }
-            }
+            startSharing()
             return share
         } catch {
             log.error("Couldn't prepare the share: \(error.localizedDescription)")
             Diagnostics.record("parallel share failed \(error)")
             lastError = Self.describe(error)
             throw error
+        }
+    }
+
+    /// Swaps a share that only lets in people invited by name for one with a link that can be
+    /// sent anywhere. Friends on the old share have to open the new link to see this person again.
+    func replaceShare() async throws -> CKShare {
+        do {
+            if let existing = try await existingShare() {
+                let deleted = try await privateDB.modifyRecords(saving: [], deleting: [existing.recordID])
+                _ = try deleted.deleteResults[existing.recordID]?.get()
+            }
+            let share = try await makeShare()
+            readyShare = share
+            upgradeRefused = false
+            Diagnostics.record("parallel share replaced link=\(share.url != nil)")
+            startSharing()
+            return share
+        } catch {
+            Diagnostics.record("parallel share replace failed \(error)")
+            lastError = Self.describe(error)
+            throw error
+        }
+    }
+
+    /// A new share of the footprint zone, with a link that can be forwarded in any chat app.
+    /// Whoever opens it can accept, but nobody appears in the app until both have shared.
+    private func makeShare() async throws -> CKShare {
+        guard try await container.accountStatus() == .available else { throw CKError(.notAuthenticated) }
+        // Each zone and record reports its own result; a failure there doesn't throw by itself.
+        let zones = try await privateDB.modifyRecordZones(saving: [CKRecordZone(zoneID: zoneID)], deleting: [])
+        _ = try zones.saveResults[zoneID]?.get()
+        let made = CKShare(recordZoneID: zoneID)
+        made[CKShare.SystemFieldKey.title] = String(localized: "漫迹 · 平行足迹", bundle: .appLanguage)
+        made.publicPermission = .readOnly
+        let saved = try await privateDB.modifyRecords(saving: [made], deleting: [])
+        // The share as the server keeps it, with the link the invitation needs.
+        guard let result = saved.saveResults[made.recordID], let stored = try result.get() as? CKShare else {
+            throw CKError(.internalError)
+        }
+        return stored
+    }
+
+    /// The history goes up in the background: the invitation shouldn't wait for years of days
+    /// to upload.
+    private func startSharing() {
+        isSharing = true
+        Task {
+            do { try await self.upload(force: true) } catch { self.lastError = Self.describe(error) }
         }
     }
 
@@ -266,7 +305,10 @@ final class ParallelSharing {
         var byID: [String: Friend] = [:]
         var invited = 0, zones = 0
 
-        if let share = try? await privateDB.record(for: CKRecord.ID(recordName: CKRecordNameZoneWideShare, zoneID: zoneID)) as? CKShare {
+        let mine = try? await privateDB.record(for: CKRecord.ID(recordName: CKRecordNameZoneWideShare, zoneID: zoneID)) as? CKShare
+        // Kept for the invite button, which then opens without waiting on iCloud.
+        readyShare = mine.flatMap { $0.publicPermission != .none && $0.url != nil ? $0 : nil }
+        if let share = mine {
             for participant in share.participants where participant.role != .owner {
                 invited += 1
                 guard let id = participant.userIdentity.userRecordID?.recordName else { continue }
@@ -404,6 +446,7 @@ final class ParallelSharing {
             if let share = try? await privateDB.record(for: CKRecord.ID(recordName: CKRecordNameZoneWideShare, zoneID: zoneID)) as? CKShare,
                let participant = share.participants.first(where: { $0.userIdentity.userRecordID?.recordName == friend.id }) {
                 share.removeParticipant(participant)
+                readyShare = nil
                 let saved = try await privateDB.modifyRecords(saving: [share], deleting: [])
                 _ = try saved.saveResults[share.recordID]?.get()
             }
@@ -427,6 +470,8 @@ final class ParallelSharing {
             lastError = Self.describe(error)
         }
         isSharing = false
+        readyShare = nil
+        upgradeRefused = false
         Self.uploadedFingerprints = [:]
         await refresh()
     }

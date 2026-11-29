@@ -64,6 +64,8 @@ struct ParallelView: View {
     @State private var confirmingStopAll = false
     @State private var stopping: ParallelSharing.Friend?
     @State private var working = false
+    /// An older share that can't be sent as a link, waiting for the person to choose.
+    @State private var lockedShare: CKShare?
 
     var body: some View {
         List {
@@ -137,6 +139,16 @@ struct ParallelView: View {
                 }
             }
         }
+        .confirmationDialog("这份邀请只能发给指定的人",
+                            isPresented: Binding(get: { lockedShare != nil }, set: { if !$0 { lockedShare = nil } }),
+                            titleVisibility: .visible, presenting: lockedShare) { share in
+            Button("换成可以转发的链接") { replaceShare() }
+            Button("用“信息”或“邮件”邀请") {
+                CloudSharing.present(share: share, container: sharing.container) { Task { await sharing.refresh() } }
+            }
+        } message: { _ in
+            Text("你的共享是早期版本建立的，只能通过“信息”或“邮件”邀请，发不到微信等应用。换成新链接后可以发到任何地方，但已经在看你足迹的朋友需要再打开一次新的邀请。")
+        }
         .confirmationDialog("停止与所有人共享？", isPresented: $confirmingStopAll, titleVisibility: .visible) {
             Button("停止共享并删除", role: .destructive) { Task { await sharing.stopAll() } }
         } message: {
@@ -195,9 +207,28 @@ struct ParallelView: View {
             defer { working = false }
             do {
                 let share = try await sharing.prepareShare()
-                InviteSharing.present(share: share) { Task { await sharing.refresh() } }
+                // An older share has no link to forward: say so, rather than open a screen
+                // where WeChat and the rest do nothing.
+                if share.publicPermission == .none {
+                    lockedShare = share
+                } else {
+                    InviteSharing.present(share: share) { Task { await sharing.refresh() } }
+                }
             } catch {
                 // The reason stays on screen: without it the button seems to do nothing.
+                await sharing.refresh(keepingError: true)
+            }
+        }
+    }
+
+    private func replaceShare() {
+        working = true
+        Task {
+            defer { working = false }
+            do {
+                let share = try await sharing.replaceShare()
+                InviteSharing.present(share: share) { Task { await sharing.refresh() } }
+            } catch {
                 await sharing.refresh(keepingError: true)
             }
         }
@@ -361,16 +392,18 @@ enum InviteSharing {
             metadata.title = String(localized: "漫迹 · 平行足迹邀请", bundle: .appLanguage)
             metadata.originalURL = url
             metadata.url = url
-            if let icon = Self.appIcon { metadata.iconProvider = NSItemProvider(object: icon) }
+            if let icon = InviteSharing.appIcon { metadata.iconProvider = NSItemProvider(object: icon) }
             return metadata
         }
 
-        private static var appIcon: UIImage? {
-            let icons = Bundle.main.object(forInfoDictionaryKey: "CFBundleIcons") as? [String: Any]
-            let primary = icons?["CFBundlePrimaryIcon"] as? [String: Any]
-            let files = primary?["CFBundleIconFiles"] as? [String]
-            return files?.last.flatMap { UIImage(named: $0) }
-        }
+    }
+
+    /// The app's own icon, for share sheets and previews.
+    nonisolated static var appIcon: UIImage? {
+        let icons = Bundle.main.object(forInfoDictionaryKey: "CFBundleIcons") as? [String: Any]
+        let primary = icons?["CFBundlePrimaryIcon"] as? [String: Any]
+        let files = primary?["CFBundleIconFiles"] as? [String]
+        return files?.last.flatMap { UIImage(named: $0) } ?? UIImage(named: "AppIcon")
     }
 }
 
@@ -396,6 +429,11 @@ enum CloudSharing {
 
         func itemTitle(for csc: UICloudSharingController) -> String? {
             String(localized: "漫迹 · 平行足迹", bundle: .appLanguage)
+        }
+
+        /// Without one the screen shows a blank document.
+        func itemThumbnailData(for csc: UICloudSharingController) -> Data? {
+            InviteSharing.appIcon?.pngData()
         }
 
         func cloudSharingController(_ csc: UICloudSharingController, failedToSaveShareWithError error: Error) { onChange() }
