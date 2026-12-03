@@ -6,6 +6,17 @@ What changed in each version of Waytrace: what's new, what was adjusted and what
 
 ---
 
+## Next version
+
+**Added**
+
+- The CSV that footprint recorders export can be imported as it is, with no need to convert it to GPX first. The unshifted coordinates are read, and fixes the recorder rated more than 100 m off are left out.
+
+**Fixed**
+
+- Stray points from a fix thrown back and forth between far cell towers are now taken out even when several come in a row. Tidy Tracks does the same for tracks already imported.
+- In English, the city count beside Cities on the Places page no longer carries a Chinese character.
+
 ## 1.0.10 · In review
 
 **New**

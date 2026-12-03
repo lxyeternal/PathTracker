@@ -27,6 +27,15 @@ enum TrackCleaner {
         /// faster than the track was moving.
         static let fastLeap: Double = 15
         static let timesFaster: Double = 4
+        /// A fix thrown between far cell towers goes back and forth, each step a leap, before it
+        /// comes home: this many points at most, turning back on itself this many times. Fewer
+        /// turns could be a real trip out and back, unless it lands on a spot already known to
+        /// be a false one.
+        static let longestRun = 6
+        static let turns = 3
+        static let towerRadius: Double = 150
+        /// A leap to a known false spot may come back a little farther from where it left.
+        static let towerReturnShare: Double = 0.35
         /// Nothing for this long is a break, not a line.
         static let silence: TimeInterval = 10 * 60
         static let intervalsOfSilence: Double = 6
@@ -40,7 +49,22 @@ enum TrackCleaner {
         let sorted = points
             .filter { abs($0.latitude) <= 90 && abs($0.longitude) <= 180 && ($0.latitude != 0 || $0.longitude != 0) }
             .sorted { $0.timestamp < $1.timestamp }
+        // The same far towers are landed on again and again. What the first pass is sure of
+        // tells the second where they are, and it takes out the leaps to them it wasn't sure of.
+        var towers: [TrackPoint] = []
+        var (cleaned, found) = sweep(sorted, towers: towers)
+        for _ in 0..<2 where found.count > towers.count {
+            towers = found
+            (cleaned, found) = sweep(sorted, towers: towers)
+        }
+        cleaned.segments = split(cleaned.kept)
+        return cleaned
+    }
+
+    /// One pass over the points, and the ones it took out.
+    private static func sweep(_ sorted: [TrackPoint], towers: [TrackPoint]) -> (Cleaned, [TrackPoint]) {
         var cleaned = Cleaned()
+        var taken: [TrackPoint] = []
         cleaned.kept.reserveCapacity(sorted.count)
 
         // The last few steps kept: what "normal" looks like just before a leap.
@@ -53,9 +77,10 @@ enum TrackCleaner {
                 continue
             }
             let drift = leap(from: last, at: index, in: sorted, step: median(steps), speed: median(speeds),
-                             known: steps.count >= 3)
+                             known: steps.count >= 3, towers: towers)
             if drift > 0 {
                 cleaned.removed += drift
+                taken.append(contentsOf: sorted[index..<(index + drift)])
                 index += drift
                 continue
             }
@@ -67,30 +92,55 @@ enum TrackCleaner {
             cleaned.kept.append(point)
             index += 1
         }
-        cleaned.segments = split(cleaned.kept)
-        return cleaned
+        return (cleaned, taken)
     }
 
     /// How many points from `index` are a leap away and back; 0 when the track just carries on.
     private static func leap(from start: TrackPoint, at index: Int, in points: [TrackPoint],
-                             step: Double, speed: Double, known: Bool) -> Int {
+                             step: Double, speed: Double, known: Bool, towers: [TrackPoint]) -> Int {
         let first = points[index]
         let out = distance(start, first)
         let far = max(known ? Tuning.needle : Tuning.needleWithoutHistory, step * Tuning.stepsAway)
         guard out >= far else { return 0 }
-        for count in 1...3 where index + count < points.count {
+        // The longest run first: a point in the middle of a run can look like its way home.
+        for count in (1...Tuning.longestRun).reversed() where index + count < points.count {
+            let run = points[index..<(index + count)]
             let last = points[index + count - 1], after = points[index + count]
             let back = distance(last, after)
-            guard back >= far, distance(start, after) <= Tuning.returnShare * min(out, back) else { continue }
+            guard back >= far, run.allSatisfy({ distance(start, $0) >= far }) else { continue }
+            // A spot is known to be false from another time it was landed on, not from this one.
+            let onTower = run.contains { point in
+                towers.contains { ($0.timestamp < start.timestamp || $0.timestamp > after.timestamp)
+                    && distance($0, point) <= Tuning.towerRadius }
+            }
+            let share = onTower ? Tuning.towerReturnShare : Tuning.returnShare
+            guard distance(start, after) <= share * min(out, back) else { continue }
             if count == 1 { return 1 }
             // The far end is one spot, reached and left faster than the track was going.
-            let spot = points[index..<(index + count)].allSatisfy { distance(first, $0) <= Tuning.returnShare * out }
+            let spot = run.allSatisfy { distance(first, $0) <= Tuning.returnShare * out }
             let fast = max(Tuning.fastLeap, speed * Tuning.timesFaster)
             let outSpeed = out / max(first.timestamp.timeIntervalSince(start.timestamp), 1)
             let backSpeed = back / max(after.timestamp.timeIntervalSince(last.timestamp), 1)
             if spot, outSpeed >= fast, backSpeed >= fast { return count }
+            // Or no spot at all: every step a leap, thrown from one far tower to another.
+            let path = [start] + run + [after]
+            let leaps = zip(path, path.dropFirst()).allSatisfy { distance($0, $1) >= far }
+            if leaps, onTower || turns(in: path) >= Tuning.turns { return count }
         }
         return 0
+    }
+
+    /// How many times the path doubles back on itself.
+    private static func turns(in path: [TrackPoint]) -> Int {
+        guard path.count > 2 else { return 0 }
+        return (1..<(path.count - 1)).filter { index in
+            let a = path[index - 1], b = path[index], c = path[index + 1]
+            let scale = cos(b.latitude * .pi / 180)
+            let inX = (b.longitude - a.longitude) * scale, inY = b.latitude - a.latitude
+            let outX = (c.longitude - b.longitude) * scale, outY = c.latitude - b.latitude
+            let lengths = (inX * inX + inY * inY).squareRoot() * (outX * outX + outY * outY).squareRoot()
+            return lengths > 0 && (inX * outX + inY * outY) / lengths < -0.5
+        }.count
     }
 
     /// Cuts wherever the recording stopped for a while or jumped somewhere it couldn't have got to.

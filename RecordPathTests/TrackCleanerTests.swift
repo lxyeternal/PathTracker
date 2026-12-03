@@ -42,6 +42,41 @@ struct TrackCleanerTests {
         #expect(cleaned.kept.allSatisfy { $0.latitude >= 25.5 })
     }
 
+    /// Standing still while the fix is thrown between far towers, as a recorder without
+    /// accuracy shows it: home, a tower, home, then five in a row between two towers.
+    private var thrownBetweenTowers: [TrackPoint] {
+        walk(20) + [
+            point(300, at: 800), point(2_300, 900, at: 1_300), point(302, at: 1_600),
+            point(2_310, 905, at: 1_900), point(800, 60, at: 2_200), point(2_305, 895, at: 2_500),
+            point(1_050, 20, at: 2_800), point(1_900, 150, at: 3_100), point(298, 4, at: 3_400),
+        ] + walk(20, from: 300, at: 3_460)
+    }
+
+    @Test func aFixThrownBetweenFarTowersIsTakenOutWhole() {
+        let cleaned = TrackCleaner.clean(thrownBetweenTowers)
+        #expect(cleaned.removed == 6)
+        #expect(cleaned.kept.allSatisfy { $0.longitude < 119.8 + 10 / 100_400 && $0.latitude < 25.5 + 700 / 111_320 })
+    }
+
+    @Test func aLeapToATowerAlreadyKnownIsTakenOutWithTheOneAfterIt() {
+        // Out to the tower and home in two steps looks like a short trip out and back; the
+        // same spot was a false fix a moment ago, so it is one again.
+        let points = walk(20) + [
+            point(300, at: 800), point(2_300, 900, at: 1_300), point(302, at: 1_600),
+            point(2_320, 890, at: 1_900), point(1_200, 300, at: 2_200), point(298, 4, at: 2_500),
+        ] + walk(20, from: 300, at: 2_560)
+        #expect(TrackCleaner.clean(points).removed == 3)
+    }
+
+    @Test func aShortTripOutAndBackWithFewFixesIsKept() {
+        // Nothing here was ever a false fix: two points out, one on the way home.
+        let points = walk(20) + [
+            point(300, at: 800), point(1_300, 400, at: 1_100), point(2_300, 900, at: 1_400),
+            point(1_300, -500, at: 1_700), point(298, 4, at: 2_000),
+        ] + walk(20, from: 300, at: 2_060)
+        #expect(TrackCleaner.clean(points).removed == 0)
+    }
+
     @Test func aLeapAtTheVeryStartIsTakenOutToo() {
         var points = walk(20)
         points.insert(point(0, 2_000, at: 5), at: 1)
@@ -209,6 +244,40 @@ struct TrackCleanerTests {
         try "<gpx><trk><trkseg>\(body.joined())</trkseg></trk></gpx>".write(to: url, atomically: true, encoding: .utf8)
         let context = ModelContext(PersistenceController.makeContainer(inMemory: true))
         #expect(try GPXImporter.importFile(at: url, into: context).points == 19)
+    }
+
+    /// A footprint recorder's table: the time in milliseconds, the coordinates shifted for maps
+    /// in China beside the plain ones, and how rough each fix was.
+    private func table(_ points: [TrackPoint], rough: Set<Int> = []) throws -> URL {
+        let rows = points.enumerated().map { index, p in
+            "\(Int(p.timestamp.timeIntervalSince1970 * 1_000)),\(p.latitude - 0.003),\(p.longitude + 0.0045),\(p.latitude),\(p.longitude),"
+                + "8.5,-1,\(rough.contains(index) ? 1_414 : 5),3,-1,0,0,,0"
+        }
+        let header = "geoTime,latitude,longitude,wgsLatitude,wgsLongitude,altitude,course,horizontalAccuracy,verticalAccuracy,speed,dayTimeMills,networkType,networkName,locationType"
+        let url = URL.temporaryDirectory.appending(path: "table-\(UUID().uuidString).csv")
+        try ([header] + rows).joined(separator: "\r\n").write(to: url, atomically: true, encoding: .utf8)
+        return url
+    }
+
+    @Test func aRecordersTableIsReadWithoutItsRoughFixes() throws {
+        let context = ModelContext(PersistenceController.makeContainer(inMemory: true))
+        let points = thrownBetweenTowers
+        let rough = Set(points.indices.filter { points[$0].longitude > 119.8 + 10 / 100_400 || (points[$0].latitude > 25.5 + 700 / 111_320 && $0 < 30) })
+        let result = try GPXImporter.importFile(at: try table(points, rough: rough), into: context)
+        #expect(result.removedPoints == 0)
+        let chunks = try context.fetch(FetchDescriptor<TrackChunk>())
+        let kept = chunks.flatMap(\.points)
+        #expect(!kept.isEmpty)
+        // The plain coordinates, not the shifted ones, and none of the towers.
+        #expect(kept.allSatisfy { abs($0.longitude - 119.8) < 0.0002 && $0.accuracy == 5 })
+        #expect(kept.allSatisfy { $0.altitude == 8.5 && $0.speed == 0 })
+    }
+
+    @Test func aTableWithoutCoordinatesIsTurnedDown() throws {
+        let url = URL.temporaryDirectory.appending(path: "other-\(UUID().uuidString).csv")
+        try "name,amount\ncoffee,4\n".write(to: url, atomically: true, encoding: .utf8)
+        let context = ModelContext(PersistenceController.makeContainer(inMemory: true))
+        #expect(throws: GPXImporter.ImportError.self) { try GPXImporter.importFile(at: url, into: context) }
     }
 
     // MARK: Tracks already kept

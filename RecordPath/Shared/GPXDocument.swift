@@ -70,7 +70,7 @@ extension UTType {
     /// extension is accepted, and plain data last so that no GPX file is ever unselectable;
     /// a file that isn't GPX is turned down when it is read.
     static var gpxFiles: [UTType] {
-        ([.gpx] + UTType.types(tag: "gpx", tagClass: .filenameExtension, conformingTo: nil) + [.xml, .text, .data])
+        ([.gpx] + UTType.types(tag: "gpx", tagClass: .filenameExtension, conformingTo: nil) + [.xml, .commaSeparatedText, .text, .data])
             .reduce(into: []) { types, type in if !types.contains(type) { types.append(type) } }
     }
 }

@@ -294,7 +294,7 @@ struct SettingsView: View {
                 Label("导出全部轨迹（GPX）", systemImage: "square.and.arrow.up")
             }
             .disabled(stats.chunks == 0)
-            Button("导入 GPX 文件", systemImage: "square.and.arrow.down") { importing = true }
+            Button("导入 GPX 或 CSV 文件", systemImage: "square.and.arrow.down") { importing = true }
             Button(photoImportRun > 0 ? LocalizedStringKey("重新从相册导入") : "从相册导入足迹", systemImage: "photo.stack") { importingPhotos = true }
             if WorkoutImporter.isAvailable {
                 Button { importWorkouts() } label: {
@@ -347,7 +347,7 @@ struct SettingsView: View {
                     Text("漫迹目前只能访问部分照片，导入可能不完整。可在系统设置里改为“完全访问”后重新导入。")
                         .foregroundStyle(.orange)
                 }
-                Text("GPX 可以导入 AllTrails、Strava、Google Earth 等应用。导入时会去掉定位漂移留下的偏移点，停留过的地方会成为到访记录，点亮护照和印章。")
+                Text("GPX 可以导入 AllTrails、Strava、Google Earth 等应用，灵敢足迹等应用导出的 CSV 也可以直接导入。导入时会去掉定位漂移留下的偏移点，停留过的地方会成为到访记录，点亮护照和印章。")
                 Text("“整理轨迹”对已有的轨迹做同样的事。")
                 if WorkoutImporter.isAvailable {
                     Text("“健康”里带路线的体能训练（Apple Watch 记录的户外步行、跑步、骑行等）会变成轨迹，补上安装漫迹之前的里程。")

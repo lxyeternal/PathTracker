@@ -512,6 +512,16 @@
         }
       }
     },
+    "%lld 座": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld"
+          }
+        }
+      }
+    },
     "%lld 座城市": {
       "localizations": {
         "en": {
@@ -4762,12 +4772,12 @@
         }
       }
     },
-    "导入 GPX 文件": {
+    "导入 GPX 或 CSV 文件": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Import GPX Files"
+            "value": "Import GPX or CSV Files"
           }
         }
       }
@@ -6048,12 +6058,12 @@
         }
       }
     },
-    "无法读取这个文件，它可能不是 GPX 格式。": {
+    "无法读取这个文件，它可能不是 GPX 或 CSV 格式。": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This file couldn't be read. It may not be a GPX file."
+            "value": "This file couldn't be read. It may not be a GPX or CSV file."
           }
         }
       }
@@ -14335,12 +14345,12 @@
         }
       }
     },
-    "GPX 可以导入 AllTrails、Strava、Google Earth 等应用。导入时会去掉定位漂移留下的偏移点，停留过的地方会成为到访记录，点亮护照和印章。": {
+    "GPX 可以导入 AllTrails、Strava、Google Earth 等应用，灵敢足迹等应用导出的 CSV 也可以直接导入。导入时会去掉定位漂移留下的偏移点，停留过的地方会成为到访记录，点亮护照和印章。": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "GPX files come from AllTrails, Strava, Google Earth and many other apps. Importing leaves out stray points from GPS drift, and the places a track stopped at become visits that stamp your passport."
+            "value": "GPX files come from AllTrails, Strava, Google Earth and many other apps, and the CSV that footprint recorders export can be imported as it is. Importing leaves out stray points from GPS drift, and the places a track stopped at become visits that stamp your passport."
           }
         }
       }

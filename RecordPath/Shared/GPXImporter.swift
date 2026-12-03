@@ -2,9 +2,9 @@ import Foundation
 import SwiftData
 import CoreLocation
 
-/// Reads GPX files from other apps (AllTrails, Strava, Garmin…) into tracks and places. Drift is
-/// left out, a pause in the recording isn't drawn as a line, and where the track stood still
-/// becomes a visit.
+/// Reads GPX files from other apps (AllTrails, Strava, Garmin…) into tracks and places, and the
+/// CSV tables that footprint recorders export. Drift is left out, a pause in the recording isn't
+/// drawn as a line, and where the track stood still becomes a visit.
 enum GPXImporter {
     struct Result {
         var tracks = 0
@@ -40,7 +40,7 @@ enum GPXImporter {
         case unreadable, empty
         var errorDescription: String? {
             switch self {
-            case .unreadable: String(localized: "无法读取这个文件，它可能不是 GPX 格式。", bundle: .appLanguage)
+            case .unreadable: String(localized: "无法读取这个文件，它可能不是 GPX 或 CSV 格式。", bundle: .appLanguage)
             case .empty: String(localized: "文件里没有带时间的轨迹点。", bundle: .appLanguage)
             }
         }
@@ -51,8 +51,15 @@ enum GPXImporter {
         let accessing = url.startAccessingSecurityScopedResource()
         defer { if accessing { url.stopAccessingSecurityScopedResource() } }
         guard let data = try? Data(contentsOf: url) else { throw ImportError.unreadable }
-        let parsed = Parser(data: data)
-        guard parsed.parse() else { throw ImportError.unreadable }
+        let parsed: (segments: [[TrackPoint]], waypoints: [Waypoint])
+        if looksLikeXML(data) {
+            let parser = Parser(data: data)
+            guard parser.parse() else { throw ImportError.unreadable }
+            parsed = (parser.segments, parser.waypoints)
+        } else {
+            guard let points = CSVTable.points(in: data) else { throw ImportError.unreadable }
+            parsed = (points.isEmpty ? [] : [points], [])
+        }
         guard !parsed.segments.isEmpty || !parsed.waypoints.isEmpty else { throw ImportError.empty }
 
         var result = Result()
@@ -116,10 +123,103 @@ enum GPXImporter {
         return result
     }
 
-    private final class Parser: NSObject, XMLParserDelegate {
-        struct Waypoint { var latitude: Double; var longitude: Double; var time: Date; var name: String? }
+    struct Waypoint { var latitude: Double; var longitude: Double; var time: Date; var name: String? }
 
-        private static let worstAccuracy: Double = 100
+    /// A fix its own recorder put farther off than this isn't part of the path.
+    static let worstAccuracy: Double = 100
+
+    /// GPX is XML; anything else is tried as a table.
+    static func looksLikeXML(_ data: Data) -> Bool {
+        let blank: Set<UInt8> = [0x20, 0x09, 0x0A, 0x0D, 0xEF, 0xBB, 0xBF]
+        return data.first { !blank.contains($0) } == UInt8(ascii: "<")
+    }
+
+    /// A table with a row for every fix, as footprint recorders such as 灵敢足迹 export.
+    /// Columns are found by name. Where a table carries both the shifted
+    /// coordinates used on maps in China and the plain ones, the plain ones are read, and a
+    /// fix the recorder itself rated hundreds of metres off is left out.
+    enum CSVTable {
+        private static let names: [(field: Field, names: [String])] = [
+            (.time, ["geotime", "datatime", "timestamp", "datetime", "time", "date"]),
+            (.latitude, ["wgslatitude", "latitude", "lat"]),
+            (.longitude, ["wgslongitude", "longitude", "lon", "lng"]),
+            (.altitude, ["altitude", "elevation", "ele", "alt"]),
+            (.accuracy, ["horizontalaccuracy", "accuracy", "hacc"]),
+            (.speed, ["speed"]),
+        ]
+        private enum Field { case time, latitude, longitude, altitude, accuracy, speed }
+
+        /// The fixes in the table; nil when it isn't one that can be read.
+        static func points(in data: Data) -> [TrackPoint]? {
+            var columns: [Field: Int] = [:]
+            var points: [TrackPoint] = []
+            var header = true
+            var readable = true
+            eachLine(of: data) { line in
+                let cells = line.split(separator: ",", omittingEmptySubsequences: false)
+                    .map { $0.trimmingCharacters(in: CharacterSet(charactersIn: " \"\t")) }
+                if header {
+                    header = false
+                    let titles = cells.map { $0.lowercased().filter { $0.isLetter } }
+                    for (field, wanted) in names {
+                        if let name = wanted.first(where: titles.contains) { columns[field] = titles.firstIndex(of: name) }
+                    }
+                    readable = columns[.time] != nil && columns[.latitude] != nil && columns[.longitude] != nil
+                    return readable
+                }
+                func cell(_ field: Field) -> String? {
+                    columns[field].flatMap { $0 < cells.count ? cells[$0] : nil }
+                }
+                guard let time = cell(.time).flatMap(date), let latitude = cell(.latitude).flatMap(Double.init),
+                      let longitude = cell(.longitude).flatMap(Double.init) else { return true }
+                // Core Location marks a fix it can't vouch for with a negative accuracy.
+                let accuracy = cell(.accuracy).flatMap(Double.init)
+                if let accuracy, accuracy < 0 || accuracy > worstAccuracy { return true }
+                points.append(TrackPoint(latitude: latitude, longitude: longitude,
+                                         altitude: cell(.altitude).flatMap(Double.init) ?? 0,
+                                         speed: max(cell(.speed).flatMap(Double.init) ?? 0, 0),
+                                         accuracy: accuracy.map { max($0, 1) } ?? 10, timestamp: time))
+                return true
+            }
+            return readable && !header ? points : nil
+        }
+
+        /// A time as seconds or milliseconds since 1970, or written out.
+        private static func date(_ text: String) -> Date? {
+            if let number = Double(text) {
+                guard number > 0 else { return nil }
+                return Date(timeIntervalSince1970: number > 100_000_000_000 ? number / 1_000 : number)
+            }
+            return (try? Date.ISO8601FormatStyle(includingFractionalSeconds: true).parse(text))
+                ?? (try? Date.ISO8601FormatStyle().parse(text))
+                ?? written.date(from: text)
+        }
+
+        private static let written: DateFormatter = {
+            let formatter = DateFormatter()
+            formatter.locale = Locale(identifier: "en_US_POSIX")
+            formatter.dateFormat = "yyyy-MM-dd HH:mm:ss"
+            return formatter
+        }()
+
+        /// Years of fixes are read a line at a time, never as one string. Stops when told to.
+        private static func eachLine(of data: Data, _ body: (String) -> Bool) {
+            data.withUnsafeBytes { (bytes: UnsafeRawBufferPointer) in
+                var start = 0
+                while start < bytes.count {
+                    var end = start
+                    while end < bytes.count, bytes[end] != 0x0A { end += 1 }
+                    var line = String(decoding: UnsafeRawBufferPointer(rebasing: bytes[start..<end]), as: UTF8.self)
+                    if line.hasPrefix("\u{FEFF}") { line.removeFirst() }
+                    line = line.trimmingCharacters(in: .whitespacesAndNewlines)
+                    if !line.isEmpty, !body(line) { return }
+                    start = end + 1
+                }
+            }
+        }
+    }
+
+    private final class Parser: NSObject, XMLParserDelegate {
         private let parser: XMLParser
         private(set) var segments: [[TrackPoint]] = []
         private(set) var waypoints: [Waypoint] = []
@@ -171,8 +271,7 @@ enum GPXImporter {
             case "time": current?.time = isoFractional.date(from: value) ?? iso.date(from: value)
             case "name": if current != nil { current?.name = value }
             case "trkpt", "rtept":
-                // A fix its own recorder put hundreds of metres off isn't part of the path.
-                if let point = current, let time = point.time, point.accuracy ?? 0 <= Self.worstAccuracy {
+                if let point = current, let time = point.time, point.accuracy ?? 0 <= GPXImporter.worstAccuracy {
                     if segments.isEmpty { segments.append([]) }
                     segments[segments.count - 1].append(TrackPoint(latitude: point.lat, longitude: point.lon, altitude: point.ele,
                                                                    speed: point.speed, accuracy: point.accuracy.map { max($0, 1) } ?? 10,
