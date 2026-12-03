@@ -1,68 +1,95 @@
-"""Frames app screenshots for the App Store: 1320 x 2868 (6.9-inch iPhone), a headline and a
-line under it on a soft gradient, the screen below with rounded corners and a shadow.
+"""Frames app screenshots for the App Store: 1320 x 2868 (6.9-inch iPhone). A headline and a
+line under it on the app's own night sky, a soft light of that screen's colour behind them,
+the screen below in a thin bezel.
 
     python3 AppStore/tools/frame.py <shots dir> <out dir> <zh|en>
-Shots are 1.png ... 6.png in the order below."""
+Shots are 1.png ... 8.png in the order below."""
+import random
 import sys
-from PIL import Image, ImageDraw, ImageFilter, ImageFont
+from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
 
 W, H = 1320, 2868
 SRC, OUT, LANG = sys.argv[1], sys.argv[2], sys.argv[3]
 
 CAPTIONS = {
     "zh": [
-        ("全天自动记录", "口袋里的手机，记下你走过的每一条路"),
-        ("你去过的每座城市", "国境描边，城市发光，标着待了几天"),
-        ("点亮中国，点亮世界", "34 个省份和世界各国，一眼看到去过哪里"),
-        ("一年，一个故事", "年度足迹，把这一年去过的地方讲给你听"),
-        ("这一年，你走了多远", "数字会跳动，地球会转"),
-        ("插画奖牌", "23 枚里程碑，铜、银、金、铂金"),
+        ("全天自动记录", "放在口袋里，走过的路自己连成线"),
+        ("点亮你的地球", "去过的地方，在夜色里一处处亮起来"),
+        ("走过的每一条路", "一周、一月、一年，叠成一张图"),
+        ("入境出境，自动盖章", "一本只属于你的护照"),
+        ("集齐省份印", "34 枚印章，到过就盖上"),
+        ("每段旅程，自成一册", "路线、照片、去过的地方都在里面"),
+        ("这一年的足迹", "把这一年去过的地方讲给你听"),
+        ("签证夹", "哪张快到期，申根还能待几天"),
     ],
     "en": [
-        ("It records itself", "The phone in your pocket remembers every road"),
-        ("Every city you've been", "Countries outlined, cities glowing, days counted"),
-        ("Light up the world", "China's provinces and every country, at a glance"),
-        ("Your year, as a story", "Year in Footprints tells you where you've been"),
-        ("How far you went", "Numbers that count up, a globe that turns"),
-        ("Illustrated medals", "23 milestones in bronze, silver, gold and platinum"),
+        ("It records itself", "In your pocket, the day draws its own line"),
+        ("Light up your globe", "Everywhere you've been, glowing at night"),
+        ("Every road you took", "A week, a month, a year on one map"),
+        ("Stamped on arrival", "A passport that fills itself in"),
+        ("Collect every province", "34 seals, stamped when you get there"),
+        ("Trips keep themselves", "Route, photos and places in one"),
+        ("Your year, as a story", "Where you went, told back to you"),
+        ("Visa wallet", "What expires next, and Schengen days left"),
     ],
 }
-# Top and bottom of each background, light to deeper.
-COLORS = [((232, 243, 255), (196, 222, 255)), ((255, 241, 228), (255, 214, 186)),
-          ((255, 244, 222), (255, 222, 168)), ((226, 226, 255), (190, 186, 250)),
-          ((222, 240, 255), (176, 210, 250)), ((255, 236, 226), (250, 204, 190))]
+# The light behind each headline: the colour that screen is about.
+GLOWS = [(64, 132, 255), (255, 176, 72), (255, 196, 92), (214, 74, 74),
+         (216, 62, 48), (188, 92, 255), (255, 150, 60), (96, 150, 255)]
 
-def font(size, bold):
-    paths = (["/System/Library/Fonts/STHeiti Medium.ttc", "/System/Library/Fonts/Hiragino Sans GB.ttc"]
-             if LANG == "zh" else ["/System/Library/Fonts/SFNS.ttf"])
-    for path in paths:
+def font(size, headline):
+    if LANG == "zh":
+        paths = ([("/System/Library/Fonts/Supplemental/Songti.ttc", 0), ("/System/Library/Fonts/Songti.ttc", 0)] if headline else []) + [
+            ("/System/Library/Fonts/PingFang.ttc", 0), ("/System/Library/Fonts/Hiragino Sans GB.ttc", 0),
+            ("/System/Library/Fonts/STHeiti Medium.ttc", 0)]
+    else:
+        paths = ([("/System/Library/Fonts/NewYork.ttf", 0)] if headline else []) + [("/System/Library/Fonts/SFNS.ttf", 0)]
+    for path, index in paths:
         try:
-            f = ImageFont.truetype(path, size)
-            if LANG == "en":
-                try: f.set_variation_by_name("Bold" if bold else "Medium")
-                except Exception: pass
+            f = ImageFont.truetype(path, size, index=index)
+            for name in (["Bold", "Black"] if headline else ["Regular", "Medium"]):
+                try:
+                    f.set_variation_by_name(name)
+                    break
+                except Exception:
+                    pass
             return f
         except OSError:
             continue
     return ImageFont.load_default()
 
-def gradient(top, bottom):
+def sky(glow, seed):
+    """Near-black, a little blue at the top, stars, and one soft light behind the headline."""
     img = Image.new("RGB", (W, H))
     d = ImageDraw.Draw(img)
+    top, bottom = (12, 15, 28), (3, 3, 6)
     for y in range(H):
-        t = y / (H - 1)
+        t = min(1, y / 1500)
         d.line([(0, y), (W, y)], fill=tuple(int(top[i] + (bottom[i] - top[i]) * t) for i in range(3)))
+    light = Image.new("RGB", (W, H), (0, 0, 0))
+    ImageDraw.Draw(light).ellipse([W / 2 - 620, -520, W / 2 + 620, 560], fill=tuple(int(c * 0.42) for c in glow))
+    light = light.filter(ImageFilter.GaussianBlur(230))
+    img = ImageChops.screen(img, light)
+    stars = random.Random(seed)
+    d = ImageDraw.Draw(img, "RGBA")
+    for _ in range(150):
+        x, y = stars.uniform(0, W), stars.uniform(0, H)
+        r = stars.choice([1, 1, 1, 1.5, 2])
+        d.ellipse([x - r, y - r, x + r, y + r], fill=(255, 255, 255, stars.randint(40, 150)))
     return img
 
-def centered(draw, y, text, f, fill):
-    w = draw.textlength(text, font=f)
-    draw.text(((W - w) / 2, y), text, font=f, fill=fill)
+def centered(draw, y, text, size, headline, fill, limit=1180):
+    f = font(size, headline)
+    while draw.textlength(text, font=f) > limit and size > 30:
+        size -= 2
+        f = font(size, headline)
+    draw.text(((W - draw.textlength(text, font=f)) / 2, y), text, font=f, fill=fill)
 
 for i, (title, line) in enumerate(CAPTIONS[LANG], start=1):
-    canvas = gradient(*COLORS[i - 1]).convert("RGBA")
+    canvas = sky(GLOWS[i - 1], i).convert("RGBA")
     d = ImageDraw.Draw(canvas)
-    centered(d, 170, title, font(104, True), (24, 24, 30))
-    centered(d, 330, line, font(54, False), (70, 70, 84))
+    centered(d, 168, title, 108, True, (255, 255, 255))
+    centered(d, 338, line, 52, False, (176, 180, 196))
 
     shot = Image.open(f"{SRC}/{i}.png").convert("RGBA")
     width = 1060
@@ -71,12 +98,15 @@ for i, (title, line) in enumerate(CAPTIONS[LANG], start=1):
     mask = Image.new("L", shot.size, 0)
     ImageDraw.Draw(mask).rounded_rectangle([0, 0, shot.width - 1, shot.height - 1], radius=radius, fill=255)
     x, y = (W - width) // 2, 520
-    shadow = Image.new("RGBA", canvas.size, (0, 0, 0, 0))
-    ImageDraw.Draw(shadow).rounded_rectangle([x, y + 24, x + width, y + shot.height + 24], radius=radius, fill=(0, 0, 0, 70))
-    canvas = Image.alpha_composite(canvas, shadow.filter(ImageFilter.GaussianBlur(40)))
-    # A thin dark bezel so the screen reads as a phone.
+    # The screens are dark on a dark sky: a lit rim around a near-black bezel sets the phone apart.
     bezel = Image.new("RGBA", canvas.size, (0, 0, 0, 0))
-    ImageDraw.Draw(bezel).rounded_rectangle([x - 14, y - 14, x + width + 14, y + shot.height + 14], radius=radius + 14, fill=(20, 20, 24, 255))
+    b = ImageDraw.Draw(bezel)
+    b.rounded_rectangle([x - 17, y - 17, x + width + 17, y + shot.height + 17], radius=radius + 17, fill=(92, 96, 110, 255))
+    b.rounded_rectangle([x - 14, y - 14, x + width + 14, y + shot.height + 14], radius=radius + 14, fill=(14, 14, 18, 255))
+    halo = Image.new("RGBA", canvas.size, (0, 0, 0, 0))
+    ImageDraw.Draw(halo).rounded_rectangle([x - 30, y - 30, x + width + 30, y + shot.height + 30], radius=radius + 30,
+                                           fill=GLOWS[i - 1] + (46,))
+    canvas = Image.alpha_composite(canvas, halo.filter(ImageFilter.GaussianBlur(60)))
     canvas = Image.alpha_composite(canvas, bezel)
     canvas.paste(shot, (x, y), mask)
     canvas.convert("RGB").save(f"{OUT}/{i}.jpg", quality=90, optimize=True)

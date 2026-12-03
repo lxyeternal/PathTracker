@@ -203,7 +203,7 @@ private struct ExpiredStamp: View {
     var body: some View {
         let red = Color(red: 0.75, green: 0.12, blue: 0.14)
         VStack(spacing: 0) {
-            Text("已过期").font(.system(size: 20 * u, weight: .black)).tracking(4 * u)
+            Text(verbatim: "已过期").font(.system(size: 20 * u, weight: .black)).tracking(4 * u)
             Text(verbatim: "EXPIRED").font(.system(size: 9 * u, weight: .heavy)).tracking(3 * u)
         }
         .foregroundStyle(red)
@@ -673,7 +673,7 @@ private struct PassportFace: View {
                 .padding(.trailing, 24 * u)
             VStack(alignment: .leading, spacing: 0) {
                 HStack(alignment: .firstTextBaseline, spacing: 8 * u) {
-                    Text("护照").font(.system(size: 16 * u, weight: .semibold)).tracking(4 * u)
+                    Text(verbatim: "护照").font(.system(size: 16 * u, weight: .semibold)).tracking(4 * u)
                     Text(verbatim: "PASSPORT").font(.custom("AcademyEngravedLetPlain", fixedSize: 12 * u)).tracking(3 * u)
                 }
                 .foregroundStyle(theme.foil)

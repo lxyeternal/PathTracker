@@ -257,7 +257,7 @@ struct WorldStampMap: View {
                         Text(country.flag).font(.system(size: 30))
                         VStack(alignment: .leading, spacing: 2) {
                             Text(country.name).font(.body.weight(.semibold))
-                            Text(country.cities.sorted { $0.value > $1.value }.prefix(3).map(\.key).joined(separator: "、"))
+                            Text(country.cities.sorted { $0.value > $1.value }.prefix(3).map(\.key).listed)
                                 .font(.footnote).foregroundStyle(.secondary).lineLimit(1)
                         }
                         Spacer(minLength: 8)

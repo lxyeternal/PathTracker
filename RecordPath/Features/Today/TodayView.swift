@@ -406,6 +406,8 @@ private struct DayFigure: View {
                 .font(.caption.weight(.medium))
                 .foregroundStyle(.secondary)
                 .labelStyle(TintedIconLabel(tint: tint))
+                // Units under figures: "steps", "moving", "places", not the mode's own "Moving".
+                .textCase(.lowercase)
         }
         .frame(maxWidth: .infinity)
     }

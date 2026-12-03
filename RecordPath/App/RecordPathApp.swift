@@ -98,6 +98,10 @@ final class AppServices {
             DemoData.generate(in: container.mainContext)
             if ProcessInfo.processInfo.arguments.contains("-stressData") { DemoData.photoStress(in: container.mainContext) }
         }
+        // Launched with -demoNames en (or zh): the sample data's names in that language.
+        if let flag = ProcessInfo.processInfo.arguments.firstIndex(of: "-demoNames"), flag + 1 < ProcessInfo.processInfo.arguments.count {
+            DemoData.rename(toEnglish: ProcessInfo.processInfo.arguments[flag + 1] == "en", in: container.mainContext)
+        }
         // Launched with -sampleVisas: a passport and a few visas, for the wallet's screenshots.
         if ProcessInfo.processInfo.arguments.contains("-sampleVisas") { TravelDocuments.shared.loadSamples() }
         // Launched with -blindBoxSample: a kept ticket reached, to try the arrival.

@@ -36,8 +36,9 @@ struct StatsView: View {
     @State private var isLoading = true
     private var lifetime: WorldInsights { summaries.world }
     @State private var showingYearReport = false
-    @State private var showingRoutes = false
-    @State private var openedSpan: RouteSpan = .week
+    /// The map opened from the card, with the days it was showing. One value, so the map
+    /// can never open on the days of an earlier tap.
+    @State private var openedRoutes: OpenedRoutes?
     private var milestones: MilestoneProgress { summaries.milestones }
     @Environment(Notifier.self) private var notifier
     @Environment(\.modelContext) private var context
@@ -94,8 +95,7 @@ struct StatsView: View {
                     .pickerStyle(.segmented)
 
                     RoutesPanel(period: $period.animation(.smooth), start: rangeStart) { span in
-                        openedSpan = span
-                        showingRoutes = true
+                        openedRoutes = OpenedRoutes(span: span)
                     }
                     yearReportCard
                     stepsCard
@@ -120,7 +120,7 @@ struct StatsView: View {
                 await load()
             }
             .fullScreenCover(isPresented: $showingYearReport) { YearReportView() }
-            .fullScreenCover(isPresented: $showingRoutes) { RouteAtlasScreen(span: openedSpan) }
+            .fullScreenCover(item: $openedRoutes) { RouteAtlasScreen(span: $0.span) }
             .navigationDestination(for: MilestonesRoute.self) { _ in MilestonesView(progress: milestones) }
             .navigationDestination(for: FirstsRoute.self) { _ in FirstsView(firsts: summaries.firsts, extremes: summaries.extremes) }
             .navigationDestination(for: JourneyRoute.self) { _ in JourneyView(distance: groundLifetime, home: summaries.home) }
@@ -535,6 +535,11 @@ struct StatsView: View {
 /// stretch of time redraws it and moves the map to where those roads are, and "总览" lays out
 /// every road there is. Two fingers zoom and move it where it sits; the corner opens the whole
 /// atlas, with its ways of travelling to pick from.
+private struct OpenedRoutes: Identifiable {
+    let id = UUID()
+    let span: RouteSpan
+}
+
 private struct RoutesPanel: View {
     @Binding var period: StatsView.Period
     let start: Date
@@ -644,14 +649,11 @@ private struct RoutesPanel: View {
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
 
-    /// What the whole atlas opens on.
+    /// What the whole atlas opens on: the very days this card shows. The card counts back
+    /// from today (the last seven days), which isn't the atlas's own "this week", and opening
+    /// on that gave a different distance from the one just tapped.
     private var span: RouteSpan {
-        if everything { return .all }
-        return switch period {
-        case .week: .week
-        case .month: .month
-        case .year: .year
-        }
+        everything ? .all : .custom(DateInterval(start: start, end: max(start, Date())))
     }
 
     private var heading: some View {
@@ -666,7 +668,7 @@ private struct RoutesPanel: View {
             }
             HStack(alignment: .firstTextBaseline, spacing: 22) {
                 stat(Format.distance(shown.reduce(0) { $0 + $1.distance }), caption: "走过")
-                stat("\(days)", caption: "天")
+                stat("\(days)", caption: LocalizedStringKey(daysHeading))
             }
         }
         .padding(.horizontal, 18).padding(.top, 16)

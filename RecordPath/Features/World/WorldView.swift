@@ -156,7 +156,7 @@ struct WorldView: View {
                 }
             }
             ScrollView(.horizontal) {
-                HStack(spacing: 8) {
+                HStack(alignment: .top, spacing: 8) {
                     ForEach(all.prefix(Self.countriesShown)) { country in
                         NavigationLink(value: country) { CountryFlag(country: country) }
                             .buttonStyle(PressableStyle())

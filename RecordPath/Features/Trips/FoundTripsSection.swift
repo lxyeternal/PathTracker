@@ -197,7 +197,7 @@ private struct AllFoundTrips: View {
                                     Text(found.title).font(.body.weight(.semibold)).lineLimit(1)
                                     Text(found.start.formatted(.dateTime.month().day().locale(appLocale)) + " · "
                                          + String(localized: "\(found.days) 天", bundle: .appLanguage) + " · "
-                                         + found.cities.prefix(3).joined(separator: "、"))
+                                         + found.cities.prefix(3).listed)
                                         .font(.footnote).foregroundStyle(.secondary).lineLimit(1)
                                 }
                                 Spacer(minLength: 0)

@@ -98,3 +98,15 @@ extension String {
             .joined()
     }
 }
+
+extension Sequence where Element == String {
+    /// Names in a row, as the app's language writes a list: "上海、杭州" or "Shanghai, Hangzhou".
+    var listed: String {
+        let code = appLocale.language.languageCode
+        return joined(separator: code == .chinese || code == .japanese ? "、" : ", ")
+    }
+}
+
+/// "天" as a heading over a count of days. Its own English, "Days", beside "Countries" and
+/// "Travelled": the unit in "4 days" is lower case.
+var daysHeading: String { String(localized: "figure.days", defaultValue: "天", bundle: .appLanguage) }

@@ -20,6 +20,9 @@ What changed in each version of Waytrace: what's new, what was adjusted and what
 - Stray points from a fix thrown back and forth between far cell towers are now taken out even when several come in a row. Tidy Tracks does the same for tracks already imported.
 - In English, the city count beside Cities on the Places page no longer carries a Chinese character.
 - A stretch missed after a long stay, or while iOS had closed the app, is no longer always marked as a subway ride; it takes the way of travelling the phone felt at the time.
+- On Stats, Every Road opened to the full map sometimes showed a different distance and day count from the card.
+- English wording in several places: notes on the Visa Wallet and Travel Blind Box rows and a country's days and cities on the immersive globe were left untranslated; the passport card's title and the Expired stamp in the Visa Wallet were written twice; labels under figures were capitalised unevenly; names in a list were joined with a Chinese comma.
+- A country with a long name on the Places page takes two lines instead of shrinking onto one.
 
 **Changed**
 

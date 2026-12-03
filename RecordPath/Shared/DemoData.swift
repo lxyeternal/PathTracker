@@ -171,6 +171,36 @@ enum DemoData {
         UserDefaults.standard.set(true, forKey: "debug.demoSteps")
     }
 
+    /// The sample places, recordings and trip in English, for screenshots of the English app.
+    private static let english: [String: String] = [
+        "静安公寓": "Jing'an Apartments", "复旦大学邯郸校区": "Fudan University", "江湾体育场": "Jiangwan Stadium",
+        "外滩": "The Bund", "世纪公园": "Century Park", "静安嘉里中心": "Jing'an Kerry Centre",
+        "新宿华盛顿酒店": "Shinjuku Washington Hotel", "浅草寺": "Sensō-ji", "东京塔": "Tokyo Tower",
+        "涩谷十字路口": "Shibuya Crossing", "一兰拉面 涩谷店": "Ichiran Ramen Shibuya", "京都格兰比亚酒店": "Hotel Granvia Kyoto",
+        "伏见稻荷大社": "Fushimi Inari Taisha", "清水寺": "Kiyomizu-dera", "浦东国际机场": "Pudong International Airport",
+        "成田国际机场": "Narita International Airport", "杭州东站": "Hangzhou East Station", "西湖": "West Lake",
+        "灵隐寺": "Lingyin Temple", "北高峰": "Beigao Peak", "故宫博物院": "The Palace Museum",
+        "北京大兴国际机场": "Beijing Daxing International Airport",
+        "外滩晨跑": "Morning run on the Bund", "北高峰徒步": "Beigao Peak hike", "东京 · 京都": "Tokyo · Kyoto",
+        "第一次去日本。浅草寺人很多，伏见稻荷的千本鸟居一路爬到山顶。":
+            "First time in Japan. Sensō-ji was packed; at Fushimi Inari the thousand torii go all the way up the hill.",
+    ]
+
+    /// Launched with -demoNames en (or zh): the sample data's names in that language. Names
+    /// that aren't the sample's own are left alone.
+    @MainActor
+    static func rename(toEnglish: Bool, in context: ModelContext) {
+        let table = toEnglish ? english : Dictionary(uniqueKeysWithValues: english.map { ($1, $0) })
+        for stay in (try? context.fetch(FetchDescriptor<Stay>())) ?? [] {
+            if let name = stay.placeName, let other = table[name] { stay.placeName = other }
+        }
+        for trip in (try? context.fetch(FetchDescriptor<Trip>())) ?? [] {
+            if let other = table[trip.title] { trip.title = other }
+            if let other = table[trip.notes] { trip.notes = other }
+        }
+        try? context.save()
+    }
+
     /// Files the stretch between leaving `from` and reaching `to` as a recording, like one
     /// started from Today: its tracks get the recording's ID.
     @MainActor

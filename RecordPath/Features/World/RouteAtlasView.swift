@@ -289,7 +289,7 @@ struct RouteAtlasView: View {
             }
             HStack(alignment: .firstTextBaseline, spacing: 18) {
                 stat(Format.distance(shown.reduce(0) { $0 + $1.distance }), caption: "走过")
-                stat("\(days)", caption: "天")
+                stat("\(days)", caption: LocalizedStringKey(daysHeading))
                 Spacer(minLength: 0)
                 if let rangeText {
                     Text(verbatim: rangeText)

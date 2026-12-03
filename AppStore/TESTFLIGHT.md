@@ -66,7 +66,7 @@ zsh AppStore/upload.sh
 ## 7. 提交审核时还需要
 
 - 文案、关键词、审核备注：`AppStore/metadata.md`（`python3 AppStore/check.py` 检查字数）。
-- iPhone 截图（6.9 英寸，1320 × 2868）：`AppStore/screenshots/zh-Hans/` 和 `AppStore/screenshots/en/`，按 1–6 的顺序上传。重新生成：`python3 AppStore/tools/frame.py <原始截图目录> <输出目录> zh|en`。
+- iPhone 截图（6.9 英寸，1320 × 2868）：`AppStore/screenshots/zh-Hans/` 和 `AppStore/screenshots/en/`，按 1–8 的顺序上传。重新生成：`python3 AppStore/tools/frame.py <原始截图目录> <输出目录> zh|en`。
 - **Apple Watch 截图**：带手表 App 时必须有。装上 TestFlight 版本后，在手表上同时按侧边按钮和数码表冠截屏（照片会出现在 iPhone 的相册里），挑 2–3 张：地图首页、记录中、今天。
 - 一段后台记录的演示视频（30 秒左右，录屏即可），附在审核备注里，说明为什么需要“始终”定位。
 - 中国大陆：App 备案通过后，在 App Store Connect › App 信息 › 中国大陆 里填写备案号；在此之前可以先在“价格与销售范围”里不勾选中国大陆。

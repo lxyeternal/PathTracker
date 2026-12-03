@@ -178,5 +178,5 @@ To try the app without walking around: Settings > Light Up from Photos fills in 
 
 ## 截图
 
-- iPhone 6.9 英寸（1320 × 2868）：`AppStore/screenshots/zh-Hans/` 和 `AppStore/screenshots/en/`，各 6 张 JPEG，按文件名顺序上传。
+- iPhone 6.9 英寸（1320 × 2868）：`AppStore/screenshots/zh-Hans/` 和 `AppStore/screenshots/en/`，各 8 张 JPEG，按文件名顺序上传。
 - Apple Watch：需要真机或手表模拟器截图，见 `AppStore/TESTFLIGHT.md`。

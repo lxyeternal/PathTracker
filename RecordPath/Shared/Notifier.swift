@@ -194,7 +194,7 @@ final class Notifier {
             let title: String, body: String
             if stamp.kind == .set, let group = StampSet.named(stamp.code) {
                 title = String(localized: "集齐了“\(group.localizedName)”", bundle: .appLanguage)
-                body = String(localized: "\(group.members.map(StampSet.memberName).joined(separator: "、"))都去过了。", bundle: .appLanguage)
+                body = String(localized: "\(group.members.map(StampSet.memberName).listed)都去过了。", bundle: .appLanguage)
             } else {
                 (title, body) = Self.specialText(stamp)
             }

@@ -108,7 +108,7 @@ struct StampBookView: View {
                                 Text(item.province.name).font(.body.weight(.semibold))
                                 // Municipalities are their own city; don't say "上海 上海".
                                 Text(item.visit.topCities.filter { $0 != item.province.name && $0 != item.province.chineseName }
-                                        .prefix(3).joined(separator: "、"))
+                                        .prefix(3).listed)
                                     .font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
                                 Spacer()
                                 Text("\(item.visit.days.count) 天").font(.subheadline).foregroundStyle(.secondary).monospacedDigit()

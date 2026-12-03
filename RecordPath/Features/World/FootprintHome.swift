@@ -134,7 +134,7 @@ struct FootprintFigures: View {
                 rule
                 figure(sights, Text("景点"))
                 rule
-                figure(days, Text("天"))
+                figure(days, Text(verbatim: daysHeading))
             }
             .padding(.vertical, 16)
             .background {
@@ -205,11 +205,15 @@ struct CountryFlag: View {
                 .shadow(color: .black.opacity(0.5), radius: 8, y: 4)
                 .frame(height: 56)
             VStack(spacing: 1) {
+                // A long name takes a second line; shrunk to fit one, it sat beside the others
+                // in a smaller type.
                 Text(country.name)
                     .font(.footnote.weight(.semibold))
                     .foregroundStyle(.white)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.75)
+                    .multilineTextAlignment(.center)
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.9)
+                    .fixedSize(horizontal: false, vertical: true)
                 Text("\(country.days.count) 天")
                     .font(.caption2)
                     .foregroundStyle(FootprintNight.secondary)

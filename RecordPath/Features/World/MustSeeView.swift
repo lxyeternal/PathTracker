@@ -325,7 +325,7 @@ struct MustSeeView: View {
                 .symbolEffect(.bounce, value: justLit.count)
             VStack(alignment: .leading, spacing: 2) {
                 Text("新点亮了 \(justLit.count) 处").font(.headline)
-                Text(verbatim: justLit.prefix(4).map(\.localizedName).joined(separator: "、") + (justLit.count > 4 ? "…" : ""))
+                Text(verbatim: justLit.prefix(4).map(\.localizedName).listed + (justLit.count > 4 ? "…" : ""))
                     .font(.subheadline).foregroundStyle(.secondary)
             }
             Spacer(minLength: 0)

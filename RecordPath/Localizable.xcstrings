@@ -14131,6 +14131,83 @@
         }
       }
     },
+    "拍下签证页来添加": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scan a visa page to add it"
+          }
+        }
+      }
+    },
+    "都在有效期内": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "None expiring soon"
+          }
+        }
+      }
+    },
+    "抽一个目的地": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Draw a destination"
+          }
+        }
+      }
+    },
+    "待出发的登机牌": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Boarding passes waiting"
+          }
+        }
+      }
+    },
+    "地球": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Globe"
+          }
+        }
+      }
+    },
+    "%lld 天 · %lld 城": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Days %1$lld · Cities %2$lld"
+          }
+        }
+      }
+    },
+    "figure.days": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Days"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "天"
+          }
+        }
+      }
+    },
     "category.cafe": {
       "extractionState": "manual",
       "localizations": {
