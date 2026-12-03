@@ -14214,6 +14214,46 @@
         }
       }
     },
+    "添加去过的地方" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add a Place You've Been"
+          }
+        }
+      }
+    },
+    "去过哪儿？" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Where have you been?"
+          }
+        }
+      }
+    },
+    "到访日期" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Date"
+          }
+        }
+      }
+    },
+    "添加" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add"
+          }
+        }
+      }
+    },
     "figure.countries": {
       "extractionState": "manual",
       "localizations": {

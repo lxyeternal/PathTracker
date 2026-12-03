@@ -14,9 +14,9 @@ enum ImportedPlaces {
     @discardableResult
     static func add(_ dwells: [DwellFinder.Dwell], to context: ModelContext) -> Int {
         guard !dwells.isEmpty else { return 0 }
-        // A photo says where one moment was, not how long the visit lasted: it doesn't stand in for one.
+        // A photo or a place added by hand says where you were, not how long the visit lasted: it doesn't stand in for one.
         let existing = ((try? context.fetch(FetchDescriptor<Stay>(sortBy: [SortDescriptor(\.arrival)]))) ?? [])
-            .filter { !$0.isFromPhotos }
+            .filter { !$0.isRecalled }
             .map { DateInterval(start: $0.arrival, end: max($0.departure ?? Date(), $0.arrival)) }
         let longest = existing.map(\.duration).max() ?? 0
         let named = (try? context.fetch(FetchDescriptor<Stay>(predicate: #Predicate { $0.customName != nil }))) ?? []

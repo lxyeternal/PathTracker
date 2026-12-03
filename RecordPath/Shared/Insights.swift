@@ -97,7 +97,7 @@ enum Timeline {
     static func continues(_ stay: Stay, _ next: Stay) -> Bool {
         guard let name = stay.customName, name == next.customName,
               let type = stay.categoryRaw, type == next.categoryRaw, PlaceCategory.chosenRawValues.contains(type),
-              !stay.isFromPhotos, !next.isFromPhotos,
+              !stay.isRecalled, !next.isRecalled,
               let left = stay.departure else { return false }
         let away = next.arrival.timeIntervalSince(left)
         return away > -60 && away < sameVisitGap && stay.location.distance(from: next.location) <= sameVisitDistance

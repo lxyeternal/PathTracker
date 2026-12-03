@@ -70,7 +70,7 @@ final class Stay {
     /// The words of a post about this visit.
     var note: String?
     /// Where this visit came from: nil when recorded, "photos" when found in the photo library,
-    /// "tracks" when read off an imported track.
+    /// "tracks" when read off an imported track, "manual" when put in by hand.
     var sourceRaw: String?
     /// The place's own time zone ("Asia/Tokyo"), so its times read as they were there.
     var timeZoneID: String?
@@ -118,6 +118,9 @@ final class Stay {
 
     var category: PlaceCategory { PlaceCategory(rawValue: categoryRaw) }
     var isFromPhotos: Bool { sourceRaw == PhotoFootprints.source }
+    /// Known from a photo or put in by hand rather than recorded: a place you've been, but
+    /// no sign of where you are now or of how you got from one place to the next.
+    var isRecalled: Bool { isFromPhotos || sourceRaw == ManualVisit.source }
     /// Came in with many others at once, from photos or an imported track, rather than being
     /// recorded: named by its city alone, taking it from a named place close by when there is one.
     var cameInBulk: Bool { sourceRaw != nil }

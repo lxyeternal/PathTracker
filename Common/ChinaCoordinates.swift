@@ -12,6 +12,19 @@ enum ChinaCoordinates {
         return gcj02(from: gps)
     }
 
+    /// The GPS coordinate for one read off a map: the shift undone in mainland China.
+    /// The shift has no closed inverse; a few rounds of correcting bring it within a metre.
+    static func gps(fromMap map: CLLocationCoordinate2D) -> CLLocationCoordinate2D {
+        guard isInMainland(map) else { return map }
+        var gps = map
+        for _ in 0..<4 {
+            let shifted = gcj02(from: gps)
+            gps.latitude -= shifted.latitude - map.latitude
+            gps.longitude -= shifted.longitude - map.longitude
+        }
+        return gps
+    }
+
     static func isInMainland(_ c: CLLocationCoordinate2D) -> Bool {
         guard c.latitude > 17.8, c.latitude < 53.6, c.longitude > 73.4, c.longitude < 135.1 else { return false }
         let point = (x: c.longitude, y: c.latitude)

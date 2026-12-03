@@ -25,6 +25,7 @@ struct SettingsView: View {
     @State private var importing = false
     @AppStorage(VisitRule.key) private var visitMinutes = 0
     @State private var importingPhotos = false
+    @State private var addingVisit = false
     @AppStorage("photoImport.lastRun") private var photoImportRun: Double = 0
     @AppStorage(DayPhotos.locatedOnlyKey) private var photosLocatedOnly = false
     @State private var importMessage: String?
@@ -65,6 +66,7 @@ struct SettingsView: View {
                 refreshCounts()
             }
             .sheet(isPresented: $importingPhotos) { PhotoImportSheet() }
+            .sheet(isPresented: $addingVisit) { AddVisitSheet() }
             .fileImporter(isPresented: $importing, allowedContentTypes: UTType.gpxFiles, allowsMultipleSelection: true) { result in
                 guard case .success(let urls) = result else { return }
                 var tracks = 0, places = 0, duplicates = 0, drift = 0
@@ -313,6 +315,7 @@ struct SettingsView: View {
             }
             .disabled(stats.chunks == 0)
             Button("导入 GPX 或 CSV 文件", systemImage: "square.and.arrow.down") { importing = true }
+            Button("添加去过的地方", systemImage: "mappin.and.ellipse") { addingVisit = true }
             Button(photoImportRun > 0 ? LocalizedStringKey("重新从相册导入") : "从相册导入足迹", systemImage: "photo.stack") { importingPhotos = true }
             if WorkoutImporter.isAvailable {
                 Button { importWorkouts() } label: {

@@ -327,7 +327,7 @@ struct Reunion: Equatable {
 
     /// The last time the person was within a stone's throw of this stay, if it was long enough ago.
     static func find(_ stay: Stay, after others: [Stay]) -> Reunion? {
-        guard !stay.isFromPhotos else { return nil }
+        guard !stay.isRecalled else { return nil }
         let near = others.filter {
             $0.arrival < stay.arrival && abs($0.latitude - stay.latitude) < 0.003
                 && $0.location.distance(from: stay.location) < 150

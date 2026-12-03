@@ -197,7 +197,7 @@ enum BlindBoxPlanner {
     static func here(now fix: CLLocation?, at date: Date = .now) -> CLLocation? {
         let summaries = PlaceSummaries.shared
         let recent = date.addingTimeInterval(-3 * 86_400)
-        let latest = summaries.stays.first { !$0.isFromPhotos }
+        let latest = summaries.stays.first { !$0.isRecalled }
         if let latest, (latest.departure ?? date) > recent { return latest.location }
         if let fix, fix.timestamp > recent { return fix }
         if let photographed = summaries.stays.first, (photographed.departure ?? photographed.arrival) > recent { return photographed.location }
@@ -945,7 +945,7 @@ struct BlindBoxView: View {
 
     private static let holdDuration = 1.2
     private var mood: BlindBox.Mood { BlindBox.Mood(rawValue: moodRaw) ?? .any }
-    private var startCity: String? { summaries.stays.first { !$0.isFromPhotos }?.city ?? summaries.home?.city }
+    private var startCity: String? { summaries.stays.first { !$0.isRecalled }?.city ?? summaries.home?.city }
 
     var body: some View {
         ScrollView {
@@ -1332,7 +1332,7 @@ struct BlindBoxView: View {
     private func crossesBorder(_ draw: BlindBox.Draw) -> Bool {
         let there = BlindBox.countries(of: draw.place)
         guard !there.isEmpty else { return false }
-        guard let home = summaries.stays.first(where: { !$0.isFromPhotos })?.countryCode ?? summaries.home?.countryCode else { return true }
+        guard let home = summaries.stays.first(where: { !$0.isRecalled })?.countryCode ?? summaries.home?.countryCode else { return true }
         return !there.contains(home)
     }
 

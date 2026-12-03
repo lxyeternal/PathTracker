@@ -248,7 +248,7 @@ struct WishPlacesSection: View {
 }
 
 /// Finding a place by name, the way Apple Maps does as you type.
-private struct WishPlaceSearch: View {
+struct WishPlaceSearch: View {
     @Environment(\.dismiss) private var dismiss
     @State private var query = ""
     @State private var completer = Completer()

@@ -24,7 +24,7 @@ struct HomeBase: Sendable {
         }
         // ~200 m cells, weighted by time spent; photo visits have no length and don't count.
         var time: [Int64: (TimeInterval, Stay)] = [:]
-        for stay in stays where !stay.isFromPhotos {
+        for stay in stays where !stay.isRecalled {
             let key = Int64((stay.latitude / 0.002).rounded(.down)) &* 1_000_003 &+ Int64((stay.longitude / 0.002).rounded(.down))
             let duration = min(stay.duration, 3 * 86_400)
             time[key] = ((time[key]?.0 ?? 0) + duration, time[key]?.1 ?? stay)
@@ -282,7 +282,7 @@ struct TravellerPortrait: Sendable {
         countries = Set(year.compactMap(\.countryCode)).count
 
         let quarterAgo = now.addingTimeInterval(-90 * 86_400)
-        let recent = stays.filter { $0.arrival >= quarterAgo && !$0.isFromPhotos }
+        let recent = stays.filter { $0.arrival >= quarterAgo && !$0.isRecalled }
         if !recent.isEmpty {
             func cell(_ stay: Stay) -> Int64 {
                 Int64((stay.latitude / 0.002).rounded(.down)) &* 1_000_003 &+ Int64((stay.longitude / 0.002).rounded(.down))
@@ -323,7 +323,7 @@ enum Echoes {
         func city(_ stay: Stay) -> String? { CityNames.key(stay).flatMap { cityNames[$0] } ?? stay.city }
 
         // Back in a city at the same time of year.
-        if let today = stays.first(where: { calendar.isDate($0.arrival, inSameDayAs: now) || ($0.departure == nil && !$0.isFromPhotos) }),
+        if let today = stays.first(where: { calendar.isDate($0.arrival, inSameDayAs: now) || ($0.departure == nil && !$0.isRecalled) }),
            let here = city(today), here != home?.cityName(in: cityNames) {
             let year = calendar.component(.year, from: now)
             var years: [Int] = []
@@ -350,7 +350,7 @@ enum Echoes {
             Int64((stay.latitude / 0.002).rounded(.down)) &* 1_000_003 &+ Int64((stay.longitude / 0.002).rounded(.down))
         }
         var byPlace: [Int64: [Stay]] = [:]
-        for stay in stays where !stay.isFromPhotos { byPlace[cell(stay), default: []].append(stay) }
+        for stay in stays where !stay.isRecalled { byPlace[cell(stay), default: []].append(stay) }
         let candidates = byPlace.values.compactMap { visits -> (Stay, Int, Date)? in
             guard visits.count >= 6, let last = visits.map(\.arrival).max() else { return nil }
             let months = Set(visits.map { calendar.dateComponents([.year, .month], from: $0.arrival) })

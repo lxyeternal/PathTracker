@@ -16,7 +16,7 @@ struct TripSuggestionCard: View {
 
     private var awayStay: Stay? {
         guard let home else { return nil }
-        return todayStays.last { $0.city != nil && Self.isAway($0, from: home) }
+        return todayStays.last { $0.city != nil && !$0.isRecalled && Self.isAway($0, from: home) }
     }
 
     private var dismissKey: String {
