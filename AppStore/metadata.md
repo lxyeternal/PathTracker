@@ -66,7 +66,19 @@
 关于耗电：后台持续使用定位会增加耗电，漫迹会在你静止时自动降低定位频率，你也可以在设置里随时暂停记录或选择省电模式。
 
 ### 此版本的新增内容 What's New（4000）
-修复了点“邀请朋友”时出现一段英文报错、发不出邀请的问题。以前和朋友共享过平行足迹的人会遇到，现在可以正常邀请了。
+新增
+• 路线回放：在某一天的地图上点“回放”，路线会按当时走的顺序一笔一笔画出来，停留过的地方依次出现。旅程的地图也可以回放。
+• 导入的 GPX 轨迹会点亮护照和印章：轨迹里停留过的地方成为到访记录，和自己记录的一样点亮城市、省份和国家。
+• 整理轨迹：在“设置 › 数据”里，给已有的轨迹去掉定位漂移留下的偏移点。
+
+调整
+• 统计页的“走过的路”直接显示在页面上：切换周、月、年就能看到路线跟着变，还多了“总览”。两根手指可以直接放大、缩小地图。
+• 旅人画像重新设计：用你自己这一年画出来的一圈 24 小时光线，哪个钟点出门多，哪里就亮。
+• 旅程里的照片移到了统计数字下面：收起时左右滑动，展开后竖着往下排。
+• 界面更紧凑：圆角更小，统计卡片不再那么高，设置等页面换成了统一的卡片。
+
+修复
+• 导入 GPX 后地图上多出很多长直线：定位漂移的偏移点会在导入时去掉，前一天和后一天之间不再连一条直线，中间隔着航班的画成航线。
 
 ---
 
@@ -122,7 +134,19 @@ Waytrace has no server of its own. Your tracks, places, trips and photos stay on
 About battery: continued use of location in the background can decrease battery life. Waytrace lowers the location rate when you're still, and you can pause recording or choose a power-saving mode at any time.
 
 ### What's New (4000)
-Fixed an error that appeared when tapping Invite a Friend and kept the invitation from being sent. It affected people who had shared Parallel Footprints with a friend before; inviting works again.
+New
+• Route replay: tap Replay on a day's map and the route is drawn in the order you travelled it, with each place appearing as you reach it. A trip's map replays the same way.
+• Imported GPX tracks stamp your passport: the places a track stopped at become visits, lighting up cities, provinces and countries like the ones you record yourself.
+• Tidy Tracks: in Settings › Data, removes stray points left by GPS drift from the tracks you already have.
+
+Changed
+• Every Road is on the Stats tab itself: it redraws as you switch between week, month and year, and has a new All. Pinch to zoom the map with two fingers.
+• The traveller portrait is redesigned around your own year: a ring of 24 rays, brighter in the hours you set out in most.
+• In a trip, photos sit under the numbers: a row to swipe when folded, running down the page when expanded.
+• A tighter look: smaller corners, shorter stats cards, and Settings and other pages in the same card style.
+
+Fixed
+• Long straight lines across the map after importing a GPX file: stray points from GPS drift are left out on import, one day is no longer joined to the next, and a flight between them is drawn as a flight.
 
 ---
 

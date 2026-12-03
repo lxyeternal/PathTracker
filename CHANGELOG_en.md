@@ -6,7 +6,7 @@ What changed in each version of Waytrace: what's new, what was adjusted and what
 
 ---
 
-## 1.0.10 · Unreleased
+## 1.0.10 · In review
 
 **New**
 
@@ -30,7 +30,7 @@ What changed in each version of Waytrace: what's new, what was adjusted and what
 - Importing many days as one file no longer draws a straight line from where one day ended to where the next began. Where a flight lies between them, it is drawn as a flight.
 - When a GPX file says how accurate each point is, points more than 100 metres off are no longer imported.
 
-## 1.0.9 · In review
+## 1.0.9 · 2026-11-30
 
 **New**
 
