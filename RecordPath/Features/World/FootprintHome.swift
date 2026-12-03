@@ -114,27 +114,29 @@ struct FootprintGlobe: View {
     static let glow = FootprintNight.glow
 }
 
-/// The counts as figures written on the night: no tiles around them.
+/// The counts as figures written on the night: no tiles around them. A switch above them
+/// turns the page from the whole world to China, and under them is how much of it has been
+/// seen and how far that was.
 struct FootprintFigures: View {
-    let countries: Int
-    let cities: Int
-    let sights: Int
-    let days: Int
-    let since: Date?
+    @Binding var scope: ExploreProgress.Scope
+    let progress: ExploreProgress
 
     var body: some View {
-        VStack(spacing: 12) {
+        VStack(spacing: 14) {
+            scopePicker
             // A faint plate under the four, ruled between them: one group, set apart from the
             // sky, without a solid box competing with the globe.
             HStack(alignment: .center, spacing: 0) {
                 // Its own, shorter English: "Countries & Regions" doesn't fit a quarter of the row.
-                figure(countries, Text(String(localized: "figure.countries", defaultValue: "国家和地区", bundle: .appLanguage)))
+                figure(progress.regions, scope == .world
+                       ? Text(String(localized: "figure.countries", defaultValue: "国家和地区", bundle: .appLanguage))
+                       : Text("省份"))
                 rule
-                figure(cities, Text("城市"))
+                figure(progress.cities, Text("城市"))
                 rule
-                figure(sights, Text("景点"))
+                figure(progress.sights, Text("景点"))
                 rule
-                figure(days, Text(verbatim: daysHeading))
+                figure(progress.days, Text(verbatim: daysHeading))
             }
             .padding(.vertical, 16)
             .background {
@@ -142,12 +144,68 @@ struct FootprintFigures: View {
                     .fill(LinearGradient(colors: [.white.opacity(0.08), .white.opacity(0.03)], startPoint: .top, endPoint: .bottom))
                     .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(.white.opacity(0.12), lineWidth: 0.5))
             }
-            if let since {
-                Text("自 \(since.formatted(.dateTime.year().month(.wide).locale(appLocale))) 起记录")
-                    .font(.footnote)
-                    .foregroundStyle(FootprintNight.tertiary)
+            explored
+        }
+        .animation(.snappy, value: scope)
+    }
+
+    private var scopePicker: some View {
+        HStack(spacing: 2) {
+            ForEach(ExploreProgress.Scope.allCases) { option in
+                Button {
+                    scope = option
+                } label: {
+                    Text(option == .world ? "世界" : "中国")
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(scope == option ? .white : FootprintNight.secondary)
+                        .padding(.horizontal, 22).padding(.vertical, 7)
+                        .background { if scope == option { Capsule().fill(.white.opacity(0.16)) } }
+                        .contentShape(.capsule)
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(scope == option ? .isSelected : [])
             }
         }
+        .padding(3)
+        .background(Capsule().fill(.white.opacity(0.06)).overlay(Capsule().strokeBorder(.white.opacity(0.1), lineWidth: 0.5)))
+        .sensoryFeedback(.selection, trigger: scope)
+    }
+
+    /// The share explored, what it is a share of, and the distance behind it.
+    private var explored: some View {
+        VStack(spacing: 8) {
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                Text(scope == .world ? "已探索世界" : "已探索中国")
+                    .font(.footnote).foregroundStyle(FootprintNight.secondary)
+                Text(verbatim: progress.shareText)
+                    .font(.system(.title3, design: .rounded, weight: .semibold))
+                    .foregroundStyle(FootprintNight.glow)
+                    .contentTransition(.numericText())
+                Spacer(minLength: 8)
+                Text(verbatim: "\(progress.reached.formatted(.number.locale(appLocale))) / \(progress.total.formatted(.number.locale(appLocale)))")
+                    .font(.footnote).monospacedDigit().foregroundStyle(FootprintNight.tertiary)
+                    .contentTransition(.numericText())
+            }
+            GeometryReader { bar in
+                ZStack(alignment: .leading) {
+                    Capsule().fill(.white.opacity(0.1))
+                    // Never less than a dot: one country in 243 is still a start.
+                    Capsule().fill(FootprintNight.glow)
+                        .frame(width: progress.reached > 0 ? max(6, bar.size.width * progress.share) : 0)
+                }
+            }
+            .frame(height: 3)
+            if progress.distance >= 1_000 {
+                Text(scope == .world
+                     ? String(localized: "走过 \(Format.distance(progress.distance))，约绕地球 \(progress.lapsText) 圈", bundle: .appLanguage)
+                     : String(localized: "在中国走过 \(Format.distance(progress.distance))，约横穿中国 \(progress.lapsText) 次", bundle: .appLanguage))
+                    .font(.footnote).foregroundStyle(FootprintNight.secondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .contentTransition(.opacity)
+            }
+        }
+        .padding(.horizontal, 4)
+        .accessibilityElement(children: .combine)
     }
 
     private var rule: some View {

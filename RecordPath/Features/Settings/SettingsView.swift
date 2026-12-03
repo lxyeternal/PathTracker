@@ -15,6 +15,7 @@ struct SettingsView: View {
     @AppStorage(Notifier.Setting.arrivals.rawValue) private var notifyArrivals = true
     @AppStorage(Notifier.Setting.milestones.rawValue) private var notifyMilestones = true
     @AppStorage(Notifier.Setting.weekly.rawValue) private var notifyWeekly = true
+    @AppStorage(RecordingWatch.settingKey) private var notifyInterruptions = false
 
     @State private var syncStatus: SyncStatus = .checking
     private var cloud = CloudSync.shared
@@ -214,13 +215,15 @@ struct SettingsView: View {
                 Toggle(isOn: $notifyArrivals) { Label("第一次到达新地方", systemImage: "mappin.and.ellipse") }
                 Toggle(isOn: $notifyMilestones) { Label("达成里程碑", systemImage: "flag.checkered") }
                 Toggle(isOn: $notifyWeekly) { Label("每周一回顾上周", systemImage: "calendar") }
+                Toggle(isOn: $notifyInterruptions) { Label("记录中断或暂停太久", systemImage: "exclamationmark.triangle") }
+                    .onChange(of: notifyInterruptions) { engine.refreshWatch() }
             case .denied:
                 Button("在“设置”中打开通知", systemImage: "bell.slash") { openSettings() }
             default:
                 Button("打开通知", systemImage: "bell.badge") { Task { await notifier.requestAuthorization() } }
             }
         } footer: {
-            Text("第一次到达新的国家、省份或城市，达成里程碑，以及每周一早上回顾上周。通知在手机上生成，不经过任何服务器。")
+            Text("第一次到达新的国家、省份或城市，达成里程碑，以及每周一早上回顾上周。通知在手机上生成，不经过任何服务器。\n\n“记录中断”：在路上记录时漫迹被系统关掉、或被你从后台划掉，约 15 分钟内提醒你打开它；暂停记录超过两小时也会提醒一次。需要定位权限为“始终”。")
         }
     }
 

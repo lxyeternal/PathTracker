@@ -8,6 +8,13 @@ struct WorldView: View {
     @Environment(\.placeTagger) private var tagger
     private var stays: [Stay] { summaries.stays }
     private var insights: WorldInsights { summaries.world }
+    /// The figures under the globe are the whole world's, or China's.
+    @AppStorage("footprint.scope") private var scope = ExploreProgress.Scope.world
+    @State private var travelled: [ExploreProgress.Scope: Double] = [:]
+    private var progress: ExploreProgress {
+        ExploreProgress(scope: scope, world: insights, provinces: summaries.stamps.provinces.count,
+                        countryTotal: Continent.all.reduce(0) { $0 + $1.regions.count }, distance: travelled[scope] ?? 0)
+    }
     @State private var importingPhotos = false
     @State private var selectedStay: Stay?
     @State private var showingMap = false
@@ -36,10 +43,12 @@ struct WorldView: View {
                         // The globe, the figures and the flags are one picture: the world at
                         // night with what you've seen of it written across the sky.
                         VStack(spacing: 18) {
-                            FootprintFigures(countries: insights.countries.count, cities: insights.cityCount,
-                                             sights: insights.landmarks.count, days: insights.trackedDays,
-                                             since: insights.firstDay)
+                            FootprintFigures(scope: $scope, progress: progress)
                                 .padding(.top, 4)
+                                .task(id: stays.count) {
+                                    await RouteAtlas.shared.load()
+                                    travelled = ExploreProgress.distances(lines: RouteAtlas.shared.lines, stays: stays)
+                                }
                             if !insights.countries.isEmpty { countries.padding(.top, 10) }
                         }
                         FootprintCollections(book: summaries.stamps)

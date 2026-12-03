@@ -6,6 +6,9 @@ import WidgetKit
 struct WaytraceLiveActivityBundle: WidgetBundle {
     var body: some Widget {
         RecordingLiveActivity()
+        FootprintCountsWidget()
+        FootprintMapWidget()
+        TodayWidget()
     }
 }
 

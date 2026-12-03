@@ -15,6 +15,13 @@ enum CountryBorders {
 
     @MainActor private static var loaded: [String: [[CLLocationCoordinate2D]]]?
 
+    /// Every outline there is, by country code.
+    @MainActor
+    static func all() -> [String: [[CLLocationCoordinate2D]]] {
+        _ = rings(for: "CN")
+        return loaded ?? [:]
+    }
+
     @MainActor
     static func rings(for code: String) -> [[CLLocationCoordinate2D]] {
         if loaded == nil {

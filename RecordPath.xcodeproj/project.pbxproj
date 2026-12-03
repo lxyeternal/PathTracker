@@ -963,6 +963,7 @@
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = 46CMLTF7SR;
+				CODE_SIGN_ENTITLEMENTS = WaytraceLiveActivity/WaytraceLiveActivity.entitlements;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = WaytraceLiveActivity/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "漫迹";
@@ -987,6 +988,7 @@
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = 46CMLTF7SR;
+				CODE_SIGN_ENTITLEMENTS = WaytraceLiveActivity/WaytraceLiveActivity.entitlements;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = WaytraceLiveActivity/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "漫迹";

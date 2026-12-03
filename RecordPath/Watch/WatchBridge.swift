@@ -58,6 +58,8 @@ final class WatchBridge: NSObject {
     }
 
     func scheduleUpdate(immediately: Bool = false) {
+        // The Home Screen widgets show the same day; they're fed whether or not there's a Watch.
+        WidgetFeed.shared.schedule(immediately: immediately) { [weak self] in self?.makeSnapshot() ?? WatchSnapshot() }
         guard let session, session.activationState == .activated, session.isPaired, session.isWatchAppInstalled else { return }
         let wait = immediately ? 0.3 : max(0.3, Self.minimumInterval - Date().timeIntervalSince(lastPush))
         pushTask?.cancel()

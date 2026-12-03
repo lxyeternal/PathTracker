@@ -14114,6 +14114,106 @@
         }
       }
     },
+    "记录中断了": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recording stopped"
+          }
+        }
+      }
+    },
+    "漫迹有一阵没在记录了，可能被系统关掉了。点一下打开，接着记录。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Waytrace hasn't recorded for a while; iOS may have closed it. Tap to open it and carry on."
+          }
+        }
+      }
+    },
+    "记录还在暂停": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recording is still paused"
+          }
+        }
+      }
+    },
+    "漫迹已经暂停了两个小时。打开它恢复记录；想继续暂停就不用管。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Waytrace has been paused for two hours. Open it to resume, or leave it paused."
+          }
+        }
+      }
+    },
+    "记录中断或暂停太久": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recording stopped or paused too long"
+          }
+        }
+      }
+    },
+    "第一次到达新的国家、省份或城市，达成里程碑，以及每周一早上回顾上周。通知在手机上生成，不经过任何服务器。\n\n“记录中断”：在路上记录时漫迹被系统关掉、或被你从后台划掉，约 15 分钟内提醒你打开它；暂停记录超过两小时也会提醒一次。需要定位权限为“始终”。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "When you reach a new country, province or city for the first time, hit a milestone, and every Monday morning for last week. Notifications are made on your iPhone and never go through a server.\n\nRecording stopped: if iOS closes Waytrace while it is recording on the move, or you swipe it away, you're told within about 15 minutes so you can open it again; a pause longer than two hours gets one reminder too. Needs location access set to Always."
+          }
+        }
+      }
+    },
+    "已探索世界": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "World explored"
+          }
+        }
+      }
+    },
+    "已探索中国": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "China explored"
+          }
+        }
+      }
+    },
+    "走过 %@，约绕地球 %@ 圈": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ travelled, about %2$@ times around the Earth"
+          }
+        }
+      }
+    },
+    "在中国走过 %@，约横穿中国 %@ 次": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ travelled in China, about %2$@ times across it"
+          }
+        }
+      }
+    },
     "figure.countries": {
       "extractionState": "manual",
       "localizations": {

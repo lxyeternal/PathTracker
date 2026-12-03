@@ -14,6 +14,9 @@ What changed in each version of Waytrace: what's new, what was adjusted and what
 - Every Road can show a start and end you choose, to the minute.
 - Every Road can be narrowed to one country, province or city. Each visit is listed beside it with its dates, days and distance; pick one to see that visit alone.
 - Settings has a Shortest Visit time (5 to 30 minutes). Everything recorded or imported from now on goes by it, and Tidy Tracks goes over tracks already imported with the new time.
+- The figures under the globe on Places switch between World and China: countries and regions, cities, sights and days for the world; provinces, cities, sights and days for China. Under them is how much you have explored (of 243 countries and regions, or of China's 361 cities at prefecture level and above) and how far you have travelled, in times around the Earth or across China. The “Recording since” line is gone.
+- Notifications in Settings has a new switch, Recording Stopped or Paused Too Long: if iOS closes Waytrace while it is recording on the move, or you swipe it away, a notification comes within about 15 minutes, and opening it carries on; a pause longer than two hours gets one reminder too. Off by default; needs location access set to Always.
+- Home Screen widgets, three of them. Footprints (small) is the Earth at night turned to where you've been, beside your countries and cities. Footprint Map (medium and large) lights the countries you've visited with a light on every place; touch and hold to switch it to China or to just where you've been, and the large one adds how much you've explored and how far you've travelled. Today's Footprints (small and medium) shows how far you went today and where you are, with the route drawn as a line of light. The figures and maps update when Waytrace is opened.
 
 **Fixed**
 

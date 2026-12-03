@@ -91,6 +91,8 @@ final class LocationEngine {
     /// Settled: a long stay where GPS is off and a geofence around the stay wakes us on leaving.
     private var isSettled = false
     private var settleTask: Task<Void, Never>?
+    /// Keeps `RecordingWatch`'s notification ahead of us while GPS runs.
+    private var watchTask: Task<Void, Never>?
     private var fenceMonitor: Task<CLMonitor, Never>?
     private var fenceWork: Task<Void, Never>?
     private let log = Logger(subsystem: "PathTracker", category: "LocationEngine")
@@ -177,6 +179,44 @@ final class LocationEngine {
         // Not recording: nothing may be left watching from an earlier run, or the location
         // arrow stays in the status bar with the app doing nothing.
         if isRecording { start() } else { releaseLocation() }
+        refreshWatch()
+        NotificationCenter.default.addObserver(forName: UIApplication.willTerminateNotification, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.willTerminate() }
+        }
+    }
+
+    /// The interruption notice is pending only while GPS is meant to be running in the
+    /// background under "Always": those updates keep the app alive, so silence there means
+    /// it was killed or frozen. Settled at a place, paused, saving battery or recording only
+    /// while in use, the app sleeps on purpose and iOS wakes it.
+    func refreshWatch() {
+        let watching = RecordingWatch.isOn && isRecording && isUpdatingQuietly && !isSettled
+        RecordingWatch.remindOfPause(isPausedIndefinitely && activeTripID == nil)
+        guard watching else {
+            if watchTask != nil { Diagnostics.record("watch off") }
+            watchTask?.cancel()
+            watchTask = nil
+            RecordingWatch.disarm()
+            return
+        }
+        guard watchTask == nil else { return }
+        Diagnostics.record("watch on")
+        // Back on its own after an interruption: the notice asking to open the app is stale.
+        RecordingWatch.clearDelivered()
+        watchTask = Task {
+            while !Task.isCancelled {
+                RecordingWatch.arm()
+                try? await Task.sleep(for: .seconds(RecordingWatch.beat))
+            }
+        }
+    }
+
+    /// The app is being closed from the app switcher with recording on: nothing will wake it
+    /// until it is opened again, so say so now instead of in a quarter of an hour.
+    private func willTerminate() {
+        guard RecordingWatch.isOn, isRecording else { return }
+        Diagnostics.record("terminate while recording")
+        RecordingWatch.arm(after: 3)
     }
 
     // MARK: Permissions
@@ -230,6 +270,7 @@ final class LocationEngine {
         updatesTask = nil
         stopQuietUpdates()
         unsettle()
+        defer { refreshWatch() }
         Diagnostics.record("start precision=\(precision.rawValue) trip=\(activeTripID != nil) live=\(usesLiveUpdates) always=\(hasAlwaysPermission) \(Diagnostics.battery)")
         // Lets iOS relaunch the app after it was terminated while the user moves on.
         manager.startMonitoringSignificantLocationChanges()
@@ -308,6 +349,7 @@ final class LocationEngine {
         anchor = nil
         dwellTask?.cancel()
         activity = .off
+        refreshWatch()
     }
 
     private func stopQuietUpdates() {
@@ -380,6 +422,7 @@ final class LocationEngine {
         if activeTripID == nil { stop() }
         schedulePauseEnd()
         Self.remindWhenPauseEnds(at: date)
+        refreshWatch()
     }
 
     /// iOS may not let recording start again from the background once the pause is over, so
@@ -406,6 +449,7 @@ final class LocationEngine {
         pausedUntil = nil
         UserDefaults.standard.removeObject(forKey: Keys.pausedUntil)
         if isRecording, !isUpdating || !usesLiveUpdates { start() }
+        refreshWatch()
     }
 
     /// Resumes when the pause ends while the app is running; otherwise opening the app (the
@@ -982,6 +1026,7 @@ final class LocationEngine {
         updateFence(around: stay.location.coordinate)
         // A third way to notice leaving, after the geofence and significant changes.
         manager.startMonitoringVisits()
+        refreshWatch()
     }
 
     private func unsettle() {
