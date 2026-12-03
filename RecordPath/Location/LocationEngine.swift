@@ -922,7 +922,8 @@ final class LocationEngine {
     private func close(_ stay: Stay, at date: Date) {
         Diagnostics.record("stay close duration=\(Int(date.timeIntervalSince(stay.arrival) / 60))min")
         openStay = nil
-        if date.timeIntervalSince(stay.arrival) < Tuning.stayMinimumDuration {
+        // A stop shorter than the visit asked for in Settings isn't kept as one.
+        if date.timeIntervalSince(stay.arrival) < max(Tuning.stayMinimumDuration, VisitRule.chosen ?? 0) {
             context.delete(stay)
         } else {
             stay.departure = date

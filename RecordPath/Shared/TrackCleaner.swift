@@ -199,7 +199,6 @@ struct DwellFinder {
 
     enum Tuning {
         static let radius: Double = 120
-        static let minimum: TimeInterval = 10 * 60
         /// Stepping out for a few minutes doesn't split one visit in two.
         static let mergeGap: TimeInterval = 15 * 60
         /// A recorder that was off for days wasn't standing there all that time.
@@ -211,6 +210,8 @@ struct DwellFinder {
         static let reach: Double = 500
     }
 
+    /// How long counts as a visit; the one chosen in Settings unless told otherwise.
+    var minimum: TimeInterval = VisitRule.imported
     private(set) var dwells: [Dwell] = []
     private var cluster: (latitude: Double, longitude: Double, latSum: Double, lonSum: Double, count: Int, since: Date, last: Date)?
 
@@ -247,7 +248,7 @@ struct DwellFinder {
             let away = TrackCleaner.distance(current.latitude, current.longitude, next.latitude, next.longitude)
             if wait <= Tuning.longestSilence, away <= Tuning.reach, away / max(wait, 1) < Tuning.crawl { end = next.timestamp }
         }
-        guard end.timeIntervalSince(current.since) >= Tuning.minimum else { return }
+        guard end.timeIntervalSince(current.since) >= minimum else { return }
         let dwell = Dwell(start: current.since, end: end, latitude: current.latSum / Double(current.count),
                           longitude: current.lonSum / Double(current.count), samples: current.count)
         if let previous = dwells.last, dwell.start.timeIntervalSince(previous.end) < Tuning.mergeGap,

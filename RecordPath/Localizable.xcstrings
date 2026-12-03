@@ -14550,6 +14550,238 @@
           }
         }
       }
+    },
+    "自选时间": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Custom Time"
+          }
+        }
+      }
+    },
+    "全部地点": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All Places"
+          }
+        }
+      }
+    },
+    "%lld 次到访": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld visit"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld visits"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "自选起止时间…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Custom Start and End…"
+          }
+        }
+      }
+    },
+    "往年和自选时间": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Earlier years and custom time"
+          }
+        }
+      }
+    },
+    "在这里没有记录到路线": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No routes recorded here"
+          }
+        }
+      }
+    },
+    "来自照片的到访只有地点，没有走过的路线。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Visits found in photos have a place but no route."
+          }
+        }
+      }
+    },
+    "选择地点": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose a Place"
+          }
+        }
+      }
+    },
+    "搜索国家、省份或城市": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Search countries, provinces or cities"
+          }
+        }
+      }
+    },
+    "还没有识别出到访过的地方。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No visited places have been recognised yet."
+          }
+        }
+      }
+    },
+    "最近 %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "last %@"
+          }
+        }
+      }
+    },
+    "全部时间": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All Time"
+          }
+        }
+      }
+    },
+    "没有路线": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "no routes"
+          }
+        }
+      }
+    },
+    "到访时间": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Visits"
+          }
+        }
+      }
+    },
+    "按到访的日期算：在这里的那些天、在这一带走过的路。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Counted by the days of each visit: the roads travelled around here on the days you were here."
+          }
+        }
+      }
+    },
+    "最早的路线在 %@。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The earliest route is from %@."
+          }
+        }
+      }
+    },
+    "自动": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automatic"
+          }
+        }
+      }
+    },
+    "%lld 分钟": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld min"
+          }
+        }
+      }
+    },
+    "多久算一次到访": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shortest Visit"
+          }
+        }
+      }
+    },
+    "到访：自动时，自己记录的停留满 5 分钟、导入轨迹里的停留满 10 分钟算一次到访。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Visits: on Automatic, a stop you record counts as a visit after 5 minutes, and one in an imported track after 10."
+          }
+        }
+      }
+    },
+    "到访：停留满 %lld 分钟才算一次到访，从现在起的记录和导入都按这个时间。已经导入的轨迹，在下面点“整理轨迹”按新的时间重新整理；自己记录下来的到访不会被改动。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Visits: a stop counts as a visit after %lld minutes, for everything recorded or imported from now on. For tracks already imported, tap Tidy Tracks below to go over them with the new time; visits you recorded yourself are left as they are."
+          }
+        }
+      }
+    },
+    "去掉了 %lld 条停留太短的导入到访记录。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Removed %lld imported visits that were too short."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

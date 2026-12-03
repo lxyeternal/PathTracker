@@ -1,4 +1,5 @@
 import SwiftUI
+import SwiftData
 import MapKit
 
 /// Which stretch of time the atlas shows: today's roads, this week's, this month's, a year's
@@ -6,6 +7,8 @@ import MapKit
 enum RouteSpan: Hashable {
     case today, week, month, year, all
     case past(Int)
+    /// From one chosen moment to another.
+    case custom(DateInterval)
 
     static let quick: [RouteSpan] = [.today, .week, .month, .year, .all]
 
@@ -18,6 +21,7 @@ enum RouteSpan: Hashable {
         // Its own key: "全部" elsewhere is a button that reads "See All".
         case .all: String(localized: "route.span.all", defaultValue: "全部", bundle: .appLanguage)
         case let .past(year): "\(year)"
+        case .custom: String(localized: "自选时间", bundle: .appLanguage)
         }
     }
 
@@ -31,13 +35,14 @@ enum RouteSpan: Hashable {
         case .all: nil
         case let .past(year):
             calendar.date(from: DateComponents(year: year)).flatMap { calendar.dateInterval(of: .year, for: $0) }
+        case let .custom(interval): interval
         }
     }
 
     /// A few days' roads fit on the screen whole; years of them open on where life mostly is.
     var fitsWhole: Bool {
         switch self {
-        case .today, .week, .month: true
+        case .today, .week, .month, .custom: true
         case .year, .all, .past: false
         }
     }
@@ -73,7 +78,15 @@ struct RouteAtlasView: View {
     @Environment(LocationEngine.self) private var engine
     @State private var span: RouteSpan
     @State private var kind: RouteKind = .all
+    /// The country, province or city the map is narrowed to.
+    @State private var place: RoutePlace?
+    @State private var choosingPlace = false
+    @State private var choosingVisit = false
+    @State private var choosingRange = false
     @State private var shown: [AtlasLine] = []
+    /// What `shown` was filtered by. Set along with it, so the map never frames the roads
+    /// of the last filter under the name of the new one.
+    @State private var focus = ""
     @State private var appeared = false
 
     init(span: RouteSpan = .all) {
@@ -84,7 +97,7 @@ struct RouteAtlasView: View {
         ZStack {
             Color.black.ignoresSafeArea()
             if atlas.isLoaded {
-                RouteAtlasMap(lines: shown, kind: kind, focus: "\(span)", fitsWhole: span.fitsWhole, everywhere: atlas.lines)
+                RouteAtlasMap(lines: shown, kind: kind, focus: focus, fitsWhole: span.fitsWhole || place != nil, everywhere: atlas.lines)
                     .ignoresSafeArea()
                     .opacity(appeared ? 1 : 0)
                     .onAppear { withAnimation(.smooth(duration: 0.9)) { appeared = true } }
@@ -108,6 +121,29 @@ struct RouteAtlasView: View {
         .onChange(of: atlas.lines.count, initial: true) { update() }
         .onChange(of: span) { update() }
         .onChange(of: kind) { update() }
+        .onChange(of: place) { update() }
+        .sheet(isPresented: $choosingPlace) {
+            RoutePlacePicker(chosen: place) { picked in
+                withAnimation(.snappy) {
+                    place = picked
+                    // A place opens on all the time spent there, not on whatever week was showing.
+                    if picked != nil { span = .all }
+                }
+            }
+        }
+        .sheet(isPresented: $choosingVisit) {
+            if let place {
+                RouteVisitList(place: place, lines: atlas.lines.filter(place.contains), span: span) { picked in
+                    withAnimation(.snappy) { span = picked }
+                }
+            }
+        }
+        .sheet(isPresented: $choosingRange) {
+            RouteRangeSheet(interval: span.interval() ?? DateInterval(start: Date().addingTimeInterval(-7 * 86_400), end: .now),
+                            earliest: atlas.lines.first?.start) { picked in
+                withAnimation(.snappy) { span = .custom(picked) }
+            }
+        }
         .onChange(of: engine.pendingPoints.count / 20) { update() }
     }
 
@@ -120,11 +156,17 @@ struct RouteAtlasView: View {
 
     private var everything: [AtlasLine] { atlas.lines + (live.map { [$0] } ?? []) }
 
-    private func update() {
+    /// Roads of the chosen time and place, travelled any way.
+    private var inScope: [AtlasLine] {
         let interval = span.interval()
-        shown = everything.filter { line in
-            kind.includes(line.mode) && (interval.map { line.start >= $0.start && line.start < $0.end } ?? true)
+        return everything.filter { line in
+            (interval.map { line.start >= $0.start && line.start < $0.end } ?? true) && (place?.contains(line) ?? true)
         }
+    }
+
+    private func update() {
+        shown = inScope.filter { kind.includes($0.mode) }
+        focus = "\(span)|\(place?.id ?? "")"
     }
 
     /// Years before this one that have roads in them.
@@ -135,8 +177,7 @@ struct RouteAtlasView: View {
     }
 
     private var kinds: [RouteKind] {
-        let interval = span.interval()
-        let inSpan = everything.filter { line in interval.map { line.start >= $0.start && line.start < $0.end } ?? true }
+        let inSpan = inScope
         return RouteKind.allCases.filter { kind in kind == .all || inSpan.contains { kind.includes($0.mode) } }
     }
 
@@ -148,6 +189,10 @@ struct RouteAtlasView: View {
     /// "11月9日 – 15日" under the numbers, so it's plain which days are on the map.
     private var rangeText: String? {
         guard let interval = span.interval() else {
+            if let place, let first = place.visits.first, let last = place.visits.last {
+                return place.visits.count == 1 ? RouteVisitList.dates(first)
+                    : Self.rangeText(DateInterval(start: first.start, end: last.end))
+            }
             guard let first = atlas.lines.first?.start else { return nil }
             return String(localized: "从 \(first.formatted(.dateTime.year().month().locale(appLocale))) 至今", bundle: .appLanguage)
         }
@@ -157,12 +202,64 @@ struct RouteAtlasView: View {
         case .week: return (interval.start..<end).formatted(.interval.month().day().locale(appLocale))
         case .month: return interval.start.formatted(.dateTime.year().month().locale(appLocale))
         case .year, .past: return interval.start.formatted(.dateTime.year().locale(appLocale))
+        case .custom: return Self.rangeText(interval)
         case .all: return nil
         }
     }
 
+    /// Two days or less read to the minute; longer ones by the day, with the year.
+    static func rangeText(_ interval: DateInterval) -> String {
+        let end = max(interval.start, interval.end.addingTimeInterval(-1))
+        if interval.duration <= 2 * 86_400 {
+            return (interval.start..<end).formatted(.interval.month().day().hour().minute().locale(appLocale))
+        }
+        return (interval.start..<end).formatted(Date.IntervalFormatStyle(date: .abbreviated, time: .omitted, locale: appLocale))
+    }
+
+    /// Where: everywhere, or one country, province or city; and when it was visited.
+    private var placePicker: some View {
+        HStack(spacing: 8) {
+            Button { choosingPlace = true } label: {
+                HStack(spacing: 6) {
+                    Image(systemName: "mappin.and.ellipse")
+                    if let place { Text(verbatim: place.name).lineLimit(1) } else { Text("全部地点") }
+                    Image(systemName: "chevron.up.chevron.down").font(.caption2.weight(.bold)).opacity(0.7)
+                }
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(place == nil ? Color.white : .black)
+                .padding(.horizontal, 14)
+                .padding(.vertical, 9)
+                .background {
+                    if place != nil { Capsule().fill(RouteKind.all.tint) }
+                }
+                .contentShape(.capsule)
+            }
+            .buttonStyle(.plain)
+            .glassEffect(.regular.interactive(), in: .capsule)
+            if let place {
+                Button { choosingVisit = true } label: {
+                    HStack(spacing: 6) {
+                        Image(systemName: "clock")
+                        Text("\(place.visits.count) 次到访")
+                        Image(systemName: "chevron.right").font(.caption2.weight(.bold)).opacity(0.7)
+                    }
+                    .font(.subheadline.weight(.semibold))
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 9)
+                    .contentShape(.capsule)
+                }
+                .buttonStyle(.plain)
+                .glassEffect(.regular.interactive(), in: .capsule)
+                .transition(.opacity.combined(with: .scale(scale: 0.9)))
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal)
+    }
+
     private var controls: some View {
         VStack(spacing: 10) {
+            placePicker
             spanPicker
             if kinds.count > 2 {
                 ScrollView(.horizontal) {
@@ -232,29 +329,31 @@ struct RouteAtlasView: View {
                 .buttonStyle(.plain)
                 .accessibilityAddTraits(span == option ? .isSelected : [])
             }
-            if !pastYears.isEmpty {
-                Menu {
+            Menu {
+                Button("自选起止时间…", systemImage: "calendar.badge.clock") { choosingRange = true }
+                if !pastYears.isEmpty {
                     Picker("年份", selection: $span.animation(.snappy)) {
                         ForEach(pastYears, id: \.self) { Text(verbatim: "\($0)").tag(RouteSpan.past($0)) }
                     }
-                } label: {
-                    let picked: Int? = if case let .past(year) = span { year } else { nil }
-                    HStack(spacing: 3) {
-                        if let picked { Text(verbatim: "\(picked)").monospacedDigit() }
-                        Image(systemName: picked == nil ? "calendar" : "chevron.up.chevron.down")
-                            .font(picked == nil ? .subheadline.weight(.semibold) : .caption2.weight(.bold))
-                    }
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(picked == nil ? Color.white : .black)
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 9)
-                    .background {
-                        if picked != nil { Capsule().fill(RouteKind.all.tint) }
-                    }
-                    .contentShape(.capsule)
                 }
-                .accessibilityLabel("往年")
+            } label: {
+                let picked: Int? = if case let .past(year) = span { year } else { nil }
+                let custom = if case .custom = span { true } else { false }
+                HStack(spacing: 3) {
+                    if let picked { Text(verbatim: "\(picked)").monospacedDigit() }
+                    Image(systemName: custom ? "calendar.badge.clock" : picked == nil ? "calendar" : "chevron.up.chevron.down")
+                        .font(picked == nil ? .subheadline.weight(.semibold) : .caption2.weight(.bold))
+                }
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(picked == nil && !custom ? Color.white : .black)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 9)
+                .background {
+                    if picked != nil || custom { Capsule().fill(RouteKind.all.tint) }
+                }
+                .contentShape(.capsule)
             }
+            .accessibilityLabel("往年和自选时间")
         }
         .padding(4)
         .glassEffect(.regular, in: .capsule)
@@ -278,13 +377,232 @@ struct RouteAtlasView: View {
             Image(systemName: "point.topright.arrow.triangle.backward.to.point.bottomleft.scurvepath")
                 .font(.largeTitle)
                 .foregroundStyle(.white.opacity(0.5))
-            let title: LocalizedStringKey = span == .all ? "这里还没有路线" : "这段时间还没有路线"
-            Text(title).font(.headline).foregroundStyle(.white)
-            Text("出门走走，路线会在这里亮起来。").font(.subheadline).foregroundStyle(.white.opacity(0.6))
+            if place != nil {
+                Text("在这里没有记录到路线").font(.headline).foregroundStyle(.white)
+                Text("来自照片的到访只有地点，没有走过的路线。").font(.subheadline).foregroundStyle(.white.opacity(0.6))
+            } else {
+                let title: LocalizedStringKey = span == .all ? "这里还没有路线" : "这段时间还没有路线"
+                Text(title).font(.headline).foregroundStyle(.white)
+                Text("出门走走，路线会在这里亮起来。").font(.subheadline).foregroundStyle(.white.opacity(0.6))
+            }
         }
         .multilineTextAlignment(.center)
         .padding(28)
         .glassEffect(.regular, in: .rect(cornerRadius: 16, style: .continuous))
+    }
+}
+
+/// Picks the country, province or city whose roads to show.
+struct RoutePlacePicker: View {
+    let chosen: RoutePlace?
+    let pick: (RoutePlace?) -> Void
+    @Environment(\.modelContext) private var context
+    @Environment(\.dismiss) private var dismiss
+    @State private var places: [RoutePlace]?
+    @State private var search = ""
+
+    private func found(_ level: RoutePlace.Level) -> [RoutePlace] {
+        let query = search.trimmingCharacters(in: .whitespaces)
+        return (places ?? []).filter { $0.level == level && (query.isEmpty || $0.name.localizedCaseInsensitiveContains(query)) }
+    }
+
+    var body: some View {
+        NavigationStack {
+            CardForm {
+                if let places {
+                    if search.isEmpty {
+                        CardSection {
+                            row(title: Text("全部地点"), detail: nil, isChosen: chosen == nil) { pick(nil) }
+                        }
+                    }
+                    section("国家和地区", .country)
+                    section("省份", .province)
+                    section("城市", .city)
+                    if places.isEmpty {
+                        Text("还没有识别出到访过的地方。").font(.subheadline).foregroundStyle(.secondary)
+                            .frame(maxWidth: .infinity).padding(.top, 40)
+                    }
+                } else {
+                    ProgressView().frame(maxWidth: .infinity).padding(.top, 60)
+                }
+            }
+            .navigationTitle("选择地点")
+            .navigationBarTitleDisplayMode(.inline)
+            .searchable(text: $search, placement: .navigationBarDrawer(displayMode: .always), prompt: "搜索国家、省份或城市")
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("关闭", systemImage: "xmark") { dismiss() }
+                }
+            }
+            .task {
+                guard places == nil else { return }
+                let stays = (try? context.fetch(FetchDescriptor<Stay>())) ?? []
+                places = RoutePlace.all(from: stays)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func section(_ title: LocalizedStringKey, _ level: RoutePlace.Level) -> some View {
+        let list = found(level)
+        if !list.isEmpty {
+            CardSection(header: title) {
+                ForEach(list) { place in
+                    row(title: Text(verbatim: place.name), detail: Self.detail(place), isChosen: place.id == chosen?.id) { pick(place) }
+                }
+            }
+        }
+    }
+
+    private func row(title: Text, detail: String?, isChosen: Bool, action: @escaping () -> Void) -> some View {
+        Button {
+            action()
+            dismiss()
+        } label: {
+            HStack(spacing: 12) {
+                VStack(alignment: .leading, spacing: 2) {
+                    title.font(.body).foregroundStyle(.primary).lineLimit(1)
+                    if let detail { Text(verbatim: detail).font(.footnote).foregroundStyle(.secondary).lineLimit(1) }
+                }
+                Spacer(minLength: 8)
+                if isChosen { Image(systemName: "checkmark").font(.body.weight(.semibold)).foregroundStyle(.tint) }
+            }
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+    }
+
+    /// "12 天 · 最近 2024年5月"
+    static func detail(_ place: RoutePlace) -> String {
+        var parts = [String(localized: "\(place.days) 天", bundle: .appLanguage)]
+        if let last = place.visits.last {
+            let month = last.end.addingTimeInterval(-1).formatted(.dateTime.year().month().locale(appLocale))
+            parts.append(String(localized: "最近 \(month)", bundle: .appLanguage))
+        }
+        return parts.joined(separator: " · ")
+    }
+}
+
+/// When a place was visited, newest first; picking one shows that visit's roads alone.
+struct RouteVisitList: View {
+    let place: RoutePlace
+    /// The place's roads, from any time.
+    let lines: [AtlasLine]
+    let span: RouteSpan
+    let pick: (RouteSpan) -> Void
+    @Environment(\.dismiss) private var dismiss
+
+    private var distances: [Date: Double] {
+        var totals: [Date: Double] = [:]
+        for line in lines {
+            if let visit = place.visit(at: line.start) { totals[visit.start, default: 0] += line.distance }
+        }
+        return totals
+    }
+
+    var body: some View {
+        let distances = distances
+        NavigationStack {
+            CardForm {
+                CardSection {
+                    row(title: Text("全部时间"),
+                        detail: [String(localized: "\(place.days) 天", bundle: .appLanguage),
+                                 Format.distance(lines.reduce(0) { $0 + $1.distance })].joined(separator: " · "),
+                        isChosen: span == .all) { pick(.all) }
+                }
+                CardSection(header: "到访时间") {
+                    ForEach(place.visits.reversed(), id: \.start) { visit in
+                        let days = Int((visit.duration / 86_400).rounded())
+                        let walked = distances[visit.start] ?? 0
+                        row(title: Text(verbatim: Self.dates(visit)),
+                            detail: [String(localized: "\(days) 天", bundle: .appLanguage),
+                                     walked > 0 ? Format.distance(walked) : String(localized: "没有路线", bundle: .appLanguage)]
+                                .joined(separator: " · "),
+                            isChosen: span == .custom(visit)) { pick(.custom(visit)) }
+                    }
+                } footer: {
+                    Text("按到访的日期算：在这里的那些天、在这一带走过的路。")
+                }
+            }
+            .navigationTitle(Text(verbatim: place.name))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("关闭", systemImage: "xmark") { dismiss() }
+                }
+            }
+        }
+    }
+
+    private func row(title: Text, detail: String, isChosen: Bool, action: @escaping () -> Void) -> some View {
+        Button {
+            action()
+            dismiss()
+        } label: {
+            HStack(spacing: 12) {
+                VStack(alignment: .leading, spacing: 2) {
+                    title.font(.body).foregroundStyle(.primary).lineLimit(1).minimumScaleFactor(0.85)
+                    Text(verbatim: detail).font(.footnote).foregroundStyle(.secondary).lineLimit(1)
+                }
+                Spacer(minLength: 8)
+                if isChosen { Image(systemName: "checkmark").font(.body.weight(.semibold)).foregroundStyle(.tint) }
+            }
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+    }
+
+    static func dates(_ visit: DateInterval) -> String {
+        let last = visit.end.addingTimeInterval(-1)
+        if Calendar.current.isDate(visit.start, inSameDayAs: last) {
+            return visit.start.formatted(.dateTime.year().month().day().weekday(.abbreviated).locale(appLocale))
+        }
+        return (visit.start..<last).formatted(Date.IntervalFormatStyle(date: .abbreviated, time: .omitted, locale: appLocale))
+    }
+}
+
+/// A start and an end, to the minute.
+struct RouteRangeSheet: View {
+    let earliest: Date?
+    let apply: (DateInterval) -> Void
+    @Environment(\.dismiss) private var dismiss
+    @State private var start: Date
+    @State private var end: Date
+
+    init(interval: DateInterval, earliest: Date?, apply: @escaping (DateInterval) -> Void) {
+        self.earliest = earliest
+        self.apply = apply
+        _start = State(initialValue: interval.start)
+        _end = State(initialValue: min(interval.end, .now))
+    }
+
+    var body: some View {
+        NavigationStack {
+            CardForm {
+                CardSection {
+                    DatePicker("开始", selection: $start, in: ...end)
+                    DatePicker("结束", selection: $end, in: start...Date())
+                } footer: {
+                    if let earliest {
+                        Text("最早的路线在 \(earliest.formatted(.dateTime.year().month().day().locale(appLocale)))。")
+                    }
+                }
+            }
+            .navigationTitle("自选时间")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("取消", systemImage: "xmark") { dismiss() }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("完成", systemImage: "checkmark") {
+                        apply(DateInterval(start: start, end: max(end, start.addingTimeInterval(60))))
+                        dismiss()
+                    }
+                }
+            }
+        }
+        .presentationDetents([.medium])
     }
 }
 
@@ -371,7 +689,7 @@ struct RouteAtlasMap: UIViewRepresentable {
         if compact { Self.leaveOneFingerToThePage(map) }
         // Above the controls, so the legal notice and compass stay clear of them.
         map.layoutMargins = compact ? UIEdgeInsets(top: 8, left: 6, bottom: 58, right: 6)
-                                    : UIEdgeInsets(top: 60, left: 8, bottom: 200, right: 8)
+                                    : UIEdgeInsets(top: 60, left: 8, bottom: 252, right: 8)
         // Night falls over the land and sea alone; the roads are drawn above it.
         map.addOverlay(Dusk.world(), level: .aboveRoads)
         return map
@@ -392,7 +710,7 @@ struct RouteAtlasMap: UIViewRepresentable {
                                    // apart, all in view, would each be a speck.
                                    closeUp: closeUp,
                                    padding: compact ? UIEdgeInsets(top: 118, left: 26, bottom: 70, right: 26)
-                                                    : UIEdgeInsets(top: 70, left: 30, bottom: 210, right: 30))
+                                                    : UIEdgeInsets(top: 70, left: 30, bottom: 262, right: 30))
     }
 
     func makeCoordinator() -> Coordinator { Coordinator() }

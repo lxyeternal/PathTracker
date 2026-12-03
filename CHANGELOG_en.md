@@ -11,6 +11,9 @@ What changed in each version of Waytrace: what's new, what was adjusted and what
 **Added**
 
 - The CSV that footprint recorders export can be imported as it is, with no need to convert it to GPX first. The unshifted coordinates are read, and fixes the recorder rated more than 100 m off are left out.
+- Every Road can show a start and end you choose, to the minute.
+- Every Road can be narrowed to one country, province or city. Each visit is listed beside it with its dates, days and distance; pick one to see that visit alone.
+- Settings has a Shortest Visit time (5 to 30 minutes). Everything recorded or imported from now on goes by it, and Tidy Tracks goes over tracks already imported with the new time.
 
 **Fixed**
 

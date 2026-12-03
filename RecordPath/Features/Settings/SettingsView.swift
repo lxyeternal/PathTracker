@@ -22,6 +22,7 @@ struct SettingsView: View {
     @State private var stats: (chunks: Int, stays: Int, trips: Int) = (0, 0, 0)
     @State private var retagged = false
     @State private var importing = false
+    @AppStorage(VisitRule.key) private var visitMinutes = 0
     @State private var importingPhotos = false
     @AppStorage("photoImport.lastRun") private var photoImportRun: Double = 0
     @AppStorage(DayPhotos.locatedOnlyKey) private var photosLocatedOnly = false
@@ -176,6 +177,13 @@ struct SettingsView: View {
                     Label("记录精度", systemImage: "scope")
                 }
             }
+            CardPickerRow(selection: $visitMinutes) {
+                ForEach(VisitRule.choices, id: \.self) { minutes in
+                    if minutes == 0 { Text("自动").tag(minutes) } else { Text("\(minutes) 分钟").tag(minutes) }
+                }
+            } label: {
+                Label("多久算一次到访", systemImage: "hourglass")
+            }
             if engine.isPaused, let until = engine.pausedUntil {
                 if engine.isPausedIndefinitely {
                     Button("继续记录", systemImage: "play.circle") { engine.resume() }
@@ -187,7 +195,14 @@ struct SettingsView: View {
                 Label("手动记录进行中，使用高精度定位", systemImage: "record.circle").foregroundStyle(.orange)
             }
         } footer: {
-            Text(precisionFooter)
+            VStack(alignment: .leading, spacing: 6) {
+                Text(precisionFooter)
+                if visitMinutes == 0 {
+                    Text("到访：自动时，自己记录的停留满 5 分钟、导入轨迹里的停留满 10 分钟算一次到访。")
+                } else {
+                    Text("到访：停留满 \(visitMinutes) 分钟才算一次到访，从现在起的记录和导入都按这个时间。已经导入的轨迹，在下面点“整理轨迹”按新的时间重新整理；自己记录下来的到访不会被改动。")
+                }
+            }
         }
     }
 
@@ -387,6 +402,7 @@ struct SettingsView: View {
         var lines: [String] = []
         if result.removedPoints > 0 { lines.append(String(localized: "去掉了 \(result.removedPoints) 个偏移点。", bundle: .appLanguage)) }
         if result.cuts > 0 { lines.append(String(localized: "断开了 \(result.cuts) 处不该连上的直线。", bundle: .appLanguage)) }
+        if result.removedPlaces > 0 { lines.append(String(localized: "去掉了 \(result.removedPlaces) 条停留太短的导入到访记录。", bundle: .appLanguage)) }
         if result.places > 0 { lines.append(String(localized: "从导入的轨迹里找到 \(result.places) 个停留过的地方，正在识别它们的城市。", bundle: .appLanguage)) }
         return lines.joined(separator: "\n")
     }

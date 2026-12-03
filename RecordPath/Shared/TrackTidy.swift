@@ -55,6 +55,25 @@ enum ImportedPlaces {
         try? context.save()
         return added
     }
+
+    /// Takes out the visits read off imported tracks that are shorter than a visit has to be
+    /// now that the time was raised in Settings. One that was written about or given photos
+    /// is the user's own by now and stays. Returns how many went.
+    @MainActor
+    @discardableResult
+    static func removeShort(in context: ModelContext, minimum: TimeInterval = VisitRule.imported) -> Int {
+        let source: String? = source
+        let imported = (try? context.fetch(FetchDescriptor<Stay>(predicate: #Predicate { $0.sourceRaw == source }))) ?? []
+        var removed = 0
+        for stay in imported {
+            guard let departure = stay.departure, departure.timeIntervalSince(stay.arrival) < minimum,
+                  stay.note == nil, (stay.photos ?? []).isEmpty else { continue }
+            context.delete(stay)
+            removed += 1
+        }
+        if removed > 0 { try? context.save() }
+        return removed
+    }
 }
 
 /// Goes over the tracks already kept: takes out drift, cuts the straight lines that joined one
@@ -66,8 +85,10 @@ enum TrackTidy {
         /// Lines cut where the recording had stopped.
         var cuts = 0
         var places = 0
+        /// Visits read off imported tracks that are shorter than a visit now has to be.
+        var removedPlaces = 0
 
-        var isEmpty: Bool { removedPoints == 0 && cuts == 0 && places == 0 }
+        var isEmpty: Bool { removedPoints == 0 && cuts == 0 && places == 0 && removedPlaces == 0 }
     }
 
     /// A GPX file has no speed or accuracy to give, so its points were all saved with the same
@@ -151,9 +172,10 @@ enum TrackTidy {
         try? context.save()
         progress(chunks.count, chunks.count)
 
+        result.removedPlaces = ImportedPlaces.removeShort(in: context)
         result.places = ImportedPlaces.add(finder.finish(), to: context)
         if result.removedPoints > 0 || result.cuts > 0 { RouteAtlas.shared.reset() }
-        Diagnostics.record("tidy chunks=\(chunks.count) removed=\(result.removedPoints) cuts=\(result.cuts) places=\(result.places)")
+        Diagnostics.record("tidy chunks=\(chunks.count) removed=\(result.removedPoints) cuts=\(result.cuts) places=\(result.places) short=\(result.removedPlaces)")
         return result
     }
 }
