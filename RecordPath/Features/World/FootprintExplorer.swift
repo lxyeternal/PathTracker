@@ -82,7 +82,7 @@ struct FootprintExplorer: View {
                         Annotation("", coordinate: city.center.onMap, anchor: .center) {
                             // In one stack, so the map gives the name room; an overlay is cut off at the dot.
                             Button { dive(into: city) } label: {
-                                ZStack { light; caption(city.name).offset(y: 17) }
+                                ZStack { light; caption(city.name).offset(y: lightSize / 2 + 12) }
                                     .frame(minWidth: 44, minHeight: 44)
                                     .contentShape(.rect)
                             }
@@ -181,15 +181,39 @@ struct FootprintExplorer: View {
         return kept
     }
 
-    /// A point of light: white at the heart so it shows on sand as well as on the sea.
+    /// How big a light is, in points. From space it is a pinprick among many. Coming closer
+    /// there are fewer on screen, each with more ground around it, and the ground is no
+    /// longer the dark of night but forest and field in daylight, so the light grows, up to
+    /// nearly the size of the markers that take over close in.
+    private var lightSize: CGFloat { Self.lightSize(span: span) }
+
+    nonisolated static func lightSize(span: Double) -> CGFloat {
+        // 4.5 with the whole Earth in view, 10 on reaching a country, 14 over a single city.
+        if span > 30 { return 4.5 + 2 * min(1, max(0, log2(180 / span) / log2(6))) }
+        return 10 + 4 * min(1, max(0, log2(30 / max(span, 0.01)) / log2(50)))
+    }
+
+    /// A point of light. From space, white at the heart so it shows on sand as well as on
+    /// the sea; over a country in daylight, a bead of the same glow ringed in white, the
+    /// look of the places close in.
     private var light: some View {
-        ZStack {
+        let size = lightSize
+        let halo = tier == .space ? 22 * pow(size / 4.5, 0.8) : size * 2.6
+        return ZStack {
             Circle()
                 .fill(RadialGradient(colors: [FootprintNight.glow.opacity(0.85), FootprintNight.glow.opacity(0)],
-                                     center: .center, startRadius: 1, endRadius: 11))
-                .frame(width: 22, height: 22)
-            Circle().fill(.white).frame(width: 4.5, height: 4.5)
+                                     center: .center, startRadius: size * 0.22, endRadius: halo / 2))
+                .frame(width: halo, height: halo)
+            if tier == .space {
+                Circle().fill(.white).frame(width: size, height: size)
+            } else {
+                Circle().fill(FootprintNight.glow)
+                    .frame(width: size, height: size)
+                    .overlay(Circle().strokeBorder(.white, lineWidth: size > 12 ? 2 : 1.7))
+                    .shadow(color: .black.opacity(0.45), radius: 3, y: 1)
+            }
         }
+        .animation(.smooth(duration: 0.35), value: size)
         .allowsHitTesting(false)
     }
 
