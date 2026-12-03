@@ -367,10 +367,9 @@ struct JourneyCard: View {
         let progress = JourneyProgress(route: JourneyChoice.route(for: routeID, home: home, distance: distance), travelled: distance)
         let tint = progress.route.tint
         NavigationLink(value: JourneyRoute()) {
-            VStack(alignment: .leading, spacing: 14) {
+            StoryCard(label: String(localized: "你的里程能走多远", bundle: .appLanguage), tint: tint) {
                 HStack(alignment: .top) {
                     VStack(alignment: .leading, spacing: 5) {
-                        Text("你的里程能走多远").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
                         Text(progress.isComplete ? String(localized: "相当于走完了\(progress.route.localizedName)", bundle: .appLanguage)
                                                  : String(localized: "相当于走到了\(progress.lastStop.localizedName)", bundle: .appLanguage))
                             .font(.system(.title2, design: .serif, weight: .bold))
@@ -387,7 +386,7 @@ struct JourneyCard: View {
                 }
                 MetroLine(progress: progress)
                     .frame(height: 84)
-                    .padding(.horizontal, -18)
+                    .padding(.horizontal, -20)
                 HStack {
                     Text("\(Format.distance(progress.shown)) / \(Format.distance(progress.route.length))").monospacedDigit()
                     Spacer()
@@ -398,14 +397,6 @@ struct JourneyCard: View {
                 .font(.footnote).foregroundStyle(.secondary)
                 Text("按地面里程换算，不是你实际到过的地方")
                     .font(.caption).foregroundStyle(.tertiary)
-            }
-            .padding(18)
-            .background {
-                RoundedRectangle(cornerRadius: 28, style: .continuous).fill(.background.secondary)
-                    .overlay(alignment: .topTrailing) {
-                        Circle().fill(tint.opacity(0.14)).frame(width: 220).blur(radius: 50).offset(x: 60, y: -80)
-                    }
-                    .clipShape(.rect(cornerRadius: 28, style: .continuous))
             }
         }
         .buttonStyle(PressableStyle())
@@ -429,7 +420,7 @@ struct JourneyView: View {
                 JourneyRouteArt(progress: progress, drawn: drawn)
                     .id(route.id)
                     .frame(height: 380)
-                    .clipShape(.rect(cornerRadius: 28, style: .continuous))
+                    .clipShape(.rect(cornerRadius: 16, style: .continuous))
                 Text("这是一段虚拟旅程：你在地面上走过的路（不含飞行），按城市之间的直线距离铺在这条路上，不代表你真的到过这些地方。")
                     .font(.footnote).foregroundStyle(.secondary)
                 numbers(progress)
@@ -463,7 +454,7 @@ struct JourneyView: View {
             figure("\(progress.lastStopIndex + 1) / \(route.stops.count)", "相当于第几站")
         }
         .padding(.vertical, 14)
-        .background(.background.secondary, in: .rect(cornerRadius: 20, style: .continuous))
+        .background(.background.secondary, in: .rect(cornerRadius: 12, style: .continuous))
     }
 
     private func figure(_ value: String, _ label: LocalizedStringKey) -> some View {

@@ -138,9 +138,9 @@ struct FootprintFigures: View {
             }
             .padding(.vertical, 16)
             .background {
-                RoundedRectangle(cornerRadius: 22, style: .continuous)
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
                     .fill(LinearGradient(colors: [.white.opacity(0.08), .white.opacity(0.03)], startPoint: .top, endPoint: .bottom))
-                    .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(.white.opacity(0.12), lineWidth: 0.5))
+                    .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(.white.opacity(0.12), lineWidth: 0.5))
             }
             if let since {
                 Text("自 \(since.formatted(.dateTime.year().month(.wide).locale(appLocale))) 起记录")
@@ -253,11 +253,11 @@ struct CollectionTile<Art: View>: View {
         .padding(16)
         .frame(maxWidth: .infinity, minHeight: 186, alignment: .leading)
         .background {
-            RoundedRectangle(cornerRadius: 26, style: .continuous)
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
                 .fill(LinearGradient(colors: [.white.opacity(0.075), .white.opacity(0.035)], startPoint: .top, endPoint: .bottom))
-                .overlay(RoundedRectangle(cornerRadius: 26, style: .continuous).strokeBorder(FootprintNight.hairline, lineWidth: 0.5))
+                .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(FootprintNight.hairline, lineWidth: 0.5))
         }
-        .contentShape(.rect(cornerRadius: 26, style: .continuous))
+        .contentShape(.rect(cornerRadius: 16, style: .continuous))
     }
 }
 
@@ -303,7 +303,7 @@ struct FootprintCollections: View {
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background { NightPlate() }
-        .contentShape(.rect(cornerRadius: 26, style: .continuous))
+        .contentShape(.rect(cornerRadius: 16, style: .continuous))
     }
 
     private func mustSeeTally(_ title: LocalizedStringKey, count: Int) -> some View {
@@ -434,9 +434,9 @@ struct FootprintCollections: View {
 /// The faint plate every group on the night page sits on.
 struct NightPlate: View {
     var body: some View {
-        RoundedRectangle(cornerRadius: 26, style: .continuous)
+        RoundedRectangle(cornerRadius: 16, style: .continuous)
             .fill(LinearGradient(colors: [.white.opacity(0.075), .white.opacity(0.035)], startPoint: .top, endPoint: .bottom))
-            .overlay(RoundedRectangle(cornerRadius: 26, style: .continuous).strokeBorder(FootprintNight.hairline, lineWidth: 0.5))
+            .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(FootprintNight.hairline, lineWidth: 0.5))
     }
 }
 
@@ -460,11 +460,11 @@ private struct WideRow<Art: View, Words: View, Trailing: View>: View {
         .padding(.vertical, 14)
         .frame(maxWidth: .infinity, minHeight: 100, alignment: .leading)
         .background {
-            RoundedRectangle(cornerRadius: 26, style: .continuous)
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
                 .fill(LinearGradient(colors: [.white.opacity(0.075), .white.opacity(0.035)], startPoint: .top, endPoint: .bottom))
-                .overlay(RoundedRectangle(cornerRadius: 26, style: .continuous).strokeBorder(FootprintNight.hairline, lineWidth: 0.5))
+                .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(FootprintNight.hairline, lineWidth: 0.5))
         }
-        .contentShape(.rect(cornerRadius: 26, style: .continuous))
+        .contentShape(.rect(cornerRadius: 16, style: .continuous))
     }
 }
 
@@ -521,7 +521,7 @@ struct CityCard: View {
             .padding(.bottom, 26)
         }
         .frame(width: Self.size.width, height: Self.size.height)
-        .clipShape(.rect(cornerRadius: 22, style: .continuous))
+        .clipShape(.rect(cornerRadius: 12, style: .continuous))
         .overlay {
             Circle()
                 .fill(FootprintNight.glow)
@@ -529,7 +529,7 @@ struct CityCard: View {
                 .shadow(color: FootprintNight.glow, radius: 6)
                 .offset(y: -22)
         }
-        .contentShape(.rect(cornerRadius: 22, style: .continuous))
+        .contentShape(.rect(cornerRadius: 12, style: .continuous))
         .task(id: city.key) {
             if let image = await Self.snapshot(of: city) {
                 withAnimation(.easeOut(duration: 0.3)) { snapshot = image }
@@ -584,8 +584,8 @@ struct SightPoster: View {
             if must != nil { MustSeeTag(compact: true).padding(10) }
         }
         .frame(width: 150, height: 200)
-        .clipShape(.rect(cornerRadius: 22, style: .continuous))
-        .contentShape(.rect(cornerRadius: 22, style: .continuous))
+        .clipShape(.rect(cornerRadius: 12, style: .continuous))
+        .contentShape(.rect(cornerRadius: 12, style: .continuous))
     }
 }
 

@@ -47,7 +47,7 @@ struct TicketShape: Shape {
         var notches = Path()
         notches.addEllipse(in: CGRect(x: rect.minX + stub - notch, y: rect.minY - notch, width: notch * 2, height: notch * 2))
         notches.addEllipse(in: CGRect(x: rect.minX + stub - notch, y: rect.maxY - notch, width: notch * 2, height: notch * 2))
-        return Path(roundedRect: rect, cornerRadius: 18, style: .continuous).subtracting(notches)
+        return Path(roundedRect: rect, cornerRadius: 12, style: .continuous).subtracting(notches)
     }
 }
 
@@ -106,13 +106,8 @@ struct FirstsCard: View {
 
     var body: some View {
         NavigationLink(value: FirstsRoute()) {
-            VStack(alignment: .leading, spacing: 14) {
-                HStack(alignment: .firstTextBaseline, spacing: 4) {
-                    Text("第一次").font(.system(.title2, design: .serif, weight: .bold)).foregroundStyle(.primary)
-                    Spacer()
-                    Text(verbatim: "\(firsts.count)").font(.system(size: 26, weight: .bold, design: .rounded)).foregroundStyle(.primary)
-                    Image(systemName: "chevron.forward").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary).padding(.leading, 4)
-                }
+            StoryCard(label: String(localized: "第一次", bundle: .appLanguage), tint: firsts.last?.kind.tint ?? .orange) {
+                Text("\(firsts.count) 个第一次").font(.system(.title2, design: .serif, weight: .bold)).foregroundStyle(.primary)
                 if let latest = firsts.last {
                     FirstTicket(first: latest)
                 }
@@ -121,15 +116,13 @@ struct FirstsCard: View {
                         HStack(spacing: -8) {
                             ForEach(Array(firsts.dropLast().suffix(5).reversed())) { first in
                                 FirstIcon(kind: first.kind, size: 28)
-                                    .overlay(Circle().stroke(Color(uiColor: .secondarySystemBackground), lineWidth: 2))
+                                    .overlay(Circle().stroke(Color(red: 0.05, green: 0.06, blue: 0.1), lineWidth: 2))
                             }
                         }
                         Text("还有 \(firsts.count - 1) 个第一次").font(.footnote).foregroundStyle(.secondary)
                     }
                 }
             }
-            .padding(18)
-            .background(.background.secondary, in: .rect(cornerRadius: 28, style: .continuous))
         }
         .buttonStyle(PressableStyle())
     }
@@ -212,7 +205,7 @@ struct FirstsView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(14)
             .overlay(alignment: .trailing) { FirstPicture(first: first).padding(.trailing, 12) }
-            .background(.background.secondary, in: .rect(cornerRadius: 18, style: .continuous))
+            .background(.background.secondary, in: .rect(cornerRadius: 12, style: .continuous))
             .padding(.bottom, 10)
         }
     }
@@ -328,7 +321,7 @@ struct CompassCard: View {
                         .monospacedDigit()
                 }
                 .padding(14)
-                .background(.white.opacity(0.08), in: .rect(cornerRadius: 16, style: .continuous))
+                .background(.white.opacity(0.08), in: .rect(cornerRadius: 12, style: .continuous))
             }
         }
         .padding(18)
@@ -338,7 +331,7 @@ struct CompassCard: View {
                 RadialGradient(colors: [gold.opacity(0.18), .clear], center: .center, startRadius: 10, endRadius: 220)
             }
         }
-        .clipShape(.rect(cornerRadius: 28, style: .continuous))
+        .clipShape(.rect(cornerRadius: 16, style: .continuous))
         .onAppear { withAnimation(.spring(response: 1.6, dampingFraction: 0.55)) { turn = 0 } }
     }
 

@@ -39,7 +39,7 @@ struct OnThisDayCard: View {
                     }
                 }
                 .padding(.vertical, 8)
-                .background(.background.secondary, in: .rect(cornerRadius: 24, style: .continuous))
+                .background(.background.secondary, in: .rect(cornerRadius: 14, style: .continuous))
     }
 
     /// One memory per earlier year that has one, the most memorable first: away from home, a

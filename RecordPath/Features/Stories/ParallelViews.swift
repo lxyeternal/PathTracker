@@ -12,22 +12,20 @@ struct ParallelCard: View {
     var body: some View {
         let mutual = sharing.friends.filter { $0.state == .mutual }
         NavigationLink(value: ParallelRoute()) {
-            HStack(spacing: 14) {
-                CrossingPaths()
-                    .frame(width: 56, height: 72)
-                VStack(alignment: .leading, spacing: 3) {
-                    Text("平行足迹").font(.system(.headline, design: .serif)).foregroundStyle(.primary)
+            StoryCard(label: String(localized: "平行足迹", bundle: .appLanguage), tint: .teal) {
+                HStack(alignment: .center, spacing: 16) {
                     Text(mutual.isEmpty
                          ? String(localized: "邀请一个朋友，看看你们的足迹在哪里交汇。", bundle: .appLanguage)
                          : String(localized: "和 \(ListFormatter.localizedString(byJoining: mutual.prefix(3).map(\.name))) 的足迹", bundle: .appLanguage))
-                        .font(.subheadline).foregroundStyle(.secondary)
+                        .font(.system(.title3, design: .serif, weight: .bold)).foregroundStyle(.primary)
                         .multilineTextAlignment(.leading)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: 0)
+                    // The two paths lie on the card's own night, with no frame of their own.
+                    CrossingPaths(framed: false)
+                        .frame(width: 84, height: 84)
                 }
-                Spacer(minLength: 0)
-                Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
             }
-            .padding(14)
-            .background(.background.secondary, in: .rect(cornerRadius: 24, style: .continuous))
         }
         .buttonStyle(PressableStyle())
         .task { if ParallelSharing.shared.hasConsented { await sharing.refresh() } }
@@ -36,6 +34,8 @@ struct ParallelCard: View {
 
 /// Two paths, one warm and one cool, meeting in the middle.
 private struct CrossingPaths: View {
+    var framed = true
+
     var body: some View {
         Canvas { context, size in
             let w = size.width, h = size.height
@@ -51,7 +51,7 @@ private struct CrossingPaths: View {
             context.fill(Path(ellipseIn: meet.insetBy(dx: -4, dy: -4)), with: .color(.yellow.opacity(0.3)))
             context.fill(Path(ellipseIn: meet), with: .color(.yellow))
         }
-        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color(red: 0.1, green: 0.11, blue: 0.2)))
+        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color(red: 0.1, green: 0.11, blue: 0.2).opacity(framed ? 1 : 0)))
     }
 }
 
@@ -68,8 +68,8 @@ struct ParallelView: View {
     @State private var lockedShare: CKShare?
 
     var body: some View {
-        List {
-            Section {
+        CardForm {
+            CardSection {
                 VStack(alignment: .leading, spacing: 10) {
                     CrossingPaths().frame(width: 64, height: 80)
                     Text("平行足迹").font(.system(.title2, design: .serif, weight: .bold))
@@ -80,7 +80,7 @@ struct ParallelView: View {
             }
 
             if !sharing.friends.contains(where: { $0.state == .mutual }) {
-                Section("怎么开始") {
+                CardSection("怎么开始") {
                     step(1, "把邀请发给朋友", "微信、信息、WhatsApp 都可以，发出去的是一个链接。")
                     step(2, "朋友打开链接，再把自己的邀请发回来", "Ta 需要先装好漫迹。")
                     step(3, "你打开 Ta 的邀请", "两边都共享之后，你们才会互相看到。")
@@ -88,17 +88,18 @@ struct ParallelView: View {
             }
 
             if !sharing.friends.isEmpty {
-                Section("朋友") {
+                CardSection("朋友") {
                     ForEach(sharing.friends) { friend in
                         row(friend)
-                            .swipeActions {
-                                Button("停止共享", role: .destructive) { stopping = friend }
+                            // Pressed and held, where a list would have had it swiped.
+                            .contextMenu {
+                                Button("停止共享", systemImage: "person.badge.minus", role: .destructive) { stopping = friend }
                             }
                     }
                 }
             }
 
-            Section {
+            CardSection {
                 Button {
                     if sharing.hasConsented { invite() } else { askingConsent = true }
                 } label: {
@@ -113,11 +114,11 @@ struct ParallelView: View {
             }
 
             if let error = sharing.lastError {
-                Section { Text(error).foregroundStyle(.red) }
+                CardSection { Text(error).foregroundStyle(.red) }
             }
 
-            Section {
-                NavigationLink("共享了什么，没有共享什么") { ParallelPrivacyView() }
+            CardSection {
+                CardLinkRow("共享了什么，没有共享什么") { ParallelPrivacyView() }
                 if sharing.hasConsented && !sharing.friends.isEmpty {
                     Button("停止与所有人共享", role: .destructive) { confirmingStopAll = true }
                 }
@@ -142,12 +143,17 @@ struct ParallelView: View {
         .confirmationDialog("这份邀请只能发给指定的人",
                             isPresented: Binding(get: { lockedShare != nil }, set: { if !$0 { lockedShare = nil } }),
                             titleVisibility: .visible, presenting: lockedShare) { share in
-            Button("换成可以转发的链接") { replaceShare() }
+            // Where iCloud makes no links at all, there is nothing to swap to.
+            if !sharing.linkRefused { Button("换成可以转发的链接") { replaceShare() } }
             Button("用“信息”或“邮件”邀请") {
                 CloudSharing.present(share: share, container: sharing.container) { Task { await sharing.refresh() } }
             }
         } message: { _ in
-            Text("你的共享是早期版本建立的，只能通过“信息”或“邮件”邀请，发不到微信等应用。换成新链接后可以发到任何地方，但已经在看你足迹的朋友需要再打开一次新的邀请。")
+            if sharing.linkRefused {
+                Text("你的 iCloud 账户所在的地区不能生成可以转发的邀请链接，所以发不到微信等应用。请用“信息”或“邮件”邀请，填朋友 Apple 账户用的手机号或邮箱；朋友也这样把邀请发回给你。")
+            } else {
+                Text("你的共享是早期版本建立的，只能通过“信息”或“邮件”邀请，发不到微信等应用。换成新链接后可以发到任何地方，但已经在看你足迹的朋友需要再打开一次新的邀请。")
+            }
         }
         .confirmationDialog("停止与所有人共享？", isPresented: $confirmingStopAll, titleVisibility: .visible) {
             Button("停止共享并删除", role: .destructive) { Task { await sharing.stopAll() } }
@@ -168,7 +174,7 @@ struct ParallelView: View {
     @ViewBuilder private func row(_ friend: ParallelSharing.Friend) -> some View {
         switch friend.state {
         case .mutual:
-            NavigationLink(value: friend) {
+            CardValueLink(value: friend) {
                 Label(friend.name, systemImage: "person.2.fill")
             }
         case .theyShared:
@@ -181,9 +187,9 @@ struct ParallelView: View {
                 .buttonStyle(.borderedProminent).controlSize(.small)
             }
         case .waitingForThem:
-            LabeledContent { Text("Ta 已接受，等 Ta 把邀请发回来").font(.footnote) } label: { Label(friend.name, systemImage: "hourglass") }
+            CardValueRow { Text("Ta 已接受，等 Ta 把邀请发回来").font(.footnote) } label: { Label(friend.name, systemImage: "hourglass") }
         case .invited:
-            LabeledContent { Text("已邀请，等待接受").font(.footnote) } label: { Label(friend.name, systemImage: "envelope") }
+            CardValueRow { Text("已邀请，等待接受").font(.footnote) } label: { Label(friend.name, systemImage: "envelope") }
         }
     }
 
@@ -512,7 +518,7 @@ struct FriendFootprintsView: View {
         .background(
             LinearGradient(colors: [Color(red: 0.12, green: 0.12, blue: 0.24), Color(red: 0.08, green: 0.25, blue: 0.3)],
                            startPoint: .topLeading, endPoint: .bottomTrailing),
-            in: .rect(cornerRadius: 26, style: .continuous)
+            in: .rect(cornerRadius: 16, style: .continuous)
         )
     }
 
@@ -551,7 +557,7 @@ struct FriendFootprintsView: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                     }
                     .background(.background.secondary)
-                    .clipShape(.rect(cornerRadius: 20, style: .continuous))
+                    .clipShape(.rect(cornerRadius: 12, style: .continuous))
                 }
                 .buttonStyle(PressableStyle())
             }
@@ -577,7 +583,7 @@ struct FriendFootprintsView: View {
                 }
             }
             .padding(.horizontal, 16)
-            .background(.background.secondary, in: .rect(cornerRadius: 20, style: .continuous))
+            .background(.background.secondary, in: .rect(cornerRadius: 12, style: .continuous))
         }
     }
 
@@ -608,7 +614,7 @@ struct FriendFootprintsView: View {
                 }
             }
             .padding(.horizontal, 16)
-            .background(.background.secondary, in: .rect(cornerRadius: 20, style: .continuous))
+            .background(.background.secondary, in: .rect(cornerRadius: 12, style: .continuous))
         }
     }
 }

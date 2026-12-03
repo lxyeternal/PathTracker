@@ -66,6 +66,12 @@ final class ParallelSharing {
     @ObservationIgnored private var readyShare: CKShare?
     /// iCloud refused to open up an older share; asking again each time only makes inviting slow.
     @ObservationIgnored private var upgradeRefused = false
+    /// iCloud won't make a link anyone can open for this account at all: accounts in mainland
+    /// China are refused "due to region". Friends are then invited by name, through Apple's
+    /// own sharing screen. Remembered, so the next invitation doesn't try the link first.
+    private(set) var linkRefused = UserDefaults.standard.bool(forKey: "parallel.linkRefused") {
+        didSet { UserDefaults.standard.set(linkRefused, forKey: "parallel.linkRefused") }
+    }
 
     private init() {}
 
@@ -83,7 +89,7 @@ final class ParallelSharing {
         do {
             let share: CKShare
             if let existing = try await existingShare() {
-                if existing.publicPermission == .none, !upgradeRefused {
+                if existing.publicPermission == .none, !upgradeRefused, !linkRefused {
                     // Shares from before invitations went through a link anyone can forward.
                     existing.publicPermission = .readOnly
                     do {
@@ -143,15 +149,40 @@ final class ParallelSharing {
         // Each zone and record reports its own result; a failure there doesn't throw by itself.
         let zones = try await privateDB.modifyRecordZones(saving: [CKRecordZone(zoneID: zoneID)], deleting: [])
         _ = try zones.saveResults[zoneID]?.get()
+        if !linkRefused {
+            do {
+                return try await saveShare(open: true)
+            } catch {
+                // Not being signed in, no network or no space would fail the same way again.
+                guard Self.mayBeRefusedLink(error) else { throw error }
+                Diagnostics.record("parallel share: link refused, inviting by name instead: \(error)")
+            }
+        }
+        // Without a link: only the people invited by name can open it.
+        let share = try await saveShare(open: false)
+        linkRefused = true
+        return share
+    }
+
+    private func saveShare(open: Bool) async throws -> CKShare {
         let made = CKShare(recordZoneID: zoneID)
         made[CKShare.SystemFieldKey.title] = String(localized: "漫迹 · 平行足迹", bundle: .appLanguage)
-        made.publicPermission = .readOnly
+        made.publicPermission = open ? .readOnly : .none
         let saved = try await privateDB.modifyRecords(saving: [made], deleting: [])
         // The share as the server keeps it, with the link the invitation needs.
         guard let result = saved.saveResults[made.recordID], let stored = try result.get() as? CKShare else {
             throw CKError(.internalError)
         }
         return stored
+    }
+
+    /// Whether a share that failed to save might go through without its open link. The server
+    /// says "Cannot perform action due to region" in words only, with no code of its own.
+    nonisolated static func mayBeRefusedLink(_ error: Error) -> Bool {
+        guard let error = error as? CKError else { return false }
+        let certain: [CKError.Code] = [.notAuthenticated, .networkUnavailable, .networkFailure, .serviceUnavailable,
+                                       .requestRateLimited, .zoneBusy, .quotaExceeded, .accountTemporarilyUnavailable]
+        return !certain.contains(error.code)
     }
 
     /// The history goes up in the background: the invitation shouldn't wait for years of days
@@ -508,6 +539,9 @@ final class ParallelSharing {
         }
         if let error = error as? CKError, [.unknownItem, .zoneNotFound, .participantMayNeedVerification].contains(error.code) {
             return String(localized: "这个邀请已经失效，请让朋友重新发一次。", bundle: .appLanguage)
+        }
+        if "\(error)".localizedCaseInsensitiveContains("due to region") {
+            return String(localized: "你的 iCloud 账户所在的地区不支持这项操作。", bundle: .appLanguage)
         }
         return error.localizedDescription
     }

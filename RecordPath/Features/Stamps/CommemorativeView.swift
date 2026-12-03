@@ -74,7 +74,7 @@ struct CommemorativeView: View {
             .padding(.vertical, 18)
             .frame(maxWidth: .infinity)
             .background { StampPaper(style: .book) }
-            .clipShape(.rect(cornerRadius: 24, style: .continuous))
+            .clipShape(.rect(cornerRadius: 14, style: .continuous))
         }
     }
 
@@ -135,7 +135,7 @@ struct CommemorativeView: View {
             }
             .padding(14)
             .background { StampPaper(style: .book) }
-            .clipShape(.rect(cornerRadius: 24, style: .continuous))
+            .clipShape(.rect(cornerRadius: 14, style: .continuous))
         }
     }
 
@@ -181,7 +181,7 @@ struct CommemorativeView: View {
             }
             .scrollIndicators(.hidden)
             .background { StampPaper(style: .book) }
-            .clipShape(.rect(cornerRadius: 24, style: .continuous))
+            .clipShape(.rect(cornerRadius: 14, style: .continuous))
         }
     }
 

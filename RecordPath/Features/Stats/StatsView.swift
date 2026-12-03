@@ -37,6 +37,7 @@ struct StatsView: View {
     private var lifetime: WorldInsights { summaries.world }
     @State private var showingYearReport = false
     @State private var showingRoutes = false
+    @State private var openedSpan: RouteSpan = .week
     private var milestones: MilestoneProgress { summaries.milestones }
     @Environment(Notifier.self) private var notifier
     @Environment(\.modelContext) private var context
@@ -86,13 +87,16 @@ struct StatsView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
+                VStack(alignment: .leading, spacing: 14) {
                     Picker("时间范围", selection: $period.animation(.smooth)) {
                         ForEach(Period.allCases) { Text($0.title).tag($0) }
                     }
                     .pickerStyle(.segmented)
 
-                    routesCard
+                    RoutesPanel(period: $period.animation(.smooth), start: rangeStart) { span in
+                        openedSpan = span
+                        showingRoutes = true
+                    }
                     yearReportCard
                     stepsCard
                     distanceCard
@@ -116,7 +120,7 @@ struct StatsView: View {
                 await load()
             }
             .fullScreenCover(isPresented: $showingYearReport) { YearReportView() }
-            .fullScreenCover(isPresented: $showingRoutes) { RouteAtlasScreen(span: routeSpan) }
+            .fullScreenCover(isPresented: $showingRoutes) { RouteAtlasScreen(span: openedSpan) }
             .navigationDestination(for: MilestonesRoute.self) { _ in MilestonesView(progress: milestones) }
             .navigationDestination(for: FirstsRoute.self) { _ in FirstsView(firsts: summaries.firsts, extremes: summaries.extremes) }
             .navigationDestination(for: JourneyRoute.self) { _ in JourneyView(distance: groundLifetime, home: summaries.home) }
@@ -149,7 +153,7 @@ struct StatsView: View {
 
     private var stepsCard: some View {
         Card {
-            VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: 10) {
                 header(title: "步数", symbol: "shoeprints.fill", tint: .orange,
                        value: selectedValue(\.steps).map(Format.steps) ?? Format.steps(averageSteps),
                        caption: snapped(selectedDay).map(dayLabel) ?? String(localized: "日均", bundle: .appLanguage))
@@ -175,7 +179,7 @@ struct StatsView: View {
                 .sensoryFeedback(.selection, trigger: snapped(selectedDay))
                 .chartYAxis { yAxis }
                 .chartXAxis { xAxis }
-                .frame(height: 180)
+                .frame(height: 128)
                 .overlay { if daily.allSatisfy({ $0.steps == 0 }) && !isLoading { activityProvider.isAuthorizationRequested
                     ? noData("还没有步数记录", detail: "步数来自“健康”App，带着 iPhone 或 Apple Watch 走动后就会出现。")
                     : noData("没有步数数据", detail: "在“设置”中允许读取“健康”数据。") } }
@@ -185,7 +189,7 @@ struct StatsView: View {
 
     private var distanceCard: some View {
         Card {
-            VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: 10) {
                 header(title: "移动距离", symbol: "point.topright.arrow.triangle.backward.to.point.bottomleft.scurvepath",
                        tint: .blue, value: Format.distance(snapped(distanceSelection).map(groundTotal) ?? totalMovement),
                        caption: snapped(distanceSelection).map(dayLabel) ?? String(localized: "合计 · 不含飞行", bundle: .appLanguage))
@@ -219,7 +223,7 @@ struct StatsView: View {
                 }
                 .chartXScale(domain: chartStart...rangeEnd)
                 .chartXAxis { xAxis }
-                .frame(height: 200)
+                .frame(height: 136)
                 .overlay { if movement.isEmpty && !isLoading { noData("还没有轨迹", detail: "开启自动记录后，这里会显示每天的移动距离。") } }
             }
         }
@@ -264,7 +268,7 @@ struct StatsView: View {
                         }
                         .frame(width: 70)
                     }
-                    .frame(width: 130, height: 130)
+                    .frame(width: 112, height: 112)
                     VStack(spacing: 4) {
                         ForEach(ground, id: \.mode) { item in
                             Button {
@@ -390,7 +394,7 @@ struct StatsView: View {
                 }
             }
             .padding(16)
-            .background(.background.secondary, in: .rect(cornerRadius: 24, style: .continuous))
+            .background(.background.secondary, in: .rect(cornerRadius: 14, style: .continuous))
         }
         .buttonStyle(PressableStyle())
     }
@@ -400,45 +404,6 @@ struct StatsView: View {
         return "\(current.formatted(.number.locale(appLocale))) / \(item.milestone.threshold.formatted(.number.locale(appLocale)))"
     }
 
-    /// The atlas opens on the stretch of time this page is showing.
-    private var routeSpan: RouteSpan {
-        switch period {
-        case .week: .week
-        case .month: .month
-        case .year: .year
-        }
-    }
-
-    /// The way in to every road on one map: a strip of night with a few of them glowing.
-    private var routesCard: some View {
-        Button { showingRoutes = true } label: {
-            HStack(spacing: 14) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("走过的路").font(.system(.title3, design: .serif, weight: .bold)).foregroundStyle(.white)
-                    Text("今天、本周、本月、今年，所有轨迹叠在一张地图上")
-                        .font(.subheadline).foregroundStyle(.white.opacity(0.7))
-                        .multilineTextAlignment(.leading)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                // The roads glow to the right of the words, not under them.
-                Spacer(minLength: 96)
-                Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(.white.opacity(0.5))
-            }
-            .padding(.horizontal, 18).padding(.vertical, 18)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background {
-                ZStack {
-                    LinearGradient(colors: [Color(red: 0.04, green: 0.05, blue: 0.13), Color(red: 0.10, green: 0.09, blue: 0.22)],
-                                   startPoint: .topLeading, endPoint: .bottomTrailing)
-                    RouteGlow()
-                }
-            }
-            .clipShape(.rect(cornerRadius: 24, style: .continuous))
-        }
-        .buttonStyle(PressableStyle())
-        .accessibilityHint("打开全部轨迹的地图")
-    }
-
     private var yearReportCard: some View {
         Button { showingYearReport = true } label: {
             HStack(spacing: 14) {
@@ -446,7 +411,7 @@ struct StatsView: View {
                     .font(.system(.title2, design: .rounded, weight: .heavy))
                     .foregroundStyle(.white)
                     .frame(width: 76, height: 56)
-                    .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Color.orange.gradient))
+                    .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color.orange.gradient))
                 VStack(alignment: .leading, spacing: 2) {
                     Text("年度足迹").font(.headline)
                     Text("这一年走了多远、去了哪里，可以分享").font(.subheadline).foregroundStyle(.secondary)
@@ -455,7 +420,7 @@ struct StatsView: View {
                 Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(.tertiary)
             }
             .padding(14)
-            .background(.background.secondary, in: .rect(cornerRadius: 24, style: .continuous))
+            .background(.background.secondary, in: .rect(cornerRadius: 14, style: .continuous))
         }
         .buttonStyle(PressableStyle())
     }
@@ -533,7 +498,7 @@ struct StatsView: View {
         VStack(alignment: .leading, spacing: 2) {
             Label(title, systemImage: symbol).font(.subheadline.weight(.semibold)).foregroundStyle(tint)
             HStack(alignment: .firstTextBaseline, spacing: 6) {
-                Text(value).font(.system(.largeTitle, design: .rounded, weight: .bold)).contentTransition(.numericText())
+                Text(value).font(.system(.title, design: .rounded, weight: .bold)).contentTransition(.numericText())
                 Text(caption).font(.subheadline).foregroundStyle(.secondary)
             }
         }
@@ -545,7 +510,7 @@ struct StatsView: View {
             Text(detail).font(.caption).foregroundStyle(.secondary).multilineTextAlignment(.center)
         }
         .padding()
-        .background(.background.secondary.opacity(0.9), in: .rect(cornerRadius: 14))
+        .background(.background.secondary.opacity(0.9), in: .rect(cornerRadius: 12))
     }
 
     private func bucketed(_ keyPath: KeyPath<DailyActivity, Double>) -> [(date: Date, value: Double)] {
@@ -566,34 +531,186 @@ struct StatsView: View {
     }
 }
 
-/// A few roads drawn in light across the card: faint alone, brighter where they cross.
-private struct RouteGlow: View {
+/// Every road of the week, month or year on a night map, there on the page: choosing another
+/// stretch of time redraws it and moves the map to where those roads are, and "总览" lays out
+/// every road there is. Two fingers zoom and move it where it sits; the corner opens the whole
+/// atlas, with its ways of travelling to pick from.
+private struct RoutesPanel: View {
+    @Binding var period: StatsView.Period
+    let start: Date
+    let open: (RouteSpan) -> Void
+
+    private var atlas = RouteAtlas.shared
+    @Environment(LocationEngine.self) private var engine
+    @State private var shown: [AtlasLine] = []
+    /// Every year at once: the map's own choice, which the charts below have no answer to.
+    @State private var everything = false
+
+    init(period: Binding<StatsView.Period>, start: Date, open: @escaping (RouteSpan) -> Void) {
+        _period = period
+        (self.start, self.open) = (start, open)
+    }
+
     var body: some View {
-        Canvas { context, size in
-            let warm = Color(red: 1, green: 0.80, blue: 0.42)
-            let roads: [[CGPoint]] = [
-                [CGPoint(x: 0.42, y: 1.1), CGPoint(x: 0.55, y: 0.62), CGPoint(x: 0.74, y: 0.5), CGPoint(x: 1.05, y: 0.2)],
-                [CGPoint(x: 0.5, y: -0.1), CGPoint(x: 0.62, y: 0.4), CGPoint(x: 0.74, y: 0.5), CGPoint(x: 0.86, y: 1.1)],
-                [CGPoint(x: 0.6, y: 1.1), CGPoint(x: 0.7, y: 0.78), CGPoint(x: 0.9, y: 0.7), CGPoint(x: 1.05, y: 0.82)],
-                [CGPoint(x: 0.66, y: -0.1), CGPoint(x: 0.74, y: 0.5), CGPoint(x: 0.7, y: 0.78)],
-            ]
-            for road in roads {
-                var path = Path()
-                let points = road.map { CGPoint(x: $0.x * size.width, y: $0.y * size.height) }
-                path.move(to: points[0])
-                for index in 1..<points.count {
-                    let previous = points[index - 1], next = points[index]
-                    path.addQuadCurve(to: next, control: CGPoint(x: (previous.x + next.x) / 2 + 8, y: (previous.y + next.y) / 2 - 8))
+        ZStack {
+            Color(red: 0.04, green: 0.05, blue: 0.11)
+            if atlas.isLoaded {
+                RouteAtlasMap(lines: shown, kind: .all, focus: everything ? "all" : period.rawValue, fitsWhole: false,
+                              everywhere: atlas.lines, compact: true, closeUp: !everything)
+                    .transition(.opacity)
+                if shown.isEmpty {
+                    VStack(spacing: 4) {
+                        Text("这段时间还没有路线").font(.headline)
+                        Text("出门走走，路线会在这里亮起来。").font(.subheadline).opacity(0.65)
+                    }
+                    .multilineTextAlignment(.center)
+                    .padding(.top, 70)
+                    .allowsHitTesting(false)
+                    .transition(.opacity)
                 }
-                context.stroke(path, with: .color(warm.opacity(0.10)), style: StrokeStyle(lineWidth: 7, lineCap: .round, lineJoin: .round))
-                context.stroke(path, with: .color(warm.opacity(0.45)), style: StrokeStyle(lineWidth: 1.4, lineCap: .round, lineJoin: .round))
+            } else {
+                ProgressView().tint(.white).padding(.top, 70)
             }
-            let crossing = CGPoint(x: 0.74 * size.width, y: 0.5 * size.height)
-            context.fill(Path(ellipseIn: CGRect(x: crossing.x - 14, y: crossing.y - 14, width: 28, height: 28)), with: .color(warm.opacity(0.16)))
-            context.fill(Path(ellipseIn: CGRect(x: crossing.x - 3, y: crossing.y - 3, width: 6, height: 6)), with: .color(warm))
+            // Dusk gathers at the top, for the words to sit on.
+            LinearGradient(stops: [.init(color: Color(red: 0.02, green: 0.03, blue: 0.08).opacity(0.96), location: 0),
+                                   .init(color: Color(red: 0.02, green: 0.03, blue: 0.08).opacity(0.86), location: 0.62),
+                                   .init(color: .clear, location: 1)], startPoint: .top, endPoint: .bottom)
+                .frame(height: 170)
+                .frame(maxHeight: .infinity, alignment: .top)
+                .allowsHitTesting(false)
+            heading.allowsHitTesting(false)
+            HStack(alignment: .bottom) {
+                Spacer(minLength: 0)
+                spans
+                Spacer(minLength: 0)
+            }
+            .overlay(alignment: .trailing) {
+                Button { open(span) } label: {
+                    Image(systemName: "arrow.up.left.and.arrow.down.right")
+                        .font(.footnote.weight(.bold))
+                        .frame(width: 38, height: 38)
+                        .contentShape(.circle)
+                }
+                .buttonStyle(.plain)
+                .glassEffect(.regular.interactive(), in: .circle)
+                .accessibilityLabel("查看地图")
+                .accessibilityHint("打开全部轨迹的地图")
+            }
+            .padding(12)
+            .frame(maxHeight: .infinity, alignment: .bottom)
         }
-        // Fades out under the words.
-        .mask(LinearGradient(colors: [.clear, .black.opacity(0.9), .black], startPoint: .init(x: 0.52, y: 0.5), endPoint: .init(x: 0.82, y: 0.5)))
-        .accessibilityHidden(true)
+        .foregroundStyle(.white)
+        .frame(height: 340)
+        .clipShape(.rect(cornerRadius: 16, style: .continuous))
+        .environment(\.colorScheme, .dark)
+        .animation(.smooth(duration: 0.35), value: shown.isEmpty)
+        .animation(.smooth(duration: 0.5), value: atlas.isLoaded)
+        .task { await atlas.load() }
+        .onChange(of: atlas.lines.count, initial: true) { update() }
+        .onChange(of: start) { update() }
+        .onChange(of: everything) { update() }
+        // Picking a stretch of time above the card is asking for that stretch here too.
+        .onChange(of: period) { everything = false }
+        .onChange(of: engine.pendingPoints.count / 20) { update() }
+    }
+
+    /// Week, month, year, and all of it.
+    private var spans: some View {
+        HStack(spacing: 2) {
+            ForEach(StatsView.Period.allCases) { option in
+                chip(Text(option.title), selected: !everything && period == option) {
+                    everything = false
+                    period = option
+                }
+            }
+            chip(Text("总览"), selected: everything) { withAnimation(.snappy) { everything = true } }
+        }
+        .padding(4)
+        .glassEffect(.regular, in: .capsule)
+        .sensoryFeedback(.selection, trigger: everything)
+    }
+
+    private func chip(_ title: Text, selected: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            title
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(selected ? Color.black : .white)
+                .lineLimit(1)
+                .padding(.horizontal, 15).padding(.vertical, 8)
+                .background { if selected { Capsule().fill(RouteKind.all.tint) } }
+                .contentShape(.capsule)
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+
+    /// What the whole atlas opens on.
+    private var span: RouteSpan {
+        if everything { return .all }
+        return switch period {
+        case .week: .week
+        case .month: .month
+        case .year: .year
+        }
+    }
+
+    private var heading: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .firstTextBaseline) {
+                Text("走过的路").font(.system(.title3, design: .serif, weight: .bold))
+                Spacer(minLength: 8)
+                Text(verbatim: rangeText)
+                    .font(.footnote.weight(.medium)).opacity(0.65)
+                    .lineLimit(1).minimumScaleFactor(0.8)
+                    .contentTransition(.opacity)
+            }
+            HStack(alignment: .firstTextBaseline, spacing: 22) {
+                stat(Format.distance(shown.reduce(0) { $0 + $1.distance }), caption: "走过")
+                stat("\(days)", caption: "天")
+            }
+        }
+        .padding(.horizontal, 18).padding(.top, 16)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .animation(.snappy, value: rangeText)
+    }
+
+    private func stat(_ value: String, caption: LocalizedStringKey) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(value)
+                .font(.system(.title, design: .rounded, weight: .bold))
+                .monospacedDigit()
+                .contentTransition(.numericText())
+                .animation(.snappy, value: value)
+            Text(caption).font(.caption).opacity(0.6)
+        }
+    }
+
+    /// The stretch being recorded now isn't a saved chunk yet; it's drawn all the same.
+    private var live: AtlasLine? {
+        let points = engine.pendingPoints
+        guard engine.isRecording, points.count > 1 else { return nil }
+        return AtlasLine(points: points, mode: MotionClassifier.mode(forSpeeds: points.map(\.speed)))
+    }
+
+    private func update() {
+        let all = atlas.lines + (live.map { [$0] } ?? [])
+        shown = everything ? all : all.filter { $0.start >= start }
+    }
+
+    private var days: Int {
+        let calendar = Calendar.current
+        return Set(shown.map { calendar.startOfDay(for: $0.start) }).count
+    }
+
+    /// The same days the charts below cover; for all of it, since when.
+    private var rangeText: String {
+        if everything {
+            guard let first = atlas.lines.first?.start else { return "" }
+            return String(localized: "从 \(first.formatted(.dateTime.year().month().locale(appLocale))) 至今", bundle: .appLanguage)
+        }
+        let last = Calendar.current.startOfDay(for: Date())
+        guard start < last else { return start.formatted(.dateTime.month().day().locale(appLocale)) }
+        return period == .year ? (start..<last).formatted(.interval.year().month().locale(appLocale))
+                               : (start..<last).formatted(.interval.month().day().locale(appLocale))
     }
 }

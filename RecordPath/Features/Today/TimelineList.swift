@@ -227,19 +227,19 @@ private struct StayRow: View {
         .padding(.vertical, 11)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background {
-            RoundedRectangle(cornerRadius: 18, style: .continuous)
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
                 .fill(.background.secondary)
                 // A breath of the place's colour, so a day reads by what kind of places it had.
-                .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(tint.opacity(0.06)))
+                .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(tint.opacity(0.06)))
                 .overlay {
                     if isHere {
-                        RoundedRectangle(cornerRadius: 18, style: .continuous)
+                        RoundedRectangle(cornerRadius: 12, style: .continuous)
                             .strokeBorder(tint.opacity(0.35), lineWidth: 1)
                     }
                 }
         }
-        .clipShape(.rect(cornerRadius: 18, style: .continuous))
-        .contentShape(.rect(cornerRadius: 18, style: .continuous))
+        .clipShape(.rect(cornerRadius: 12, style: .continuous))
+        .contentShape(.rect(cornerRadius: 12, style: .continuous))
     }
 
     private var tint: Color { stay.isLandmark ? PlaceCategory.landmark.tint : stay.category.tint }

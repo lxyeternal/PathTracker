@@ -225,6 +225,8 @@ struct TravellerPortrait: Sendable {
     var cities = 0
     var countries = 0
     var distance = 0.0
+    /// The year's ground travel by the hour of the day it set out in: 24 shares, midnight first.
+    var hours = [Double](repeating: 0, count: 24)
 
     var ranked: [Archetype] {
         let scores: [(Archetype, Double)] = [
@@ -266,6 +268,7 @@ struct TravellerPortrait: Sendable {
         distance = total
         if total > 0 {
             func share(_ include: (TrackChunk) -> Bool) -> Double { ground.filter(include).reduce(0) { $0 + $1.distance } / total }
+            for chunk in ground { hours[calendar.component(.hour, from: chunk.startDate)] += chunk.distance / total }
             night = share { let h = calendar.component(.hour, from: $0.startDate); return h >= 21 || h < 4 }
             early = share { (4..<8).contains(calendar.component(.hour, from: $0.startDate)) }
             onFoot = share { $0.mode == .walking || $0.mode == .running }

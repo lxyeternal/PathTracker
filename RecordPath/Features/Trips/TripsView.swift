@@ -23,7 +23,7 @@ struct TripsView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
+                VStack(alignment: .leading, spacing: 14) {
                     if let openRecording {
                         NavigationLink(value: openRecording) { ActiveTripCard(trip: openRecording) }
                             .buttonStyle(PressableStyle())
@@ -172,7 +172,7 @@ struct TripsView: View {
                     .font(.system(size: 28, weight: .semibold))
                     .foregroundStyle(.white)
                     .frame(width: 64, height: 64)
-                    .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Color.blue.gradient))
+                    .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color.blue.gradient))
                 VStack(alignment: .leading, spacing: 4) {
                     Text("开始一段旅程").font(.title3.bold())
                     Text("出游或出差的几天，轨迹和地点会自动收进来。").font(.subheadline).foregroundStyle(.secondary)
@@ -181,7 +181,7 @@ struct TripsView: View {
                 Image(systemName: "plus.circle.fill").font(.title).foregroundStyle(.blue)
             }
             .padding(16)
-            .background(.background.secondary, in: .rect(cornerRadius: 24, style: .continuous))
+            .background(.background.secondary, in: .rect(cornerRadius: 14, style: .continuous))
         }
         .buttonStyle(PressableStyle())
     }
@@ -223,9 +223,9 @@ private struct ActiveTripCard: View {
         .padding(18)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background {
-            RoundedRectangle(cornerRadius: 24, style: .continuous)
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
                 .fill(.background.secondary)
-                .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).stroke(Color.orange.opacity(0.4), lineWidth: 1))
+                .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Color.orange.opacity(0.4), lineWidth: 1))
         }
         .foregroundStyle(.primary)
     }
@@ -271,8 +271,8 @@ struct TripRow: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(.background.secondary)
-        .clipShape(.rect(cornerRadius: 22, style: .continuous))
-        .contentShape(.rect(cornerRadius: 22, style: .continuous))
+        .clipShape(.rect(cornerRadius: 12, style: .continuous))
+        .contentShape(.rect(cornerRadius: 12, style: .continuous))
         .foregroundStyle(.primary)
     }
 
@@ -294,15 +294,15 @@ struct NewTripSheet: View {
 
     var body: some View {
         NavigationStack {
-            Form {
-                Section {
+            CardForm {
+                CardSection {
                     TextField("名称（可不填），例如“京都赏枫”", text: $title)
                         .focused($titleFocused)
                         .font(.title3)
                     EmojiPicker(selection: $emoji)
                 }
 
-                Section {
+                CardSection {
                     Picker("时间", selection: $startsNow.animation()) {
                         Text("从现在开始").tag(true)
                         Text("已经过去的").tag(false)

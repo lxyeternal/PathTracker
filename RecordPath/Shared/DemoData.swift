@@ -308,5 +308,36 @@ extension DemoData {
         }
         try? context.save()
     }
+
+    /// Three made-up days along a shore, saved the way earlier versions imported a GPX file:
+    /// as one line, with the fixes from a far tower and the joins between days left in, and
+    /// no places. For trying "整理轨迹".
+    static func driftedImport(in context: ModelContext) {
+        let firstDay = Calendar.current.startOfDay(for: Date()).addingTimeInterval(-70 * 86_400 + 9 * 3_600)
+        var line: [TrackPoint] = []
+        for day in 0..<3 {
+            // Each day starts from a different town, a few kilometres up the coast.
+            let lat = 24.44 + Double(day) * 0.05, lon = 118.10 + Double(day) * 0.04
+            var seconds = Double(day) * 86_400
+            for step in 0..<240 {
+                // An hour over lunch, when the recorder wrote nothing.
+                if step == 120 { seconds += 3_600 }
+                let along = Double(step) * 12
+                line.append(TrackPoint(latitude: lat + along / 111_320, longitude: lon + sin(along / 500) * 0.002, altitude: 0,
+                                       speed: 0, accuracy: 10, timestamp: firstDay.addingTimeInterval(seconds)))
+                // Every so often the phone took a tower out at sea for where it was.
+                if step % 17 == 9 {
+                    line.append(TrackPoint(latitude: lat - 0.012, longitude: lon + 0.02 + Double(step % 5) * 0.002, altitude: 0,
+                                           speed: 0, accuracy: 10, timestamp: firstDay.addingTimeInterval(seconds + 5)))
+                }
+                seconds += 10
+            }
+        }
+        for start in stride(from: 0, to: line.count, by: 400) {
+            let slice = Array(line[max(0, start - 1)..<min(start + 400, line.count)])
+            context.insert(TrackChunk(points: slice, mode: .walking, tripID: nil))
+        }
+        try? context.save()
+    }
 }
 #endif

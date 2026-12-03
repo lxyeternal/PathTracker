@@ -68,10 +68,10 @@ struct CountryPickerRow: View {
     }
 
     var body: some View {
-        NavigationLink {
+        CardLinkRow {
             CountryList(title: title, selection: $selection, leading: leading, countries: choices)
         } label: {
-            LabeledContent(title) {
+            CardValueRow(title) {
                 if let current {
                     Text(verbatim: [current.flag, current.name].filter { !$0.isEmpty }.joined(separator: " "))
                 } else if !selection.isEmpty {
@@ -104,6 +104,8 @@ private struct CountryList: View {
                 Section { ForEach(countries) { row($0) } }
             }
         }
+        // Edge to edge, as a long list to pick from is: no groups, so no corners to match.
+        .listStyle(.plain)
         .overlay {
             if searching, found.isEmpty { ContentUnavailableView.search(text: query) }
         }

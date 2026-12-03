@@ -142,6 +142,8 @@ struct DayContentView: View {
     @State private var home: CLLocation?
     @Environment(\.modelContext) private var context
     @State private var showingFullMap = false
+    /// Whether the map was opened by the replay button, to start playing as it opens.
+    @State private var opensReplay = false
     @State private var memories: [OnThisDayCard.Memory] = []
     @Namespace private var mapNamespace
 
@@ -178,7 +180,7 @@ struct DayContentView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
+            VStack(alignment: .leading, spacing: 14) {
                 if isToday {
                     TrackingStatusCard()
                     TripSuggestionCard(todayStays: stays, home: home)
@@ -223,7 +225,8 @@ struct DayContentView: View {
         .fullScreenCover(isPresented: $showingFullMap) {
             DayMapScreen(title: Format.dayTitle(day), chunks: chunks, stays: stays,
                          livePoints: isToday ? engine.pendingPoints : [],
-                         subtitle: day.formatted(.dateTime.year().month().day().weekday(.wide).locale(appLocale)))
+                         subtitle: day.formatted(.dateTime.year().month().day().weekday(.wide).locale(appLocale)),
+                         startsReplay: opensReplay)
                 .navigationTransition(.zoom(sourceID: "map", in: mapNamespace))
         }
     }
@@ -244,6 +247,7 @@ struct DayContentView: View {
 
     private var mapCard: some View {
         Button {
+            opensReplay = false
             showingFullMap = true
         } label: {
             ZStack(alignment: .bottomLeading) {
@@ -267,12 +271,33 @@ struct DayContentView: View {
                         .padding(12)
                 }
             }
-            .frame(height: 250)
-            .clipShape(.rect(cornerRadius: 28, style: .continuous))
-            .contentShape(.rect(cornerRadius: 28))
+            .frame(height: 230)
+            .clipShape(.rect(cornerRadius: 16, style: .continuous))
+            .contentShape(.rect(cornerRadius: 16))
         }
         .buttonStyle(PressableStyle())
+        .overlay(alignment: .bottomTrailing) {
+            // Watch the day being drawn: opens the map and starts at once.
+            if !chunks.isEmpty {
+                Button {
+                    opensReplay = true
+                    showingFullMap = true
+                } label: {
+                    Label("回放", systemImage: "play.fill")
+                        .font(.footnote.weight(.semibold))
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 8)
+                        .contentShape(.capsule)
+                }
+                .buttonStyle(.plain)
+                .glassEffect(.regular.interactive(), in: .capsule)
+                .padding(12)
+                .accessibilityLabel("回放路线")
+            }
+        }
         .matchedTransitionSource(id: "map", in: mapNamespace)
+        // Read here so the map, built as it opens, sees the choice just made and not the last one.
+        .onChange(of: opensReplay) {}
         .accessibilityLabel("打开当天的地图")
     }
 
@@ -311,7 +336,7 @@ struct DayContentView: View {
             DayFigure(value: "\(stays.count)", label: stays.count == 1 && appLocale.language.languageCode != .chinese ? "place" : "个地点", symbol: "mappin.and.ellipse", tint: .pink)
         }
         .padding(.vertical, 12)
-        .background(.background.secondary, in: .rect(cornerRadius: 22, style: .continuous))
+        .background(.background.secondary, in: .rect(cornerRadius: 12, style: .continuous))
         .animation(.smooth, value: activity)
     }
 
@@ -342,7 +367,7 @@ struct DayContentView: View {
             Spacer(minLength: 0)
         }
         .padding(14)
-        .background(.background.secondary, in: .rect(cornerRadius: 20, style: .continuous))
+        .background(.background.secondary, in: .rect(cornerRadius: 12, style: .continuous))
     }
 
     private var emptyTimeline: some View {

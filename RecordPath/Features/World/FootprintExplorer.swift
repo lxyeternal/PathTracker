@@ -250,7 +250,7 @@ struct FootprintExplorer: View {
                 }
                 .padding(.horizontal, 14)
                 .padding(.vertical, 9)
-                .glassEffect(.regular, in: .rect(cornerRadius: 18, style: .continuous))
+                .glassEffect(.regular, in: .rect(cornerRadius: 12, style: .continuous))
                 .transition(.opacity.combined(with: .move(edge: .top)))
             }
         }

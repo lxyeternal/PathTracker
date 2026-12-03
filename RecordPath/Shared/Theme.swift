@@ -23,7 +23,7 @@ struct Card<Content: View>: View {
         content
             .padding(padding)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(.background.secondary, in: .rect(cornerRadius: 24, style: .continuous))
+            .background(.background.secondary, in: .rect(cornerRadius: 14, style: .continuous))
     }
 }
 
@@ -71,7 +71,7 @@ struct MetricGrid<Content: View>: View {
                     .fixedSize(horizontal: false, vertical: true)
                 }
             }
-            .background(.background.secondary, in: .rect(cornerRadius: 24, style: .continuous))
+            .background(.background.secondary, in: .rect(cornerRadius: 14, style: .continuous))
         }
     }
 }

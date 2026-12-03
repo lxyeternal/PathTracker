@@ -12,9 +12,9 @@ struct SkySection: View {
         let sun = Sky.sun(on: stay.arrival, at: stay.coordinate)
         let end = stay.departure ?? Date()
         let moon = Sky.moon(at: Calendar.current.date(bySettingHour: 22, minute: 0, second: 0, of: stay.arrival) ?? stay.arrival)
-        Section {
+        CardSection {
             if let weather {
-                LabeledContent {
+                CardValueRow {
                     Text("\(weather.condition) · \(temperature(weather.low)) – \(temperature(weather.high))").monospacedDigit()
                 } label: {
                     Label("天气", systemImage: weather.symbol).symbolRenderingMode(.multicolor)
@@ -26,13 +26,13 @@ struct SkySection: View {
                 moment(String(localized: "日出 \(time(rise)) 时，你已经在这里", bundle: .appLanguage), symbol: "sunrise.fill", tint: .yellow)
             }
             if let rise = sun.rise, let set = sun.set {
-                LabeledContent {
+                CardValueRow {
                     Text("\(time(rise)) – \(time(set))").monospacedDigit()
                 } label: {
                     Label("日出 – 日落", systemImage: "sun.horizon.fill").symbolRenderingMode(.multicolor)
                 }
             }
-            LabeledContent {
+            CardValueRow {
                 Text("\(moon.phase.title) · \(moon.illumination.formatted(.percent.precision(.fractionLength(0)).locale(appLocale)))")
             } label: {
                 Label("那晚的月亮", systemImage: moon.phase.symbol)

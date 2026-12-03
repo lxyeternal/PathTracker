@@ -66,7 +66,7 @@ struct AssetThumbnail: View {
                     Image(uiImage: image).resizable().scaledToFill()
                 }
             }
-            .clipShape(.rect(cornerRadius: side * 0.18, style: .continuous))
+            .clipShape(.rect(cornerRadius: side * 0.12, style: .continuous))
             // Asks again if the size settles later, so a tile laid out small doesn't stay blurry.
             .task(id: "\(asset.localIdentifier)|\(side)") {
                 guard side > 0 else { return }

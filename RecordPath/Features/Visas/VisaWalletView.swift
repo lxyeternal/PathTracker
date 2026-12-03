@@ -110,7 +110,7 @@ struct VisaWalletView: View {
                     Text("正在识别签证…").font(.subheadline.weight(.medium))
                 }
                 .padding(28)
-                .glassEffect(.regular, in: .rect(cornerRadius: 26, style: .continuous))
+                .glassEffect(.regular, in: .rect(cornerRadius: 16, style: .continuous))
                 .transition(.scale(scale: 0.9).combined(with: .opacity))
             }
         }
@@ -367,7 +367,7 @@ struct SchengenCard: View {
         }
         .padding(plain ? 0 : 18)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(plain ? AnyShapeStyle(.clear) : AnyShapeStyle(.background.secondary), in: .rect(cornerRadius: 24, style: .continuous))
+        .background(plain ? AnyShapeStyle(.clear) : AnyShapeStyle(.background.secondary), in: .rect(cornerRadius: 14, style: .continuous))
     }
 }
 
@@ -409,7 +409,7 @@ struct VisaDetails: View {
                 hairline
                 fields.padding(18)
             }
-            .background(.background.secondary, in: .rect(cornerRadius: 24, style: .continuous))
+            .background(.background.secondary, in: .rect(cornerRadius: 14, style: .continuous))
             HStack(spacing: 12) {
                 Button("编辑", systemImage: "square.and.pencil", action: onEdit)
                     .frame(maxWidth: .infinity)
@@ -596,30 +596,30 @@ struct VisaEditor: View {
 
     var body: some View {
         NavigationStack {
-            Form {
-                Section {
+            CardForm {
+                CardSection {
                     VisaCard(document: preview)
-                        .listRowInsets(EdgeInsets())
-                        .listRowBackground(Color.clear)
+                        .cardRowInsets(EdgeInsets())
+                        .cardSectionClear()
                         .animation(.smooth, value: preview)
                 }
                 if let reading { readingNote(reading) }
-                Section {
+                CardSection {
                     Picker("证件", selection: $document.kind) {
                         ForEach(TravelDocument.Kind.allCases, id: \.self) { Text($0.title).tag($0) }
                     }
                     .pickerStyle(.segmented)
-                    .listRowBackground(Color.clear)
-                    .listRowInsets(EdgeInsets())
+                    .cardSectionClear()
+                    .cardRowInsets(EdgeInsets())
                 }
-                Section {
+                CardSection {
                     CountryPickerRow(title: document.kind == .passport ? "签发国" : "国家或地区", selection: $document.country,
                                      leading: [CountryChoice(code: TravelDocument.schengen, flag: "🇪🇺",
                                                              name: String(localized: "申根区", bundle: .appLanguage),
                                                              alsoFoundBy: ["申根", "Schengen", "EU"])])
                     if document.kind != .passport {
                         TextField("类型，比如 B1/B2、C、旅游", text: $document.category)
-                        Picker("入境次数", selection: $document.entries) {
+                        CardPickerRow("入境次数", selection: $document.entries) {
                             ForEach(TravelDocument.Entries.allCases, id: \.self) { Text($0.title).tag($0) }
                         }
                         Toggle("限制每次停留天数", isOn: $hasStay.animation())
@@ -630,7 +630,7 @@ struct VisaEditor: View {
                         }
                     }
                 }
-                Section {
+                CardSection {
                     DatePicker("到期日期", selection: $document.expires, displayedComponents: .date)
                     Toggle("填写签发日期", isOn: $hasIssued.animation())
                     if hasIssued {
@@ -640,7 +640,7 @@ struct VisaEditor: View {
                 } footer: {
                     Text("到期前 90 天、30 天和 7 天会各提醒你一次。")
                 }
-                Section("可选") {
+                CardSection("可选") {
                     TextField(document.kind == .passport ? "护照号码" : "签证号码", text: $document.number)
                         .textInputAutocapitalization(.characters)
                         .autocorrectionDisabled()
@@ -680,7 +680,7 @@ struct VisaEditor: View {
     }
 
     private func readingNote(_ reading: VisaScanner.Reading) -> some View {
-        Section {
+        CardSection {
             Label {
                 VStack(alignment: .leading, spacing: 3) {
                     Text(reading.expires == nil ? "没能读出到期日期，请手动填写。" : "已从照片读出，请核对一遍。")
@@ -735,7 +735,7 @@ struct VisaShelf: View {
                 Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(.tertiary)
             }
             .padding(14)
-            .background(.background.secondary, in: .rect(cornerRadius: 24, style: .continuous))
+            .background(.background.secondary, in: .rect(cornerRadius: 14, style: .continuous))
         }
         .buttonStyle(PressableStyle())
     }

@@ -17,12 +17,12 @@ struct ProvinceDetailView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
+            VStack(alignment: .leading, spacing: 14) {
                 if let visit {
                     // No outline: the app draws no borders inside China, only where you went.
                     CountryMap(code: "", stays: stays, onSelect: { selected = $0 })
                         .frame(height: 280)
-                        .clipShape(.rect(cornerRadius: 28, style: .continuous))
+                        .clipShape(.rect(cornerRadius: 16, style: .continuous))
 
                     MetricGrid {
                         MetricTile(title: "停留天数", value: "\(visit.days.count)", symbol: "calendar", tint: .teal)
@@ -158,7 +158,7 @@ struct StintsByYear: View {
             }
         }
         .padding(.vertical, 6)
-        .background(.background.secondary, in: .rect(cornerRadius: 24, style: .continuous))
+        .background(.background.secondary, in: .rect(cornerRadius: 14, style: .continuous))
     }
 }
 
@@ -197,7 +197,7 @@ private struct MonthStrip: View {
         }
         .frame(height: 76)
         .padding(14)
-        .background(.background.secondary, in: .rect(cornerRadius: 22, style: .continuous))
+        .background(.background.secondary, in: .rect(cornerRadius: 12, style: .continuous))
         .onAppear { withAnimation(.spring(response: 0.6, dampingFraction: 0.8).delay(0.1)) { grown = true } }
         .onChange(of: year) {
             grown = false

@@ -1,86 +1,183 @@
 import SwiftUI
 
-/// "过去一年，你是……" as a small travel poster: the archetype's painted scene, its name set
-/// large in serif over the bottom, the reason in the person's own numbers.
+/// "过去一年，你是……" drawn from the person's own year rather than from stock art: a dial of
+/// the twenty-four hours with a ray for each, as long as the share of the year's roads set out
+/// on in that hour, lit in the archetype's colour. Under it the name set large in serif, the
+/// reason in their own numbers, and how far, how many cities and countries.
 struct PortraitFace: View {
     let portrait: TravellerPortrait
     var large = false
+    /// How much of the dial has lit, 0…1: the rays come on around the clock as the card is first seen.
+    var drawn = 1.0
 
     var body: some View {
         let archetype = portrait.archetype
-        ZStack(alignment: .bottomLeading) {
-            PortraitScene(archetype: archetype)
-            LinearGradient(stops: [.init(color: .clear, location: 0.35), .init(color: .black.opacity(0.62), location: 1)],
-                           startPoint: .top, endPoint: .bottom)
-            VStack(alignment: .leading, spacing: large ? 10 : 7) {
-                // The portrait covers the past 365 days, not the calendar year.
-                Text(verbatim: "\(String(localized: "旅人画像", bundle: .appLanguage)) · \(String(localized: "过去一年", bundle: .appLanguage))")
-                    .font(.caption.weight(.semibold))
-                    .tracking(2)
-                    .opacity(0.85)
-                Spacer(minLength: 0)
-                Text("过去一年，你是").font(.subheadline.weight(.medium)).opacity(0.85)
-                Text(archetype.title)
-                    .font(.system(size: large ? 40 : 32, weight: .bold, design: .serif))
-                    .minimumScaleFactor(0.7)
-                    .lineLimit(1)
-                    .shadow(color: .black.opacity(0.25), radius: 8, y: 2)
-                Text(portrait.reason)
-                    .font(large ? .callout : .footnote)
-                    .opacity(0.92)
-                    .fixedSize(horizontal: false, vertical: true)
-                if !portrait.traits.isEmpty {
-                    HStack(spacing: 6) {
-                        ForEach(portrait.traits, id: \.self) { trait in
-                            Label(trait.title, systemImage: trait.symbol)
-                                .font(.caption2.weight(.semibold))
-                                .padding(.horizontal, 9).padding(.vertical, 5)
-                                // A plain tint: ImageRenderer drops materials from the share image.
-                                .background(Color.white.opacity(0.18), in: .capsule)
-                        }
+        let deep = archetype.colors[0], bright = archetype.colors[1]
+        let glow = Color(red: bright.0, green: bright.1, blue: bright.2)
+        // The archetype's light, most of the way to white: what the rays and small print are in.
+        let light = Color(red: bright.0 * 0.45 + 0.55, green: bright.1 * 0.45 + 0.55, blue: bright.2 * 0.45 + 0.55)
+        let side: CGFloat = large ? 250 : 184
+        VStack(alignment: .leading, spacing: 0) {
+            HourDial(hours: portrait.hours, symbol: archetype.symbol, tint: light, progress: drawn)
+                .frame(width: side, height: side)
+                .frame(maxWidth: .infinity)
+                .padding(.top, large ? 34 : 30)
+            Text("过去一年，你是").font(.subheadline.weight(.medium)).opacity(0.7)
+                .padding(.top, large ? 14 : 8)
+            Text(archetype.title)
+                .font(.system(size: large ? 40 : 34, weight: .bold, design: .serif))
+                .minimumScaleFactor(0.7)
+                .lineLimit(1)
+                .padding(.top, 2)
+            Text(portrait.reason)
+                .font(large ? .callout : .footnote)
+                .opacity(0.8)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.top, 8)
+            if large, !portrait.traits.isEmpty {
+                HStack(spacing: 6) {
+                    ForEach(portrait.traits, id: \.self) { trait in
+                        Label(trait.title, systemImage: trait.symbol)
+                            .font(.caption2.weight(.semibold))
+                            .padding(.horizontal, 9).padding(.vertical, 5)
+                            // A plain tint: ImageRenderer drops materials from the share image.
+                            .background(Color.white.opacity(0.12), in: .capsule)
                     }
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.8)
-                    .padding(.top, 2)
                 }
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+                .padding(.top, 12)
             }
-            .foregroundStyle(.white)
-            .padding(large ? 24 : 20)
+            Rectangle().fill(.white.opacity(0.14)).frame(height: 0.5).padding(.top, large ? 20 : 16)
+            HStack(alignment: .firstTextBaseline, spacing: 14) {
+                figure(Format.distance(portrait.distance), "走过", tint: light)
+                figure("\(portrait.cities)", "座城市", tint: light)
+                figure("\(portrait.countries)", "个国家和地区", tint: light)
+            }
+            .padding(.top, 12)
         }
-        .frame(height: large ? 460 : 340)
-        .clipShape(.rect(cornerRadius: large ? 32 : 28, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: large ? 32 : 28, style: .continuous).strokeBorder(.white.opacity(0.12), lineWidth: 1))
+        .foregroundStyle(.white)
+        .padding(.horizontal, large ? 24 : 20)
+        .padding(.bottom, large ? 22 : 18)
+        .background {
+            ZStack {
+                Color(red: deep.0 * 0.14 + 0.01, green: deep.1 * 0.14 + 0.015, blue: deep.2 * 0.14 + 0.04)
+                // The dial's own light, and a second, fainter one rising from the corner under the words.
+                RadialGradient(colors: [glow.opacity(0.42), glow.opacity(0)], center: UnitPoint(x: 0.5, y: 0.26),
+                               startRadius: 0, endRadius: side * 1.15)
+                RadialGradient(colors: [Color(red: deep.0, green: deep.1, blue: deep.2).opacity(0.5), .clear],
+                               center: .bottomLeading, startRadius: 0, endRadius: side * 1.6)
+            }
+        }
+        .overlay(alignment: .topLeading) {
+            // The portrait covers the past 365 days, not the calendar year.
+            StoryLabel(text: "\(String(localized: "旅人画像", bundle: .appLanguage)) · \(String(localized: "过去一年", bundle: .appLanguage))")
+                .padding(.horizontal, large ? 24 : 20).padding(.top, large ? 22 : 18)
+        }
+        .clipShape(.rect(cornerRadius: large ? 18 : 16, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: large ? 18 : 16, style: .continuous).strokeBorder(.white.opacity(0.1), lineWidth: 1))
+        .accessibilityElement(children: .combine)
+    }
+
+    private func figure(_ value: String, _ caption: LocalizedStringKey, tint: Color) -> some View {
+        VStack(alignment: .leading, spacing: 1) {
+            Text(value)
+                .font(.system(large ? .title2 : .title3, design: .rounded, weight: .bold))
+                .monospacedDigit()
+                .lineLimit(1).minimumScaleFactor(0.7)
+            Text(caption).font(.caption2).foregroundStyle(tint.opacity(0.75)).lineLimit(1).minimumScaleFactor(0.7)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+/// A day as a clock face, midnight at the top: one ray an hour, as long as that hour's share
+/// of the roads. A night walker's light gathers at the top, an early riser's on the right.
+struct HourDial: View, Animatable {
+    let hours: [Double]
+    let symbol: String
+    let tint: Color
+    var progress = 1.0
+
+    var animatableData: Double {
+        get { progress }
+        set { progress = newValue }
+    }
+
+    var body: some View {
+        Canvas { context, size in
+            let centre = CGPoint(x: size.width / 2, y: size.height / 2)
+            let radius = min(size.width, size.height) / 2
+            let inner = radius * 0.38, outer = radius * 0.84
+            let peak = max(hours.max() ?? 0, 0.000_1)
+            func point(_ hour: Double, _ distance: CGFloat) -> CGPoint {
+                let angle = hour / 24 * 2 * .pi - .pi / 2
+                return CGPoint(x: centre.x + cos(angle) * distance, y: centre.y + sin(angle) * distance)
+            }
+            context.stroke(Path(ellipseIn: CGRect(x: centre.x - inner + 7, y: centre.y - inner + 7, width: (inner - 7) * 2, height: (inner - 7) * 2)),
+                           with: .color(tint.opacity(0.16)), lineWidth: 1)
+            let width = max(2.5, radius * 0.036)
+            for hour in 0..<24 {
+                // Eased, so the quiet hours still show beside the one everything happens in.
+                // Each ray starts a moment after the one before it, from midnight round.
+                let lit = min(1, max(0, progress * 1.7 - Double(hour) / 24 * 0.7))
+                let grown = 1 - pow(1 - lit, 3)
+                let value = (hours.count == 24 ? pow(hours[hour] / peak, 0.6) : 0) * grown
+                var ray = Path()
+                ray.move(to: point(Double(hour) + 0.5, inner))
+                ray.addLine(to: point(Double(hour) + 0.5, inner + (outer - inner) * (0.05 + 0.95 * value)))
+                // A soft halo under a bright core, like the roads on the night map.
+                context.stroke(ray, with: .color(tint.opacity(0.03 + 0.15 * value)), style: StrokeStyle(lineWidth: width * 3.2, lineCap: .round))
+                context.stroke(ray, with: .color(tint.opacity(0.3 + 0.7 * value)), style: StrokeStyle(lineWidth: width, lineCap: .round))
+            }
+            // Six in the morning and six in the evening, as on a watch.
+            for (hour, text) in [(6.0, "6"), (18.0, "18")] {
+                context.draw(Text(verbatim: text).font(.system(size: radius * 0.1, weight: .semibold, design: .rounded))
+                    .foregroundStyle(tint.opacity(0.55)), at: point(hour, radius * 0.95))
+            }
+            for (hour, name) in [(0.0, "moon.fill"), (12.0, "sun.max.fill")] {
+                context.draw(Text(Image(systemName: name)).font(.system(size: radius * 0.1, weight: .semibold))
+                    .foregroundStyle(tint.opacity(0.6)), at: point(hour, radius * 0.95))
+            }
+            context.draw(Text(Image(systemName: symbol)).font(.system(size: radius * 0.3, weight: .semibold))
+                .foregroundStyle(tint.opacity(min(1, progress * 2))), at: centre)
+        }
+        .accessibilityHidden(true)
     }
 }
 
 /// Stands in for the portrait until there's enough of the year to draw one from.
 struct PortraitPlaceholderCard: View {
     var body: some View {
-        HStack(spacing: 14) {
-            Image(systemName: TravellerPortrait.Archetype.explorer.symbol)
-                .font(.system(size: 24, weight: .semibold))
-                .foregroundStyle(.secondary)
-                .frame(width: 56, height: 72)
-                .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(.background.tertiary))
-            VStack(alignment: .leading, spacing: 3) {
-                Text("旅人画像").font(.system(.headline, design: .serif)).foregroundStyle(.primary)
-                Text("再走一阵子，画像就会出现。").font(.subheadline).foregroundStyle(.secondary)
+        StoryCard(label: String(localized: "旅人画像", bundle: .appLanguage), tint: .mint, opens: false) {
+            HStack(alignment: .center, spacing: 16) {
+                Text("再走一阵子，画像就会出现。")
+                    .font(.system(.title3, design: .serif, weight: .bold)).foregroundStyle(.primary)
                     .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 0)
+                // The dial the portrait will have, still dark.
+                HourDial(hours: [], symbol: TravellerPortrait.Archetype.explorer.symbol, tint: .white.opacity(0.5))
+                    .frame(width: 84, height: 84)
             }
-            Spacer(minLength: 0)
         }
-        .padding(14)
-        .background(.background.secondary, in: .rect(cornerRadius: 24, style: .continuous))
     }
 }
 
 struct PortraitCard: View {
     let portrait: TravellerPortrait
     @State private var showing = false
+    @State private var drawn = 0.0
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        Button { showing = true } label: { PortraitFace(portrait: portrait) }
+        Button { showing = true } label: { PortraitFace(portrait: portrait, drawn: reduceMotion ? 1 : drawn) }
             .buttonStyle(PressableStyle())
+            // Lights up once, as it scrolls into view, not while it is still below the screen.
+            .onScrollVisibilityChange(threshold: 0.45) { visible in
+                guard visible, drawn == 0 else { return }
+                withAnimation(.easeOut(duration: 1.5)) { drawn = 1 }
+            }
             .sheet(isPresented: $showing) { PortraitSheet(portrait: portrait) }
     }
 }
@@ -91,12 +188,14 @@ struct PortraitSheet: View {
     @Environment(\.dismiss) private var dismiss
     @State private var image: Image?
     @State private var appeared = false
+    @State private var drawn = 0.0
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 24) {
-                    PortraitFace(portrait: portrait, large: true)
+                    PortraitFace(portrait: portrait, large: true, drawn: drawn)
                         .scaleEffect(appeared ? 1 : 0.92)
                         .opacity(appeared ? 1 : 0)
                     YearInTiles(portrait: portrait, appeared: appeared)
@@ -120,6 +219,7 @@ struct PortraitSheet: View {
         }
         .onAppear {
             withAnimation(.spring(response: 0.6, dampingFraction: 0.75)) { appeared = true }
+            if reduceMotion { drawn = 1 } else { withAnimation(.easeOut(duration: 1.5).delay(0.25)) { drawn = 1 } }
             let renderer = ImageRenderer(content: PortraitFace(portrait: portrait, large: true)
                 .frame(width: 360)
                 .padding(20)
@@ -132,7 +232,7 @@ struct PortraitSheet: View {
 }
 
 /// "你的过去一年" as a set of tiles: night and dawn as two skies, how you got around as one
-/// bar, new places and home as two rings, and the cities and countries as big numbers.
+/// bar, new places and home as two rings.
 struct YearInTiles: View {
     let portrait: TravellerPortrait
     let appeared: Bool
@@ -154,10 +254,6 @@ struct YearInTiles: View {
                 ringTile(title: "新去的地方", detail: "最近三个月", value: portrait.newPlaces, tint: .mint, symbol: "binoculars.fill")
                 ringTile(title: "在家的时间", detail: "最近三个月", value: portrait.atHome, tint: .pink, symbol: "house.fill")
             }
-            HStack(spacing: 12) {
-                numberTile(value: portrait.cities, unit: "座城市", symbol: "building.2.fill", tint: .indigo)
-                numberTile(value: portrait.countries, unit: "个国家和地区", symbol: "globe.asia.australia.fill", tint: .blue)
-            }
         }
     }
 
@@ -177,7 +273,7 @@ struct YearInTiles: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .frame(height: 156)
         .background(LinearGradient(colors: colors, startPoint: .topLeading, endPoint: .bottomTrailing),
-                    in: .rect(cornerRadius: 22, style: .continuous))
+                    in: .rect(cornerRadius: 12, style: .continuous))
         .animation(.smooth(duration: 0.9).delay(0.2), value: appeared)
     }
 
@@ -214,7 +310,7 @@ struct YearInTiles: View {
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(.background.secondary, in: .rect(cornerRadius: 22, style: .continuous))
+        .background(.background.secondary, in: .rect(cornerRadius: 12, style: .continuous))
     }
 
     /// A share as a ring filling up, the number in the middle.
@@ -240,22 +336,6 @@ struct YearInTiles: View {
         }
         .padding(.vertical, 18)
         .frame(maxWidth: .infinity)
-        .background(.background.secondary, in: .rect(cornerRadius: 22, style: .continuous))
-    }
-
-    private func numberTile(value: Int, unit: LocalizedStringKey, symbol: String, tint: Color) -> some View {
-        HStack(alignment: .center, spacing: 12) {
-            Image(systemName: symbol)
-                .font(.title3).foregroundStyle(.white)
-                .frame(width: 42, height: 42)
-                .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(tint.gradient))
-            VStack(alignment: .leading, spacing: 0) {
-                Text(verbatim: "\(value)").font(.system(size: 28, weight: .bold, design: .rounded))
-                Text(unit).font(.caption).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.8)
-            }
-            Spacer(minLength: 0)
-        }
-        .padding(14)
-        .background(.background.secondary, in: .rect(cornerRadius: 22, style: .continuous))
+        .background(.background.secondary, in: .rect(cornerRadius: 12, style: .continuous))
     }
 }

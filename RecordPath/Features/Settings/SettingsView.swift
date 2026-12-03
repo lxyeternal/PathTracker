@@ -28,11 +28,14 @@ struct SettingsView: View {
     @State private var importMessage: String?
     /// Workouts read so far and in all, while past workouts come in from Health.
     @State private var workoutProgress: (done: Int, total: Int)?
+    /// Tracks gone over so far and in all, while they are being tidied.
+    @State private var tidyProgress: (done: Int, total: Int)?
+    @State private var messageTitle: LocalizedStringKey = "导入完成"
     private var zones = PrivacyZones.shared
 
     var body: some View {
         NavigationStack {
-            Form {
+            CardForm(iconRows: true) {
                 accountSection
                 languageSection
                 passportSection
@@ -62,12 +65,13 @@ struct SettingsView: View {
             .sheet(isPresented: $importingPhotos) { PhotoImportSheet() }
             .fileImporter(isPresented: $importing, allowedContentTypes: UTType.gpxFiles, allowsMultipleSelection: true) { result in
                 guard case .success(let urls) = result else { return }
-                var tracks = 0, places = 0, duplicates = 0
+                var tracks = 0, places = 0, duplicates = 0, drift = 0
                 var failures: [String] = []
                 for url in urls {
                     do {
                         let r = try GPXImporter.importFile(at: url, into: context)
                         tracks += r.tracks; places += r.places; duplicates += r.skippedDuplicates + r.skippedPlaces
+                        drift += r.removedPoints
                     } catch {
                         failures.append("\(url.lastPathComponent)：\(error.localizedDescription)")
                     }
@@ -76,13 +80,14 @@ struct SettingsView: View {
                 refreshCounts()
                 var message = String(localized: "导入了 \(tracks) 段轨迹、\(places) 个地点。", bundle: .appLanguage)
                 if duplicates > 0 {
-                    let skipped = String(localized: "跳过了 \(duplicates) 条已经存在的记录。", bundle: .appLanguage)
-                    message += (message.last.map { "。！？".contains($0) } == true ? "" : " ") + skipped
+                    message = Self.joined(message, String(localized: "跳过了 \(duplicates) 条已经存在的记录。", bundle: .appLanguage))
                 }
+                if drift > 0 { message = Self.joined(message, String(localized: "去掉了 \(drift) 个偏移点。", bundle: .appLanguage)) }
                 if !failures.isEmpty { message += "\n" + failures.joined(separator: "\n") }
+                messageTitle = "导入完成"
                 importMessage = message
             }
-            .alert("导入完成", isPresented: Binding(get: { importMessage != nil }, set: { if !$0 { importMessage = nil } })) {
+            .alert(messageTitle, isPresented: Binding(get: { importMessage != nil }, set: { if !$0 { importMessage = nil } })) {
                 Button("好", role: .cancel) {}
             } message: {
                 Text(importMessage ?? "")
@@ -98,8 +103,8 @@ struct SettingsView: View {
     // MARK: Sections
 
     private var accountSection: some View {
-        Section {
-            NavigationLink {
+        CardSection {
+            CardLinkRow {
                 ProfileEditView()
             } label: {
                 HStack(spacing: 14) {
@@ -116,15 +121,15 @@ struct SettingsView: View {
                         }
                     }
                 }
-                .padding(.vertical, 6)
+                .padding(.vertical, 4)
             }
         }
     }
 
     private var languageSection: some View {
-        Section {
-            Picker(selection: Binding(get: { LanguageSettings.shared.language },
-                                      set: { newValue in withAnimation(.smooth) { LanguageSettings.shared.set(newValue) } })) {
+        CardSection {
+            CardPickerRow(selection: Binding(get: { LanguageSettings.shared.language },
+                                             set: { newValue in withAnimation(.smooth) { LanguageSettings.shared.set(newValue) } })) {
                 ForEach(AppLanguage.allCases) { language in
                     Text(verbatim: language.nativeName).tag(language)
                 }
@@ -138,34 +143,32 @@ struct SettingsView: View {
 
     /// The passport's cover and pages, chosen the first time it's opened.
     private var passportSection: some View {
-        Section {
+        CardSection(header: "护照样式") {
             PassportThemePicker(selection: Binding(get: { PassportStyle.shared.theme },
                                                    set: { PassportStyle.shared.theme = $0; PassportStyle.shared.hasChosen = true }))
                 .frame(maxWidth: .infinity)
-                .padding(.vertical, 8)
-        } header: {
-            Text("护照样式")
+                .padding(.vertical, 6)
         } footer: {
             Text("封面和内页的纸张、底纹会一起换。")
         }
     }
 
     private var trackingSection: some View {
-        Section {
-            @Bindable var engine = engine
-            Picker(selection: $engine.isEnabled) {
+        @Bindable var engine = engine
+        return CardSection(header: "记录") {
+            CardPickerRow(selection: $engine.isEnabled) {
                 Text("全天自动").tag(true)
                 Text("仅手动").tag(false)
             } label: {
                 Label("记录方式", systemImage: "location.fill")
             }
-            LabeledContent {
-                Text(statusText).foregroundStyle(.secondary)
-            } label: {
+            CardValueRow {
                 Label("当前状态", systemImage: "waveform.path.ecg")
+            } value: {
+                Text(statusText)
             }
             if engine.isEnabled {
-                Picker(selection: $engine.precision) {
+                CardPickerRow(selection: $engine.precision) {
                     Text("省电").tag(LocationEngine.Precision.battery)
                     Text("均衡").tag(LocationEngine.Precision.balanced)
                     Text("精细").tag(LocationEngine.Precision.precise)
@@ -183,8 +186,6 @@ struct SettingsView: View {
             if engine.activeTripID != nil {
                 Label("手动记录进行中，使用高精度定位", systemImage: "record.circle").foregroundStyle(.orange)
             }
-        } header: {
-            Text("记录")
         } footer: {
             Text(precisionFooter)
         }
@@ -192,7 +193,7 @@ struct SettingsView: View {
 
     @ViewBuilder
     private var notificationsSection: some View {
-        Section {
+        CardSection(header: "通知") {
             switch notifier.authorization {
             case .authorized, .provisional, .ephemeral:
                 Toggle(isOn: $notifyArrivals) { Label("第一次到达新地方", systemImage: "mappin.and.ellipse") }
@@ -203,15 +204,13 @@ struct SettingsView: View {
             default:
                 Button("打开通知", systemImage: "bell.badge") { Task { await notifier.requestAuthorization() } }
             }
-        } header: {
-            Text("通知")
         } footer: {
             Text("第一次到达新的国家、省份或城市，达成里程碑，以及每周一早上回顾上周。通知在手机上生成，不经过任何服务器。")
         }
     }
 
     private var photosSection: some View {
-        Section {
+        CardSection {
             Toggle(isOn: $photosLocatedOnly) { Label("只显示带位置信息的照片", systemImage: "mappin.circle.fill") }
         } footer: {
             Text("打开后，没有位置信息的图片（比如下载或保存的图片）不会出现在时间线、地点和旅程里。如果相机关闭了定位，拍的照片也没有位置，同样不会显示。")
@@ -219,7 +218,7 @@ struct SettingsView: View {
     }
 
     private var permissionsSection: some View {
-        Section("权限") {
+        CardSection(header: "权限") {
             permissionRow(title: "位置", symbol: "location.circle.fill", tint: .blue,
                           value: locationText,
                           needsAction: !engine.hasAnyPermission || (engine.isEnabled && !engine.hasAlwaysPermission) || !engine.isPreciseLocation) {
@@ -247,7 +246,9 @@ struct SettingsView: View {
                     openSettings()
                 }
             }
-            LabeledContent {
+            CardValueRow {
+                Label("iCloud 同步", systemImage: "icloud.fill")
+            } value: {
                 VStack(alignment: .trailing, spacing: 1) {
                     Text(syncStatus == .available ? String(localized: "自动同步", bundle: .appLanguage) : syncStatus.title)
                         .foregroundStyle(syncStatus == .available ? .green : .secondary)
@@ -256,8 +257,6 @@ struct SettingsView: View {
                             .font(.caption).foregroundStyle(.secondary)
                     }
                 }
-            } label: {
-                Label("iCloud 同步", systemImage: "icloud.fill")
             }
             if syncStatus == .available {
                 Button {
@@ -283,11 +282,14 @@ struct SettingsView: View {
         }
     }
 
+    @ViewBuilder
     private var dataSection: some View {
-        Section {
-            LabeledContent("轨迹片段", value: "\(stats.chunks)")
-            LabeledContent("到访记录", value: "\(stats.stays)")
-            LabeledContent("旅程与记录", value: "\(stats.trips)")
+        CardSection(header: "数据", inset: 16) {
+            CardValueRow("轨迹片段", value: "\(stats.chunks)")
+            CardValueRow("到访记录", value: "\(stats.stays)")
+            CardValueRow("旅程与记录", value: "\(stats.trips)")
+        }
+        CardSection {
             ShareLink(item: AllTracksExport(container: context.container), preview: SharePreview(AppInfo.exportFileName)) {
                 Label("导出全部轨迹（GPX）", systemImage: "square.and.arrow.up")
             }
@@ -296,7 +298,9 @@ struct SettingsView: View {
             Button(photoImportRun > 0 ? LocalizedStringKey("重新从相册导入") : "从相册导入足迹", systemImage: "photo.stack") { importingPhotos = true }
             if WorkoutImporter.isAvailable {
                 Button { importWorkouts() } label: {
-                    LabeledContent {
+                    CardValueRow {
+                        Label("从“健康”导入运动路线", systemImage: "figure.outdoor.cycle")
+                    } value: {
                         if let workoutProgress {
                             if workoutProgress.total > 0 {
                                 Text(verbatim: "\(workoutProgress.done)/\(workoutProgress.total)").monospacedDigit()
@@ -304,12 +308,24 @@ struct SettingsView: View {
                                 ProgressView()
                             }
                         }
-                    } label: {
-                        Label("从“健康”导入运动路线", systemImage: "figure.outdoor.cycle")
                     }
                 }
                 .disabled(workoutProgress != nil)
             }
+            Button { tidyTracks() } label: {
+                CardValueRow {
+                    Label("整理轨迹", systemImage: "wand.and.sparkles")
+                } value: {
+                    if let tidyProgress {
+                        if tidyProgress.total > 0 {
+                            Text(verbatim: "\(tidyProgress.done)/\(tidyProgress.total)").monospacedDigit()
+                        } else {
+                            ProgressView()
+                        }
+                    }
+                }
+            }
+            .disabled(tidyProgress != nil || stats.chunks == 0)
             Button("重新显示引导", systemImage: "arrow.uturn.backward") {
                 UserDefaults.standard.set(false, forKey: "onboarding.completed")
                 dismiss()
@@ -319,9 +335,9 @@ struct SettingsView: View {
                 withAnimation { retagged = true }
             }
             .disabled(retagged)
-            Button("删除所有数据", systemImage: "trash", role: .destructive) { confirmingDeleteAll = true }
-        } header: {
-            Text("数据")
+            Button(role: .destructive) { confirmingDeleteAll = true } label: {
+                Label { Text("删除所有数据") } icon: { Image(systemName: "trash").foregroundStyle(.red) }
+            }
         } footer: {
             VStack(alignment: .leading, spacing: 6) {
                 if photoImportRun > 0 {
@@ -331,7 +347,8 @@ struct SettingsView: View {
                     Text("漫迹目前只能访问部分照片，导入可能不完整。可在系统设置里改为“完全访问”后重新导入。")
                         .foregroundStyle(.orange)
                 }
-                Text("GPX 可以导入 AllTrails、Strava、Google Earth 等应用。")
+                Text("GPX 可以导入 AllTrails、Strava、Google Earth 等应用。导入时会去掉定位漂移留下的偏移点，停留过的地方会成为到访记录，点亮护照和印章。")
+                Text("“整理轨迹”对已有的轨迹做同样的事。")
                 if WorkoutImporter.isAvailable {
                     Text("“健康”里带路线的体能训练（Apple Watch 记录的户外步行、跑步、骑行等）会变成轨迹，补上安装漫迹之前的里程。")
                 }
@@ -347,8 +364,36 @@ struct SettingsView: View {
             workoutProgress = nil
             tagger?.enqueue()
             refreshCounts()
+            messageTitle = "导入完成"
             importMessage = Self.workoutMessage(result)
         }
+    }
+
+    /// Drift out of the tracks already kept, and the places in ones imported earlier.
+    private func tidyTracks() {
+        tidyProgress = (0, 0)
+        Task {
+            let result = await TrackTidy.run(in: context) { done, total in tidyProgress = (done, total) }
+            tidyProgress = nil
+            tagger?.enqueue()
+            refreshCounts()
+            messageTitle = "整理完成"
+            importMessage = Self.tidyMessage(result)
+        }
+    }
+
+    static func tidyMessage(_ result: TrackTidy.Result) -> String {
+        guard !result.isEmpty else { return String(localized: "轨迹很干净，没有需要整理的。", bundle: .appLanguage) }
+        var lines: [String] = []
+        if result.removedPoints > 0 { lines.append(String(localized: "去掉了 \(result.removedPoints) 个偏移点。", bundle: .appLanguage)) }
+        if result.cuts > 0 { lines.append(String(localized: "断开了 \(result.cuts) 处不该连上的直线。", bundle: .appLanguage)) }
+        if result.places > 0 { lines.append(String(localized: "从导入的轨迹里找到 \(result.places) 个停留过的地方，正在识别它们的城市。", bundle: .appLanguage)) }
+        return lines.joined(separator: "\n")
+    }
+
+    /// Two sentences as one line: Chinese ones sit together, others want a space between.
+    static func joined(_ first: String, _ second: String) -> String {
+        first + (first.last.map { "。！？".contains($0) } == true ? "" : " ") + second
     }
 
     static func workoutMessage(_ result: WorkoutImporter.Result) -> String {
@@ -368,26 +413,30 @@ struct SettingsView: View {
     }
 
     private var privacySection: some View {
-        Section {
+        CardSection(header: "隐私区域") {
             if zones.zones.isEmpty {
                 Text("还没有隐私区域").foregroundStyle(.secondary)
             }
             ForEach(zones.zones) { zone in
-                Label(zone.name, systemImage: "eye.slash")
+                HStack(spacing: 12) {
+                    Label(zone.name, systemImage: "eye.slash")
+                    Spacer(minLength: 8)
+                    Button { withAnimation(.smooth) { zones.remove(zone) } } label: {
+                        Image(systemName: "minus.circle.fill").font(.title3).foregroundStyle(.red)
+                            .frame(width: 44, height: 30, alignment: .trailing)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(Text("移除"))
+                }
             }
-            .onDelete { offsets in
-                for index in offsets { zones.remove(zones.zones[index]) }
-            }
-        } header: {
-            Text("隐私区域")
         } footer: {
-            Text("在地点详情里打开“分享和导出时隐藏这里”即可添加，左滑可以删除。隐私区域内的轨迹不会出现在分享图片和 GPX 文件里。")
+            Text("在地点详情里打开“分享和导出时隐藏这里”即可添加，点右边的按钮可以移除。隐私区域内的轨迹不会出现在分享图片和 GPX 文件里。")
         }
     }
 
     private var parallelSection: some View {
-        Section {
-            NavigationLink {
+        CardSection {
+            CardLinkRow {
                 ParallelView()
             } label: {
                 Label("平行足迹", systemImage: "point.topleft.down.to.point.bottomright.curvepath")
@@ -398,34 +447,41 @@ struct SettingsView: View {
     }
 
     private var aboutSection: some View {
-        Section {
+        CardSection(header: "关于") {
             ShareLink(item: Diagnostics.fileURL, preview: SharePreview("Waytrace-diagnostics.log")) {
                 Label("导出诊断日志", systemImage: "doc.text.magnifyingglass")
             }
-            NavigationLink {
+            CardLinkRow {
                 PrivacyPolicyView()
             } label: {
                 Label("隐私政策", systemImage: "hand.raised.fill")
             }
             Link(destination: AppInfo.supportURL) {
                 Label("联系我们", systemImage: "envelope.fill")
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .contentShape(.rect)
             }
-            LabeledContent("版本", value: Bundle.main.versionString)
-        } header: {
-            Text("关于")
+            CardValueRow {
+                Label("版本", systemImage: "info.circle")
+            } value: {
+                Text(verbatim: Bundle.main.versionString)
+            }
         } footer: {
             // Chinese law asks for the filing number somewhere plain to see, linked to the registry.
-            Link(AppInfo.filingNumber, destination: AppInfo.filingRegistry)
-                .font(.caption2)
-                .foregroundStyle(.tertiary)
-                .frame(maxWidth: .infinity)
-                .padding(.top, 12)
+            Link(destination: AppInfo.filingRegistry) {
+                Text(verbatim: AppInfo.filingNumber)
+                    .font(.caption2)
+                    .foregroundStyle(.tertiary)
+                    .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.plain)
+            .padding(.top, 8)
         }
     }
 
     #if DEBUG
     private var developerSection: some View {
-        Section("开发者") {
+        CardSection(header: "开发者") {
             Button("生成演示数据", systemImage: "wand.and.stars") {
                 DemoData.generate(in: context)
                 engine.reloadAfterDataChange(discardPending: true)
@@ -437,6 +493,11 @@ struct SettingsView: View {
             }
             Button(String("写入示例体能训练"), systemImage: "figure.outdoor.cycle") {
                 Task { await WorkoutImporter.seedSamples() }
+            }
+            Button(String("写入旧版导入的漂移轨迹"), systemImage: "scribble.variable") {
+                DemoData.driftedImport(in: context)
+                RouteAtlas.shared.reset()
+                refreshCounts()
             }
             Button("预览庆祝动画", systemImage: "sparkles") {
                 Celebrations.shared.addSamples()
@@ -451,14 +512,14 @@ struct SettingsView: View {
     private func permissionRow(title: LocalizedStringKey, symbol: String, tint: Color, value: String,
                                needsAction: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            HStack {
+            HStack(spacing: 8) {
                 Label { Text(title).foregroundStyle(.primary) } icon: { Image(systemName: symbol).foregroundStyle(tint) }
-                Spacer()
+                Spacer(minLength: 8)
                 Text(value).foregroundStyle(needsAction ? .orange : .secondary)
-                Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(.tertiary)
+                Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
             }
         }
-        .tint(.primary)
+        .buttonStyle(CardRowButtonStyle(tinted: false))
     }
 
     private var precisionFooter: String {

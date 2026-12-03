@@ -57,8 +57,8 @@ struct TripCard: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .background(.background.secondary)
-        .clipShape(.rect(cornerRadius: 24, style: .continuous))
-        .contentShape(.rect(cornerRadius: 24, style: .continuous))
+        .clipShape(.rect(cornerRadius: 14, style: .continuous))
+        .contentShape(.rect(cornerRadius: 14, style: .continuous))
         .foregroundStyle(.primary)
         .task(id: "\(trip.id)-\(trip.startDate.timeIntervalSince1970)-\(trip.endDate?.timeIntervalSince1970 ?? 0)") { await load() }
     }

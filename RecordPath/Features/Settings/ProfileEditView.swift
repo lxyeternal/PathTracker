@@ -22,7 +22,7 @@ struct ProfileEditView: View {
     }
 
     var body: some View {
-        Form {
+        CardForm {
             avatarSection
             infoSection
             nationalitySection
@@ -58,7 +58,7 @@ struct ProfileEditView: View {
     // MARK: Sections
 
     private var avatarSection: some View {
-        Section {
+        CardSection {
             VStack(spacing: 12) {
                 Menu {
                     Button("从相册选择", systemImage: "photo.on.rectangle") { showingPhotoPicker = true }
@@ -70,25 +70,29 @@ struct ProfileEditView: View {
                 } label: {
                     EditableAvatar(isLoading: isLoadingPhoto)
                 }
+                .buttonStyle(.plain)
                 .accessibilityLabel("更换头像")
                 Button(account.avatar == nil ? "添加头像" : "更换头像") { showingPhotoPicker = true }
+                    .buttonStyle(.borderless)
                     .font(.subheadline.weight(.medium))
             }
             .frame(maxWidth: .infinity)
             .padding(.vertical, 8)
-            .listRowBackground(Color.clear)
+            .cardSectionClear()
         }
     }
 
     private var infoSection: some View {
-        Section {
-            LabeledContent("名字") {
+        CardSection {
+            CardValueRow("名字") {
                 TextField("旅行者", text: $name)
+                    .foregroundStyle(Color.primary)
                     .multilineTextAlignment(.trailing)
                     .textContentType(.name)
             }
-            LabeledContent("邮箱") {
+            CardValueRow("邮箱") {
                 TextField("可不填", text: $email)
+                    .foregroundStyle(Color.primary)
                     .multilineTextAlignment(.trailing)
                     .textContentType(.emailAddress)
                     .keyboardType(.emailAddress)
@@ -109,7 +113,7 @@ struct ProfileEditView: View {
     }
 
     private var nationalitySection: some View {
-        Section {
+        CardSection {
             CountryPickerRow(title: "国籍", selection: $nationality,
                              leading: [CountryChoice(code: "", flag: "", name: String(localized: "自动（停留最久的国家）", bundle: .appLanguage))])
             .onChange(of: nationality) { _, code in
@@ -122,7 +126,7 @@ struct ProfileEditView: View {
     }
 
     private var appleSection: some View {
-        Section {
+        CardSection {
             if account.isSignedIn {
                 Label("已通过 Apple 登录", systemImage: "apple.logo")
                 Button("退出 Apple 登录", role: .destructive) { confirmingSignOut = true }
@@ -131,7 +135,7 @@ struct ProfileEditView: View {
                     .signInWithAppleButtonStyle(.black)
                     .frame(height: 46)
                     .clipShape(.capsule)
-                    .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
+                    .cardRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
                 if let error = account.lastError {
                     Text(error).font(.footnote).foregroundStyle(.red)
                 }

@@ -42,6 +42,13 @@ final class RouteAtlas {
         loading = nil
     }
 
+    /// Tracks were rewritten rather than added to: nothing cached matches them any more.
+    func reset() {
+        lines = []
+        isLoaded = false
+        try? FileManager.default.removeItem(at: Self.url)
+    }
+
     /// The lines inside a stretch of map, for showing what came before under a day's own route.
     func lines(near box: AtlasBox, excluding interval: DateInterval?, limit: Int) -> [AtlasLine] {
         let found = lines.filter { line in

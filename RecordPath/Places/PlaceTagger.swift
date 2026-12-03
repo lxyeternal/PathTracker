@@ -161,7 +161,7 @@ final class PlaceTagger {
             if Self.isGone(stay) { continue }
             // A place recorded meanwhile is named first; this picks up again after it.
             if hasRecordedPending { needsAnotherPass = true; return }
-            if stay.isFromPhotos, let neighbour = named.nearest(to: stay, within: 3_000) {
+            if stay.cameInBulk, let neighbour = named.nearest(to: stay, within: 3_000) {
                 stay.country = neighbour.country
                 stay.city = neighbour.city
                 stay.region = neighbour.region
@@ -324,7 +324,7 @@ final class PlaceTagger {
         let location = stay.location
         // Photo visits can number in the thousands: take the city from a named place close by
         // when there is one, and don't look for points of interest.
-        if stay.isFromPhotos, lookForNeighbour {
+        if stay.cameInBulk, lookForNeighbour {
             if let neighbour = nearestTagged(to: stay, within: 3_000) {
                 stay.country = neighbour.country
                 stay.countryCode = neighbour.countryCode
@@ -359,7 +359,7 @@ final class PlaceTagger {
         guard !Self.isGone(stay) else { return .done }
         Self.fillCountryOffline(stay)
 
-        if stay.isFromPhotos {
+        if stay.cameInBulk {
             stay.tagState = stay.country == nil ? .failed : .tagged
             return .done
         }

@@ -185,7 +185,7 @@ struct WishPlacesSection: View {
                 }
                 .buttonStyle(.plain)
             }
-            .background(.background.secondary, in: .rect(cornerRadius: 22, style: .continuous))
+            .background(.background.secondary, in: .rect(cornerRadius: 12, style: .continuous))
         }
         .animation(.smooth, value: store.all)
         .sheet(isPresented: $adding) { WishPlaceSearch() }

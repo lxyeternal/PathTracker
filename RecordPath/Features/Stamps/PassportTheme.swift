@@ -183,7 +183,7 @@ struct PassportFirstChoice: View {
         }
         .padding(.vertical, 18)
         .frame(maxWidth: .infinity)
-        .background(.background.secondary, in: .rect(cornerRadius: 24, style: .continuous))
+        .background(.background.secondary, in: .rect(cornerRadius: 14, style: .continuous))
         .sensoryFeedback(.success, trigger: style.hasChosen)
     }
 }

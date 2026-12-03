@@ -59,8 +59,8 @@ struct WorldStampMap: View {
             // Still on the page, so the page scrolls past it; opened up, it moves freely.
             map(interactive: false)
                 .frame(height: 340)
-                .clipShape(.rect(cornerRadius: 28, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 28, style: .continuous).strokeBorder(.white.opacity(0.08), lineWidth: 1))
+                .clipShape(.rect(cornerRadius: 16, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(.white.opacity(0.08), lineWidth: 1))
                 .overlay(alignment: .bottomLeading) { keyLegend.padding(12) }
                 .overlay(alignment: .topTrailing) {
                     Button { isFullScreen = true } label: {
@@ -275,7 +275,7 @@ struct WorldStampMap: View {
                 if country.id != listed.last?.id { Divider().padding(.leading, 58) }
             }
         }
-        .background(.background.secondary, in: .rect(cornerRadius: 24, style: .continuous))
+        .background(.background.secondary, in: .rect(cornerRadius: 14, style: .continuous))
     }
 
     /// Everywhere not reached yet, folded away: there to browse, not to scold.

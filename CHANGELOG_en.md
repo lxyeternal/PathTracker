@@ -6,6 +6,30 @@ What changed in each version of Waytrace: what's new, what was adjusted and what
 
 ---
 
+## 1.0.10 · Unreleased
+
+**New**
+
+- Route replay: tap Replay on a day's map card, or the play button at the bottom of the full map, and the route is drawn in the order you travelled it, with each place appearing as you reach it and a light tap in the hand when you do. Time spent standing still is skipped; you can pause, or drag the bar. A trip's map replays the same way.
+- Imported GPX tracks stamp your passport: the places a track stopped at become visits, lighting up cities, provinces and countries like the ones you record yourself.
+- Tidy Tracks: in Settings › Data, removes stray points from the tracks you already have, and finds the places in GPX files imported earlier. It is safe to run again, and tracks you recorded yourself are left as they are.
+
+**Changed**
+
+- Settings, place details, a stretch of travel, New Trip, Edit Trip, Start Recording, your profile, the visa editor and Parallel Footprints now use the same cards as the rest of the app, with matching corners. A few things that were done by swiping have moved: a privacy zone is removed with the button on its right; each trip in Found Trips has a Not a Trip button; press and hold a friend in Parallel Footprints to stop sharing.
+- The whole interface is a little tighter: cards and maps have smaller corners, the steps, distance and travel-mode cards are less tall, and the gaps between cards are evened out.
+- Every Road on the Stats tab no longer needs opening: the map sits on the page, redraws as you switch between week, month and year, and has a new All for every route. Pinch and move it with two fingers; one finger still scrolls the page. The corner button opens the full map, with its filters for walking, cycling, riding and flying.
+- The traveller portrait is redesigned around your own year: a ring of 24 rays, one for each hour, brighter in the hours you set out in most, with the year's distance, cities and countries under it. The rays light up around the clock the first time you see it.
+- The four cards under Your Story (the portrait, how far your distance goes, firsts, and Parallel Footprints) now share one look: the same dark surface, a corner of light in each card's own colour, the same small label and type.
+- In a trip or a city stay, photos now sit under the numbers and above the notes. Folded, they are a row you swipe sideways; expanded, they run down the page, with a button at the bottom to fold them again.
+
+**Fixed**
+
+- Inviting a friend to Parallel Footprints failed with “Cannot perform action due to region” on iCloud accounts in mainland China, which can't make an invitation link to forward. The app now invites by phone number or email through Messages or Mail instead, and says why.
+- Long straight lines across the map after importing a GPX file: stray points from GPS drift, which jump far away and straight back, are now left out on import.
+- Importing many days as one file no longer draws a straight line from where one day ended to where the next began. Where a flight lies between them, it is drawn as a flight.
+- When a GPX file says how accurate each point is, points more than 100 metres off are no longer imported.
+
 ## 1.0.9 · In review
 
 **New**

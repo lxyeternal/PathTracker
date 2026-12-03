@@ -31,14 +31,14 @@ struct MoveDetailView: View {
 
     var body: some View {
         NavigationStack {
-            List {
-                Section {
+            CardForm {
+                CardSection {
                     TrackMap(chunks: move.chunks, stays: [from, to].compactMap { $0 }, interactive: true, tight: true)
                         .frame(height: 340)
-                        .listRowInsets(EdgeInsets())
+                        .cardRowInsets(EdgeInsets())
                 }
 
-                Section {
+                CardSection {
                     HStack(alignment: .top, spacing: 12) {
                         VStack(spacing: 4) {
                             Circle().fill(.green).frame(width: 10, height: 10)
@@ -54,27 +54,26 @@ struct MoveDetailView: View {
                     .padding(.vertical, 4)
                 }
 
-                Section("数据") {
-                    LabeledContent("距离", value: Format.distance(move.distance))
-                    LabeledContent("用时", value: Format.duration(move.duration))
-                    LabeledContent("平均速度", value: Format.speed(averageSpeed))
-                    LabeledContent("最高速度", value: Format.speed(maxSpeed))
+                CardSection("数据") {
+                    CardValueRow("距离", value: Format.distance(move.distance))
+                    CardValueRow("用时", value: Format.duration(move.duration))
+                    CardValueRow("平均速度", value: Format.speed(averageSpeed))
+                    CardValueRow("最高速度", value: Format.speed(maxSpeed))
                 }
 
                 if history.count > 1 { routeHistorySection }
 
-                Section {
-                    Picker("出行方式", selection: $mode) {
+                CardSection {
+                    CardPickerRow("出行方式", selection: $mode) {
                         ForEach(MovementMode.allCases.filter { $0 != .unknown }, id: \.self) { mode in
                             Label(mode.title, systemImage: mode.symbol).tag(mode)
                         }
                     }
-                    .pickerStyle(.navigationLink)
                 } footer: {
                     Text("如果识别错了，可以在这里改正。")
                 }
 
-                Section {
+                CardSection {
                     Button("删除这段轨迹", systemImage: "trash", role: .destructive) { confirmingDelete = true }
                 } footer: {
                     Text("适合删除 GPS 漂移产生的乱线。停留记录不受影响。")
@@ -111,10 +110,10 @@ struct MoveDetailView: View {
     private var routeHistorySection: some View {
         let durations = history.map(\.duration)
         let average = durations.reduce(0, +) / Double(durations.count)
-        return Section {
-            LabeledContent("走过次数", value: String(localized: "\(history.count) 次", bundle: .appLanguage))
-            LabeledContent("平均用时", value: Format.duration(average))
-            LabeledContent("最快", value: Format.duration(durations.min() ?? 0))
+        return CardSection {
+            CardValueRow("走过次数", value: String(localized: "\(history.count) 次", bundle: .appLanguage))
+            CardValueRow("平均用时", value: Format.duration(average))
+            CardValueRow("最快", value: Format.duration(durations.min() ?? 0))
             ForEach(history.prefix(10)) { trip in
                 Button {
                     dismiss()

@@ -289,7 +289,7 @@ private struct HeroSymbol: View {
             .font(.system(size: 64, weight: .semibold))
             .foregroundStyle(.white)
             .frame(width: 120, height: 120)
-            .background(RoundedRectangle(cornerRadius: 32, style: .continuous).fill(tint.gradient))
+            .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(tint.gradient))
             .shadow(color: tint.opacity(0.35), radius: 20, y: 10)
             .scaleEffect(appeared ? 1 : 0.6)
             .opacity(appeared ? 1 : 0)
@@ -362,12 +362,12 @@ private struct ModeChoice: View {
                     .foregroundStyle(isSelected ? AnyShapeStyle(tint) : AnyShapeStyle(.tertiary))
             }
             .padding(16)
-            .background(.background.secondary, in: .rect(cornerRadius: 22, style: .continuous))
+            .background(.background.secondary, in: .rect(cornerRadius: 12, style: .continuous))
             .overlay {
-                RoundedRectangle(cornerRadius: 22, style: .continuous)
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
                     .strokeBorder(isSelected ? tint : .clear, lineWidth: 2)
             }
-            .contentShape(.rect(cornerRadius: 22))
+            .contentShape(.rect(cornerRadius: 12))
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(isSelected ? .isSelected : [])

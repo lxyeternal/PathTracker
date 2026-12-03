@@ -50,8 +50,10 @@ private struct PreviewPortrait: View {
     let archetype: TravellerPortrait.Archetype
     var body: some View {
         ZStack(alignment: .bottomLeading) {
-            PortraitScene(archetype: archetype)
-            LinearGradient(stops: [.init(color: .clear, location: 0.35), .init(color: .black.opacity(0.62), location: 1)], startPoint: .top, endPoint: .bottom)
+            Color(red: 0.03, green: 0.05, blue: 0.1)
+            HourDial(hours: (0..<24).map { 0.02 + 0.08 * abs(sin(Double($0 + archetype.title.count) / 3.6)) },
+                     symbol: archetype.symbol, tint: .white)
+                .padding(40)
             Text(archetype.title).font(.system(size: 30, weight: .bold, design: .serif)).foregroundStyle(.white).padding(18)
         }
         .frame(height: 300)

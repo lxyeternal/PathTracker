@@ -251,7 +251,7 @@ struct MustSeePlaceView: View {
                             Color.clear
                                 .aspectRatio(1, contentMode: .fit)
                                 .overlay { AssetThumbnail(asset: asset, side: 120).scaleEffect(1.01) }
-                                .clipShape(.rect(cornerRadius: 14, style: .continuous))
+                                .clipShape(.rect(cornerRadius: 12, style: .continuous))
                         }
                         .buttonStyle(PressableStyle())
                     }
@@ -266,7 +266,7 @@ struct MustSeePlaceView: View {
                         Image(systemName: "chevron.forward").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
                     }
                     .padding(16)
-                    .background(.white.opacity(0.07), in: .rect(cornerRadius: 20, style: .continuous))
+                    .background(.white.opacity(0.07), in: .rect(cornerRadius: 12, style: .continuous))
                 }
                 .buttonStyle(PressableStyle())
             }
@@ -282,7 +282,7 @@ struct MustSeePlaceView: View {
                 // With a photo on top, the flight around it is a view of its own.
                 Flyover(place: place)
                     .frame(height: 210)
-                    .clipShape(.rect(cornerRadius: 22, style: .continuous))
+                    .clipShape(.rect(cornerRadius: 12, style: .continuous))
                     .overlay(alignment: .topLeading) {
                         Label("从空中看", systemImage: "airplane")
                             .font(.caption.weight(.semibold))
@@ -294,7 +294,7 @@ struct MustSeePlaceView: View {
             if lookAround != nil {
                 LookAroundPreview(initialScene: lookAround, allowsNavigation: true, badgePosition: .bottomTrailing)
                     .frame(height: 230)
-                    .clipShape(.rect(cornerRadius: 22, style: .continuous))
+                    .clipShape(.rect(cornerRadius: 12, style: .continuous))
                     .overlay(alignment: .topLeading) {
                         Label("街景漫步，可拖动", systemImage: "binoculars.fill")
                             .font(.caption.weight(.semibold))
@@ -323,7 +323,7 @@ struct MustSeePlaceView: View {
                         Image(systemName: "chevron.forward").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
                     }
                     .padding(14)
-                    .background(.white.opacity(0.07), in: .rect(cornerRadius: 20, style: .continuous))
+                    .background(.white.opacity(0.07), in: .rect(cornerRadius: 12, style: .continuous))
                 }
                 .buttonStyle(PressableStyle())
             }
@@ -391,7 +391,7 @@ struct MustSeePlaceView: View {
                         Color.clear
                             .aspectRatio(1, contentMode: .fit)
                             .overlay { MemoryThumbnail(url: url) }
-                            .clipShape(.rect(cornerRadius: 14, style: .continuous))
+                            .clipShape(.rect(cornerRadius: 12, style: .continuous))
                     }
                     .buttonStyle(PressableStyle())
                 }
@@ -410,8 +410,8 @@ struct MustSeePlaceView: View {
                                 }
                                 .foregroundStyle(Self.gold)
                             }
-                            .background(.white.opacity(0.07), in: .rect(cornerRadius: 14, style: .continuous))
-                            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous)
+                            .background(.white.opacity(0.07), in: .rect(cornerRadius: 12, style: .continuous))
+                            .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous)
                                 .strokeBorder(.white.opacity(0.22), style: StrokeStyle(lineWidth: 1, dash: [5, 4])))
                     }
                     .buttonStyle(PressableStyle())
@@ -441,7 +441,7 @@ struct MustSeePlaceView: View {
             }
             .padding(.horizontal, 16).padding(.vertical, 10)
             .frame(minHeight: 56)
-            .background(.white.opacity(0.07), in: .rect(cornerRadius: 20, style: .continuous))
+            .background(.white.opacity(0.07), in: .rect(cornerRadius: 12, style: .continuous))
             Text("是你自己点亮的。照片只存在这台设备上；以后足迹或相册到了这里，会换成那一天。")
                 .font(.footnote)
                 .foregroundStyle(.white.opacity(0.5))
@@ -699,7 +699,7 @@ private struct FactTile: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .padding(14)
-        .background(.white.opacity(0.07), in: .rect(cornerRadius: 18, style: .continuous))
+        .background(.white.opacity(0.07), in: .rect(cornerRadius: 12, style: .continuous))
     }
 }
 

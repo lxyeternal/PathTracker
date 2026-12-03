@@ -53,7 +53,7 @@ struct FoundTripsSection: View {
                                 }
                                 .foregroundStyle(.tint)
                                 .frame(width: 160, height: 290)
-                                .background(.background.secondary, in: .rect(cornerRadius: 22, style: .continuous))
+                                .background(.background.secondary, in: .rect(cornerRadius: 12, style: .continuous))
                             }
                             .buttonStyle(PressableStyle())
                         }
@@ -151,8 +151,8 @@ private struct FoundTripCard: View {
             .padding(12)
         }
         .frame(width: 250)
-        .background(.background.secondary, in: .rect(cornerRadius: 22, style: .continuous))
-        .clipShape(.rect(cornerRadius: 22, style: .continuous))
+        .background(.background.secondary, in: .rect(cornerRadius: 12, style: .continuous))
+        .clipShape(.rect(cornerRadius: 12, style: .continuous))
         .task(id: found.id) {
             guard DayPhotos.canRead else { return }
             cover = PlacePhotos.cover(for: "trip-" + found.id, interval: found.interval, near: found.center, within: 80_000)
@@ -184,9 +184,9 @@ private struct AllFoundTrips: View {
 
     var body: some View {
         NavigationStack {
-            List {
+            CardForm {
                 ForEach(byYear, id: \.year) { group in
-                    Section {
+                    CardSection {
                         ForEach(group.trips) { found in
                             HStack(spacing: 12) {
                                 Text(found.countryCode.map { String.flag(for: $0) } ?? "🧳")
@@ -201,14 +201,17 @@ private struct AllFoundTrips: View {
                                         .font(.footnote).foregroundStyle(.secondary).lineLimit(1)
                                 }
                                 Spacer(minLength: 0)
+                                // Not a trip after all: beside the button that keeps it.
+                                Button { withAnimation { dismiss(found) } } label: {
+                                    Image(systemName: "xmark.circle.fill").font(.title2).foregroundStyle(.tertiary)
+                                }
+                                .buttonStyle(.borderless)
+                                .accessibilityLabel("不是旅行")
                                 Button { withAnimation { keep(found) } } label: {
                                     Image(systemName: "plus.circle.fill").font(.title2)
                                 }
                                 .buttonStyle(.borderless)
                                 .accessibilityLabel("收进旅程")
-                            }
-                            .swipeActions {
-                                Button("不是旅行", role: .destructive) { withAnimation { dismiss(found) } }
                             }
                         }
                     } header: {
@@ -216,6 +219,7 @@ private struct AllFoundTrips: View {
                             Text(verbatim: String(group.year)).font(.title3.bold()).foregroundStyle(.primary)
                             Spacer()
                             Button("收下这一年") { withAnimation { keepAll(group.trips) } }
+                                .buttonStyle(.borderless)
                                 .font(.subheadline.weight(.semibold))
                                 .textCase(nil)
                         }

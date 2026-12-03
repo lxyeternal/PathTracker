@@ -22,8 +22,8 @@ struct NewRecordingSheet: View {
 
     var body: some View {
         NavigationStack {
-            Form {
-                Section {
+            CardForm {
+                CardSection {
                     HStack(spacing: 8) {
                         ForEach(ActivityType.allCases) { type in
                             ActivityChoice(type: type, isSelected: type == activity) {
@@ -31,14 +31,14 @@ struct NewRecordingSheet: View {
                             }
                         }
                     }
-                    .listRowInsets(EdgeInsets(top: 12, leading: 12, bottom: 12, trailing: 12))
+                    .cardRowInsets(EdgeInsets(top: 12, leading: 12, bottom: 12, trailing: 12))
                     TextField(defaultTitle, text: $title)
                 } footer: {
                     Text("手动记录使用更高的定位精度，和全天自动记录互不影响。结束后保存在“旅程”页的“记录”里。")
                 }
 
                 if hasWatch {
-                    Section {
+                    CardSection {
                         Toggle(isOn: $recordOnWatch) {
                             Label("在 Apple Watch 上同时记录", systemImage: "applewatch")
                         }

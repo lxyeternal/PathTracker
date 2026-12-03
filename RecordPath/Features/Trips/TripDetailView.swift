@@ -46,21 +46,25 @@ struct TripDetailView: View {
     }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
-                photosSection
-                mapCard
-                if trip.isActive { endButton }
-                metrics
-                if libraryPhotos.isEmpty && photos.isEmpty { addPhotosRow }
-                notesSection
-                if !trip.isActive && !stays.isEmpty {
-                    PostcardInvite(trip: trip, stays: stays, chunks: chunks, assets: libraryPhotos)
+        ScrollViewReader { proxy in
+            ScrollView {
+                VStack(alignment: .leading, spacing: 14) {
+                    // The route first, then what it added up to; the photos sit with the notes,
+                    // as the telling of it.
+                    mapCard
+                    if trip.isActive { endButton }
+                    metrics
+                    photosSection(proxy)
+                    if libraryPhotos.isEmpty && photos.isEmpty { addPhotosRow }
+                    notesSection
+                    if !trip.isActive && !stays.isEmpty {
+                        PostcardInvite(trip: trip, stays: stays, chunks: chunks, assets: libraryPhotos)
+                    }
+                    if !trip.isRecording && !stays.isEmpty { daysSection }
                 }
-                if !trip.isRecording && !stays.isEmpty { daysSection }
+                .padding(.horizontal)
+                .padding(.bottom, 24)
             }
-            .padding(.horizontal)
-            .padding(.bottom, 24)
         }
         .navigationTitle("\(trip.coverEmoji) \(trip.title)")
         .navigationBarTitleDisplayMode(.inline)
@@ -157,7 +161,7 @@ struct TripDetailView: View {
                     }
                 }
                 .padding(.bottom, 4)
-                .background(.background.secondary, in: .rect(cornerRadius: 24, style: .continuous))
+                .background(.background.secondary, in: .rect(cornerRadius: 14, style: .continuous))
             }
         }
     }
@@ -167,7 +171,7 @@ struct TripDetailView: View {
             TrackMap(chunks: chunks, stays: stays, livePoints: trip.isActive ? engine.pendingPoints : [], interactive: false)
                 .allowsHitTesting(false)
                 .frame(height: 280)
-                .clipShape(.rect(cornerRadius: 28, style: .continuous))
+                .clipShape(.rect(cornerRadius: 16, style: .continuous))
                 .overlay {
                     if chunks.isEmpty && stays.isEmpty {
                         ZStack {
@@ -175,7 +179,7 @@ struct TripDetailView: View {
                             Label(trip.isActive ? "出发后轨迹会出现在这里" : "这段时间没有轨迹", systemImage: "map")
                                 .font(.headline).foregroundStyle(.secondary)
                         }
-                        .clipShape(.rect(cornerRadius: 28, style: .continuous))
+                        .clipShape(.rect(cornerRadius: 16, style: .continuous))
                     } else {
                         Label("查看地图", systemImage: "arrow.up.left.and.arrow.down.right")
                             .font(.footnote.weight(.semibold))
@@ -265,10 +269,11 @@ struct TripDetailView: View {
         }
     }
 
-    /// One place for the trip's photos: the ones the library has from those days, in a pile,
-    /// and under them any added by hand (from another camera, or someone else's phone).
+    /// One place for the trip's photos: the ones the library has from those days, in a row
+    /// that opens down the page, and under them any added by hand (from another camera, or
+    /// someone else's phone).
     @ViewBuilder
-    private var photosSection: some View {
+    private func photosSection(_ proxy: ScrollViewProxy) -> some View {
         if !libraryPhotos.isEmpty || !photos.isEmpty {
             VStack(alignment: .leading, spacing: 10) {
                 if libraryPhotos.isEmpty {
@@ -279,7 +284,8 @@ struct TripDetailView: View {
                         addButton
                     }
                 } else {
-                    PhotoStack(assets: libraryPhotos, accessory: AnyView(addButton)) { showingGallery = true }
+                    PhotoStack(assets: libraryPhotos, accessory: AnyView(addButton),
+                               onFold: { proxy.scrollTo(PhotoStack.anchor, anchor: .top) }) { showingGallery = true }
                 }
                 if !photos.isEmpty {
                     if !libraryPhotos.isEmpty {
@@ -289,7 +295,7 @@ struct TripDetailView: View {
                         LazyHStack(spacing: 6) {
                             ForEach(photos) { photo in
                                 Button { viewingPhoto = photo } label: {
-                                    PhotoThumbnail(photo: photo, cornerRadius: 14)
+                                    PhotoThumbnail(photo: photo, cornerRadius: 12)
                                         .frame(width: 96, height: 96)
                                 }
                                 .buttonStyle(PressableStyle())
@@ -315,7 +321,7 @@ struct TripDetailView: View {
                 Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(.tertiary)
             }
             .padding(16)
-            .background(.background.secondary, in: .rect(cornerRadius: 24, style: .continuous))
+            .background(.background.secondary, in: .rect(cornerRadius: 14, style: .continuous))
         }
         .buttonStyle(.plain)
     }
@@ -326,7 +332,7 @@ struct TripDetailView: View {
             TextField(trip.isRecording ? "记下这次的感受…" : "记下这段旅程的故事…", text: $trip.notes, axis: .vertical)
                 .lineLimit(3...12)
                 .padding(16)
-                .background(.background.secondary, in: .rect(cornerRadius: 24, style: .continuous))
+                .background(.background.secondary, in: .rect(cornerRadius: 14, style: .continuous))
                 .onSubmit { try? context.save() }
         }
     }
@@ -362,12 +368,12 @@ struct EditTripSheet: View {
 
     var body: some View {
         NavigationStack {
-            Form {
-                Section("名称") {
+            CardForm {
+                CardSection("名称") {
                     TextField("旅程名称", text: $title)
                     EmojiPicker(selection: $emoji)
                 }
-                Section("时间") {
+                CardSection("时间") {
                     DatePicker("开始", selection: $startDate, in: ...(trip.isActive ? Date() : endDate))
                     if !trip.isActive {
                         DatePicker("结束", selection: $endDate, in: startDate...Date())

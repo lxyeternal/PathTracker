@@ -82,7 +82,7 @@ struct TrackingStatusCard: View {
                 .frame(maxWidth: .infinity)
         }
         .padding(14)
-        .background(.background.secondary, in: .rect(cornerRadius: 20, style: .continuous))
+        .background(.background.secondary, in: .rect(cornerRadius: 12, style: .continuous))
         .sheet(isPresented: $showingNewRecording) { NewRecordingSheet() }
     }
 
@@ -138,7 +138,7 @@ struct TrackingStatusCard: View {
                 .controlSize(.small)
         }
         .padding(14)
-        .background(.background.secondary, in: .rect(cornerRadius: 20, style: .continuous))
+        .background(.background.secondary, in: .rect(cornerRadius: 12, style: .continuous))
         .sensoryFeedback(.impact(weight: .light), trigger: until)
     }
 
@@ -232,7 +232,7 @@ struct TrackingStatusCard: View {
                 .controlSize(.small)
         }
         .padding(14)
-        .background(.background.secondary, in: .rect(cornerRadius: 20, style: .continuous))
+        .background(.background.secondary, in: .rect(cornerRadius: 12, style: .continuous))
     }
 
     private func enable() {
@@ -288,7 +288,7 @@ private struct TripRecordingRow: View {
                 .controlSize(.small)
         }
         .padding(14)
-        .background(.background.secondary, in: .rect(cornerRadius: 20, style: .continuous))
+        .background(.background.secondary, in: .rect(cornerRadius: 12, style: .continuous))
     }
 
     private func detail(now: Date) -> String {

@@ -56,7 +56,7 @@ struct PhotoImportSheet: View {
             Spacer()
             ZStack {
                 ForEach(0..<3) { i in
-                    RoundedRectangle(cornerRadius: 22, style: .continuous)
+                    RoundedRectangle(cornerRadius: 12, style: .continuous)
                         .fill(LinearGradient(colors: [[Color.orange, .pink, .purple][i].opacity(0.85), [Color.yellow, .orange, .blue][i].opacity(0.85)],
                                              startPoint: .topLeading, endPoint: .bottomTrailing))
                         .frame(width: 104, height: 128)
@@ -149,7 +149,7 @@ struct PhotoImportSheet: View {
                     stat(summary.skippedAlreadyRecorded.formatted(), "处已经记录过")
                 }
                 .padding(.vertical, 14)
-                .background(.background.secondary, in: .rect(cornerRadius: 20, style: .continuous))
+                .background(.background.secondary, in: .rect(cornerRadius: 12, style: .continuous))
                 if !newCountries.isEmpty {
                     Text(newCountries.map { String.flag(for: $0) }.joined(separator: " "))
                         .font(.system(size: 34))
@@ -229,7 +229,7 @@ struct LimitedAccessNotice: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(14)
-        .background(Color.orange.opacity(0.1), in: .rect(cornerRadius: 18, style: .continuous))
+        .background(Color.orange.opacity(0.1), in: .rect(cornerRadius: 12, style: .continuous))
     }
 }
 
@@ -243,7 +243,7 @@ struct PhotoImportCard: View {
         Button(action: action) {
             HStack(spacing: 14) {
                 ZStack {
-                    RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    RoundedRectangle(cornerRadius: 12, style: .continuous)
                         .fill(LinearGradient(colors: [.orange, .pink], startPoint: .topLeading, endPoint: .bottomTrailing))
                     Image(systemName: "photo.stack.fill").font(.title2).foregroundStyle(.white)
                 }
@@ -257,7 +257,7 @@ struct PhotoImportCard: View {
                 Image(systemName: "chevron.forward").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
             }
             .padding(14)
-            .background(.background.secondary, in: .rect(cornerRadius: 24, style: .continuous))
+            .background(.background.secondary, in: .rect(cornerRadius: 14, style: .continuous))
         }
         .buttonStyle(PressableStyle())
     }

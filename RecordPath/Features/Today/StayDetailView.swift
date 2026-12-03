@@ -69,7 +69,7 @@ struct StayDetailView: View {
     /// The post for this visit: its photos and words, or an invitation to write one.
     @ViewBuilder
     private var postSection: some View {
-        Section {
+        CardSection {
             if posted.isEmpty && (stay.note ?? "").isEmpty {
                 Button { composing = true } label: {
                     HStack(spacing: 14) {
@@ -77,7 +77,7 @@ struct StayDetailView: View {
                             .font(.title2)
                             .foregroundStyle(.white)
                             .frame(width: 48, height: 48)
-                            .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.accentColor.gradient))
+                            .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color.accentColor.gradient))
                         VStack(alignment: .leading, spacing: 2) {
                             Text("发布照片和心情").font(.headline).foregroundStyle(.primary)
                             Text(photos.isEmpty ? String(localized: "留下这一刻", bundle: .appLanguage)
@@ -86,6 +86,8 @@ struct StayDetailView: View {
                         }
                     }
                 }
+                // Its own colours: a white title and a grey line, not the accent all through.
+                .buttonStyle(CardRowButtonStyle(tinted: false))
             } else {
                 if let note = stay.note, !note.isEmpty {
                     Text(note).font(.body)
@@ -97,7 +99,7 @@ struct StayDetailView: View {
                                 .buttonStyle(.plain)
                         }
                     }
-                    .listRowInsets(EdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 12))
+                    .cardRowInsets(EdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 12))
                 }
                 Button("编辑", systemImage: "square.and.pencil") { composing = true }
             }
@@ -108,8 +110,8 @@ struct StayDetailView: View {
 
     var body: some View {
         NavigationStack {
-            Form {
-                Section {
+            CardForm {
+                CardSection {
                     Map(initialPosition: .camera(MapCamera(centerCoordinate: stay.coordinate.onMap, distance: 900))) {
                         Annotation(stay.displayName, coordinate: stay.coordinate.onMap) {
                             PlaceIcon(category: stay.category, isLandmark: stay.isLandmark, size: 34)
@@ -117,16 +119,16 @@ struct StayDetailView: View {
                         }
                     }
                     .frame(height: 200)
-                    .listRowInsets(EdgeInsets())
+                    .cardRowInsets(EdgeInsets())
                 }
 
                 if !isEditing { overview }
 
                 if isEditing {
-                Section {
+                CardSection {
                     TextField(stay.placeName ?? stay.street ?? String(localized: "给这个地方起个名字", bundle: .appLanguage), text: $name)
                         .submitLabel(.done)
-                    Picker("类型", selection: $kind) {
+                    CardPickerRow("类型", selection: $kind) {
                         ForEach(PlaceKind.allCases) { kind in
                             Label(kind.title, systemImage: kind.symbol).tag(kind)
                         }
@@ -142,12 +144,12 @@ struct StayDetailView: View {
 
                 postSection
 
-                Section {
+                CardSection {
                     let style = Date.FormatStyle(date: .abbreviated, time: .shortened, locale: appLocale, timeZone: stay.localTimeZone ?? .current)
-                    LabeledContent("到达", value: stay.arrival.formatted(style))
-                    LabeledContent("离开", value: stay.departure?.formatted(style)
+                    CardValueRow("到达", value: stay.arrival.formatted(style))
+                    CardValueRow("离开", value: stay.departure?.formatted(style)
                                    ?? String(localized: "仍在这里", bundle: .appLanguage))
-                    LabeledContent("停留", value: Format.duration(stay.duration))
+                    CardValueRow("停留", value: Format.duration(stay.duration))
                 } header: {
                     Text("时间")
                 } footer: {
@@ -158,12 +160,12 @@ struct StayDetailView: View {
 
                 if !isEditing { SkySection(stay: stay) }
 
-                Section("位置") {
-                    if let placeName = stay.placeName { LabeledContent("地点名称", value: placeName) }
-                    if let street = stay.street { LabeledContent("街道", value: street) }
-                    if let city = stay.city { LabeledContent("所在城市", value: city) }
+                CardSection("位置") {
+                    if let placeName = stay.placeName { CardValueRow("地点名称", value: placeName) }
+                    if let street = stay.street { CardValueRow("街道", value: street) }
+                    if let city = stay.city { CardValueRow("所在城市", value: city) }
                     if let country = stay.country {
-                        LabeledContent("国家/地区", value: "\(String.flag(for: stay.countryCode)) \(country)")
+                        CardValueRow("国家/地区", value: "\(String.flag(for: stay.countryCode)) \(country)")
                     }
                     if stay.tagState != .tagged {
                         Button("重新识别地点", systemImage: "arrow.clockwise") {
@@ -176,7 +178,7 @@ struct StayDetailView: View {
                 }
 
                 if isEditing {
-                Section {
+                CardSection {
                     let hidden = zones.isHidden(stay.coordinate)
                     Toggle(isOn: Binding(
                         get: { hidden },
@@ -193,7 +195,7 @@ struct StayDetailView: View {
                     Text("周围 300 米内的轨迹和地点不会出现在分享图片和 GPX 文件里，你自己仍然能看到。适合家和其他私人地点。")
                 }
 
-                Section {
+                CardSection {
                     Button("删除这条记录", systemImage: "trash", role: .destructive) { confirmingDelete = true }
                 }
                 }
@@ -245,7 +247,7 @@ struct StayDetailView: View {
     /// What you see first: the place, when you were there, and a way to that day's route.
     @ViewBuilder
     private var overview: some View {
-        Section {
+        CardSection {
             HStack(spacing: 14) {
                 PlaceThumb(stay: stay, size: 52)
                 VStack(alignment: .leading, spacing: 3) {
@@ -277,9 +279,9 @@ struct StayDetailView: View {
 
     /// Photos from the library taken during the stay, before anything is posted.
     private var takenHere: some View {
-        Section {
+        CardSection {
             StayPhotoGrid(assets: photos) { viewingAsset = AssetPagerStart(id: $0.localIdentifier) }
-                .listRowInsets(EdgeInsets(top: 10, leading: 12, bottom: 10, trailing: 12))
+                .cardRowInsets(EdgeInsets(top: 10, leading: 12, bottom: 10, trailing: 12))
         } header: {
             Text("在这里拍的照片 \(photos.count)")
         }

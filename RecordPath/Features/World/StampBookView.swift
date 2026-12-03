@@ -96,7 +96,7 @@ struct StampBookView: View {
             ProvinceTileMap(insights: insights, linksLitTiles: true, animates: true) { openProvince = $0 }
                 .padding(14)
                 .background { StampPaper(style: .seals) }
-                .clipShape(.rect(cornerRadius: 24, style: .continuous))
+                .clipShape(.rect(cornerRadius: 14, style: .continuous))
             if !litProvinces.isEmpty {
                 VStack(spacing: 0) {
                     ForEach(litProvinces, id: \.province.id) { item in
@@ -121,7 +121,7 @@ struct StampBookView: View {
                         if item.province.id != litProvinces.last?.province.id { Divider().padding(.leading, 16) }
                     }
                 }
-                .background(.background.secondary, in: .rect(cornerRadius: 22, style: .continuous))
+                .background(.background.secondary, in: .rect(cornerRadius: 12, style: .continuous))
             }
         }
     }
@@ -202,7 +202,7 @@ private struct ProgressHeader: View {
             Spacer()
         }
         .padding(16)
-        .background(.background.secondary, in: .rect(cornerRadius: 24, style: .continuous))
+        .background(.background.secondary, in: .rect(cornerRadius: 14, style: .continuous))
     }
 }
 
@@ -286,7 +286,7 @@ private struct LightUpShareCard: View {
             ProvinceTileMap(insights: insights)
                 .padding(12)
                 .background { StampPaper(style: .seals) }
-                .clipShape(.rect(cornerRadius: 20))
+                .clipShape(.rect(cornerRadius: 12))
         }
         .padding(24)
         .background(Color(.systemBackground))

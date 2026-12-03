@@ -132,11 +132,12 @@ struct CityStintView: View {
     }
 
     var body: some View {
+        ScrollViewReader { proxy in
         ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
+            VStack(alignment: .leading, spacing: 14) {
                 WorldMap(dots: MapDot.dots(for: stint.stays), interactive: true, onSelect: { selected = $0 })
                     .frame(height: 220)
-                    .clipShape(.rect(cornerRadius: 28, style: .continuous))
+                    .clipShape(.rect(cornerRadius: 16, style: .continuous))
 
                 VStack(alignment: .leading, spacing: 4) {
                     Text(CityStintRow.dates(stint)).font(.headline)
@@ -144,8 +145,8 @@ struct CityStintView: View {
                 }
 
                 if !photos.isEmpty {
-                    // A collage, folded: the days below stay in reach. Tap for all of them.
-                    PhotoStack(assets: photos) { showingGallery = true }
+                    // Folded to one row: the days below stay in reach.
+                    PhotoStack(assets: photos, onFold: { proxy.scrollTo(PhotoStack.anchor, anchor: .top) }) { showingGallery = true }
                 } else if !DayPhotos.canRead {
                     Label("允许访问照片后，这里会显示你在这段时间拍的照片。", systemImage: "photo.on.rectangle.angled")
                         .font(.footnote).foregroundStyle(.secondary)
@@ -170,11 +171,12 @@ struct CityStintView: View {
                         }
                     }
                     .padding(.vertical, 6)
-                    .background(.background.secondary, in: .rect(cornerRadius: 24, style: .continuous))
+                    .background(.background.secondary, in: .rect(cornerRadius: 14, style: .continuous))
                 }
             }
             .padding(.horizontal)
             .padding(.bottom, 24)
+        }
         }
         .navigationTitle("\(stint.countryCode.map { String.flag(for: $0) } ?? "") \(stint.city)")
         .navigationBarTitleDisplayMode(.inline)
@@ -250,18 +252,23 @@ private struct TrailingIconLabelStyle: LabelStyle {
     }
 }
 
-/// A trip's photos as a pile on the table: a few overlapping, turned a little, with the count.
-/// Tap it and they spread out into two rows you can scroll; "All" opens every one by day.
+/// A stretch of time's photos, folded: one row to swipe through sideways. Opened, they run
+/// down the page three across, with a way to fold them again at the bottom, where the reading
+/// ends. Past a few rows the rest wait behind the last tile, in the gallery by day.
 struct PhotoStack: View {
     let assets: [PHAsset]
     /// Something to do with the photos beside the title, such as adding more.
     var accessory: AnyView?
+    /// Called as the photos fold, so the page can come back up to them.
+    var onFold: () -> Void = {}
     let openAll: () -> Void
     @State private var expanded = false
     @State private var viewing: AssetPagerStart?
-    @Namespace private var space
 
-    private let card = CGSize(width: 116, height: 146)
+    /// The id the header carries, for scrolling back to it.
+    static let anchor = "photo-stack"
+    /// Ten rows; more than that is a gallery, not a section of a page.
+    private static let most = 30
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -269,78 +276,105 @@ struct PhotoStack: View {
                 Text("照片").font(.title3.bold())
                 Text("\(assets.count)").font(.subheadline).foregroundStyle(.secondary)
                 Spacer()
-                if expanded {
-                    Button("全部", action: openAll).font(.subheadline.weight(.semibold))
-                    Button("收起") { withAnimation(.spring(response: 0.5, dampingFraction: 0.82)) { expanded = false } }
+                if let accessory { accessory }
+                if assets.count > 3 {
+                    Button { toggle() } label: {
+                        HStack(spacing: 3) {
+                            Text(expanded ? "收起" : "展开")
+                            Image(systemName: "chevron.down").font(.caption.weight(.bold))
+                                .rotationEffect(.degrees(expanded ? 180 : 0))
+                        }
                         .font(.subheadline.weight(.semibold))
-                        .padding(.leading, 10)
+                    }
+                    .padding(.leading, 10)
                 }
-                if let accessory { accessory.padding(.leading, 10) }
             }
-            if expanded { spread } else { pile }
+            .id(Self.anchor)
+            if expanded { grid.transition(.opacity) } else { strip.transition(.opacity) }
         }
         .fullScreenCover(item: $viewing) { AssetPager(assets: assets, selection: $0.id) }
         .sensoryFeedback(.impact(weight: .light), trigger: expanded)
     }
 
-    /// Up to six, fanned from the left; the rest are counted.
-    private var pile: some View {
-        let shown = Array(assets.prefix(6))
-        let step: CGFloat = shown.count > 1 ? min(44, (UIScreen.main.bounds.width - 40 - card.width - 90) / CGFloat(shown.count - 1)) : 0
-        return Button {
-            withAnimation(.spring(response: 0.55, dampingFraction: 0.78)) { expanded = true }
-        } label: {
-            HStack(alignment: .center, spacing: 0) {
-                ZStack(alignment: .leading) {
-                    ForEach(Array(shown.enumerated()).reversed(), id: \.element.localIdentifier) { index, asset in
-                        thumb(asset, size: card)
-                            .rotationEffect(.degrees(Double(index % 2 == 0 ? -1 : 1) * Double(min(index, 3)) * 2.5))
-                            .offset(x: CGFloat(index) * step, y: CGFloat(index % 2) * 4)
-                            .shadow(color: .black.opacity(0.22), radius: 6, y: 3)
-                            .zIndex(Double(shown.count - index))
-                    }
-                }
-                .frame(width: card.width + step * CGFloat(max(shown.count - 1, 0)), height: card.height + 10, alignment: .leading)
-                Spacer(minLength: 12)
-                VStack(spacing: 4) {
-                    Image(systemName: "rectangle.expand.vertical")
-                        .font(.title3.weight(.semibold))
-                    Text(assets.count > shown.count ? "+\(assets.count - shown.count)" : "展开")
-                        .font(.subheadline.weight(.bold))
-                }
-                .foregroundStyle(.tint)
-                .frame(width: 64, height: 64)
-                .background(.tint.opacity(0.12), in: .circle)
-            }
-            .contentShape(.rect)
+    private func toggle() {
+        let folding = expanded
+        withAnimation(.spring(response: 0.45, dampingFraction: 0.86)) {
+            expanded.toggle()
+            if folding { onFold() }
         }
-        .buttonStyle(PressableStyle())
     }
 
-    /// Two rows across, scrolling sideways; every photo opens full screen.
-    private var spread: some View {
-        let side: CGFloat = 108
-        return ScrollView(.horizontal) {
-            LazyHGrid(rows: [GridItem(.fixed(side), spacing: 6), GridItem(.fixed(side), spacing: 6)], spacing: 6) {
+    /// One row, taller than wide like a print, swiped sideways.
+    private var strip: some View {
+        ScrollView(.horizontal) {
+            LazyHStack(spacing: 6) {
                 ForEach(assets, id: \.localIdentifier) { asset in
                     Button { viewing = AssetPagerStart(id: asset.localIdentifier) } label: {
-                        thumb(asset, size: CGSize(width: side, height: side))
+                        AssetThumbnail(asset: asset, side: 148)
+                            .frame(width: 116, height: 148)
+                            .clipShape(.rect(cornerRadius: 12, style: .continuous))
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(PressableStyle())
                 }
             }
         }
         .scrollIndicators(.hidden)
         .scrollClipDisabled()
-        .frame(height: side * 2 + 6)
+        .frame(height: 148)
     }
 
-    private func thumb(_ asset: PHAsset, size: CGSize) -> some View {
-        AssetThumbnail(asset: asset, side: max(size.width, size.height))
-            .frame(width: size.width, height: size.height)
-            .clipShape(.rect(cornerRadius: 14, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(.white.opacity(0.9), lineWidth: 2))
-            .matchedGeometryEffect(id: asset.localIdentifier, in: space)
+    /// Three across, down the page.
+    private var grid: some View {
+        let shown = Array(assets.prefix(Self.most))
+        let more = assets.count - shown.count
+        return VStack(spacing: 14) {
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 4), count: 3), spacing: 4) {
+                ForEach(Array(shown.enumerated()), id: \.element.localIdentifier) { index, asset in
+                    let last = more > 0 && index == shown.count - 1
+                    Button {
+                        if last { openAll() } else { viewing = AssetPagerStart(id: asset.localIdentifier) }
+                    } label: {
+                        GeometryReader { geo in
+                            AssetThumbnail(asset: asset, side: geo.size.width)
+                                .overlay {
+                                    if last {
+                                        ZStack {
+                                            Color.black.opacity(0.5)
+                                            Text(verbatim: "+\(more + 1)")
+                                                .font(.system(.title2, design: .rounded, weight: .bold)).foregroundStyle(.white)
+                                        }
+                                    }
+                                }
+                                .clipShape(.rect(cornerRadius: geo.size.width * 0.12, style: .continuous))
+                        }
+                        .aspectRatio(1, contentMode: .fit)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(last ? Text("全部") : Text("照片"))
+                }
+            }
+            HStack(spacing: 10) {
+                Button { toggle() } label: {
+                    Label("收起", systemImage: "chevron.up")
+                        .font(.subheadline.weight(.semibold))
+                        .padding(.horizontal, 18).padding(.vertical, 10)
+                        .contentShape(.capsule)
+                }
+                .buttonStyle(.plain)
+                .glassEffect(.regular.interactive(), in: .capsule)
+                if assets.count > 9 {
+                    Button(action: openAll) {
+                        Label("按天查看", systemImage: "calendar")
+                            .font(.subheadline.weight(.semibold))
+                            .padding(.horizontal, 18).padding(.vertical, 10)
+                            .contentShape(.capsule)
+                    }
+                    .buttonStyle(.plain)
+                    .glassEffect(.regular.interactive(), in: .capsule)
+                }
+            }
+            .frame(maxWidth: .infinity)
+        }
     }
 }
 

@@ -120,7 +120,7 @@ struct GalleryPreview: View {
                             .font(.title2)
                             .foregroundStyle(.tint)
                             .frame(width: 52, height: 52)
-                            .background(Color.accentColor.opacity(0.12), in: .rect(cornerRadius: 14, style: .continuous))
+                            .background(Color.accentColor.opacity(0.12), in: .rect(cornerRadius: 12, style: .continuous))
                         Text("在时间线上点开一个地点，发布照片和心情，它们会收在这里。")
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
@@ -149,11 +149,11 @@ struct GalleryPreview: View {
                         }
                     }
                     .frame(height: 180)
-                    .clipShape(.rect(cornerRadius: 18, style: .continuous))
+                    .clipShape(.rect(cornerRadius: 12, style: .continuous))
                 }
             }
             .padding(16)
-            .background(.background.secondary, in: .rect(cornerRadius: 24, style: .continuous))
+            .background(.background.secondary, in: .rect(cornerRadius: 14, style: .continuous))
         }
         .buttonStyle(PressableStyle())
     }

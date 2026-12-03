@@ -91,7 +91,7 @@ struct PlaceSearchResults: View {
                     }
                 }
                 .padding(.vertical, 6)
-                .background(.background.secondary, in: .rect(cornerRadius: 24, style: .continuous))
+                .background(.background.secondary, in: .rect(cornerRadius: 14, style: .continuous))
             }
             if !places.isEmpty {
                 SectionHeader(title: "地点", trailing: "\(places.count)")
@@ -102,7 +102,7 @@ struct PlaceSearchResults: View {
                     }
                 }
                 .padding(.vertical, 6)
-                .background(.background.secondary, in: .rect(cornerRadius: 24, style: .continuous))
+                .background(.background.secondary, in: .rect(cornerRadius: 14, style: .continuous))
             }
         }
     }

@@ -204,7 +204,7 @@ struct RouteAtlasView: View {
             }
             .padding(.horizontal, 22)
             .padding(.vertical, 10)
-            .glassEffect(.regular, in: .rect(cornerRadius: 26, style: .continuous))
+            .glassEffect(.regular, in: .rect(cornerRadius: 16, style: .continuous))
             .padding(.horizontal)
         }
         .padding(.bottom, 8)
@@ -284,7 +284,7 @@ struct RouteAtlasView: View {
         }
         .multilineTextAlignment(.center)
         .padding(28)
-        .glassEffect(.regular, in: .rect(cornerRadius: 28, style: .continuous))
+        .glassEffect(.regular, in: .rect(cornerRadius: 16, style: .continuous))
     }
 }
 
@@ -349,6 +349,11 @@ struct RouteAtlasMap: UIViewRepresentable {
     var fitsWhole = false
     /// Every road there is, for somewhere familiar to show when the chosen days have none.
     var everywhere: [AtlasLine] = []
+    /// As a card on a page rather than a screen: no controls to stay clear of, and one finger
+    /// is left to the page, which scrolls under it; two pinch and move the map.
+    var compact = false
+    /// Goes to the one place with the most of these roads rather than fitting them all.
+    var closeUp = false
 
     func makeUIView(context: Context) -> MKMapView {
         let map = MKMapView()
@@ -360,17 +365,34 @@ struct RouteAtlasMap: UIViewRepresentable {
         map.preferredConfiguration = configuration
         map.showsUserLocation = false
         map.isPitchEnabled = false
-        map.showsCompass = true
-        map.showsScale = true
+        map.showsCompass = !compact
+        map.showsScale = !compact
+        map.isRotateEnabled = !compact
+        if compact { Self.leaveOneFingerToThePage(map) }
         // Above the controls, so the legal notice and compass stay clear of them.
-        map.layoutMargins = UIEdgeInsets(top: 60, left: 8, bottom: 200, right: 8)
+        map.layoutMargins = compact ? UIEdgeInsets(top: 8, left: 6, bottom: 58, right: 6)
+                                    : UIEdgeInsets(top: 60, left: 8, bottom: 200, right: 8)
         // Night falls over the land and sea alone; the roads are drawn above it.
         map.addOverlay(Dusk.world(), level: .aboveRoads)
         return map
     }
 
+    /// The map's own drag takes two fingers, so a thumb passing over the card scrolls the page.
+    private static func leaveOneFingerToThePage(_ view: UIView) {
+        for recognizer in view.gestureRecognizers ?? [] {
+            if let pan = recognizer as? UIPanGestureRecognizer { pan.minimumNumberOfTouches = 2 }
+        }
+        view.subviews.forEach(leaveOneFingerToThePage)
+    }
+
     func updateUIView(_ map: MKMapView, context: Context) {
-        context.coordinator.update(map, lines: lines, kind: kind, focus: focus, fitsWhole: fitsWhole, everywhere: everywhere)
+        context.coordinator.update(map, lines: lines, kind: kind, focus: focus, fitsWhole: fitsWhole, everywhere: everywhere,
+                                   // On a card the roads keep clear of the title and numbers over its top,
+                                   // and it shows the one place with the most of them: roads a country
+                                   // apart, all in view, would each be a speck.
+                                   closeUp: closeUp,
+                                   padding: compact ? UIEdgeInsets(top: 118, left: 26, bottom: 70, right: 26)
+                                                    : UIEdgeInsets(top: 70, left: 30, bottom: 210, right: 30))
     }
 
     func makeCoordinator() -> Coordinator { Coordinator() }
@@ -390,7 +412,8 @@ struct RouteAtlasMap: UIViewRepresentable {
         /// one travelled a hundred times is in all of them, and so glows.
         private static let layers = 4
 
-        func update(_ map: MKMapView, lines: [AtlasLine], kind: RouteKind, focus: String, fitsWhole: Bool, everywhere: [AtlasLine]) {
+        func update(_ map: MKMapView, lines: [AtlasLine], kind: RouteKind, focus: String, fitsWhole: Bool, everywhere: [AtlasLine],
+                    closeUp: Bool = false, padding: UIEdgeInsets) {
             let changed = lines.count != self.lines.count || lines.first?.start != self.lines.first?.start
                 || lines.last?.start != self.lines.last?.start || kind != self.kind
                 || lines.last?.distance != self.lines.last?.distance
@@ -402,16 +425,16 @@ struct RouteAtlasMap: UIViewRepresentable {
             self.kind = kind
             self.focus = focus
             if changed { countryCache = [:]; drawnKey = nil }
-            let padding = UIEdgeInsets(top: 70, left: 30, bottom: 210, right: 30)
             if !framed, !lines.isEmpty {
                 framed = true
-                map.setVisibleMapRect(fitsWhole ? Self.whole(lines) : Self.framing(lines), edgePadding: padding, animated: atHome)
+                map.setVisibleMapRect(closeUp ? Self.busiestPlace(lines) : fitsWhole ? Self.whole(lines) : Self.framing(lines),
+                                      edgePadding: padding, animated: atHome)
             } else if !framed, !atHome, !everywhere.isEmpty {
                 // Nothing in these days yet: wait where life mostly is, not over some default sea.
                 atHome = true
                 map.setVisibleMapRect(Self.framing(everywhere), edgePadding: padding, animated: false)
             } else if refilter {
-                let rect = fitsWhole ? Self.whole(lines)
+                let rect = closeUp ? Self.busiestPlace(lines) : fitsWhole ? Self.whole(lines)
                     : kind == .onFoot || kind == .cycling ? Self.busiestPlace(lines) : Self.framing(lines)
                 map.setVisibleMapRect(rect, edgePadding: padding, animated: true)
             }
@@ -514,7 +537,9 @@ struct RouteAtlasMap: UIViewRepresentable {
         /// Opens on where the person has been lately, not on all of it at once.
         /// The routes in the roughly city-sized cell that holds the most of them.
         private static func busiestPlace(_ lines: [AtlasLine]) -> MKMapRect {
-            let cells = Dictionary(grouping: lines) { line in
+            // A flight is in no one place.
+            let ground = lines.filter { $0.mode != .flying }
+            let cells = Dictionary(grouping: ground.isEmpty ? lines : ground) { line in
                 [Int(((line.box.minLat + line.box.maxLat) / 2).rounded()), Int(((line.box.minLon + line.box.maxLon) / 2).rounded())]
             }
             var rect = MKMapRect.null

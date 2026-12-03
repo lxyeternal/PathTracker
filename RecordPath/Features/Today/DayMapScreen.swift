@@ -15,6 +15,9 @@ struct DayMapScreen: View {
     @State private var selectedStay: Stay?
     @AppStorage("map.pastRoutes") private var showsPast = false
     @State private var pastLines: [AtlasLine] = []
+    @State private var replay = RouteReplay()
+    /// Opened to watch the route being drawn: it starts by itself.
+    var startsReplay = false
 
     private var modes: [MovementMode] {
         MovementMode.allCases.filter { mode in chunks.contains { $0.mode == mode } }
@@ -24,7 +27,7 @@ struct DayMapScreen: View {
         NavigationStack {
             TrackMap(chunks: chunks, stays: stays, livePoints: livePoints, pastLines: showsPast ? pastLines : [], interactive: true,
                      showsUser: !livePoints.isEmpty, mapStyle: styleChoice.style,
-                     onSelectStay: { selectedStay = $0 })
+                     onSelectStay: { selectedStay = $0 }, replay: replay.clock)
                 .ignoresSafeArea()
                 .safeAreaInset(edge: .bottom) {
                     summary
@@ -60,6 +63,16 @@ struct DayMapScreen: View {
                     }
                 }
                 .task(id: showsPast) { await loadPast() }
+                .task(id: chunks.count) {
+                    replay.load(chunks)
+                    guard startsReplay, !replay.isActive else { return }
+                    // After the map has settled on the route, not while it is still zooming in.
+                    try? await Task.sleep(for: .milliseconds(700))
+                    if !Task.isCancelled { replay.toggle() }
+                }
+                .onDisappear { replay.stop() }
+                // A tap in the hand as each place is reached.
+                .sensoryFeedback(.impact(weight: .light), trigger: reached)
                 .animation(.smooth, value: showsPast)
                 .sensoryFeedback(.selection, trigger: showsPast)
                 .sheet(item: $selectedStay) { StayDetailView(stay: $0) }
@@ -86,8 +99,55 @@ struct DayMapScreen: View {
             .filter { $0.mode != .flying }
     }
 
+    /// How many places the replay has got to.
+    private var reached: Int {
+        guard let clock = replay.clock else { return 0 }
+        return stays.count { $0.arrival <= clock }
+    }
+
+    /// One day says the time; a trip says which day too.
+    private func clockText(_ moment: Date) -> String {
+        let oneDay = Calendar.current.isDate(chunks.map(\.startDate).min() ?? moment, inSameDayAs: chunks.map(\.endDate).max() ?? moment)
+        return oneDay ? moment.formatted(.dateTime.hour().minute().locale(appLocale))
+                      : moment.formatted(.dateTime.month().day().hour().minute().locale(appLocale))
+    }
+
     private var summary: some View {
+        VStack(spacing: 8) {
+            if replay.progress > 0 {
+                HStack(spacing: 12) {
+                    Slider(value: Binding(get: { replay.progress }, set: { replay.seek(to: $0) }))
+                        .accessibilityLabel("回放进度")
+                    Text(verbatim: clockText(replay.date(at: replay.progress)))
+                        .font(.subheadline.weight(.semibold)).monospacedDigit()
+                        .contentTransition(.numericText())
+                }
+                .padding(.leading, 18).padding(.trailing, 20)
+                .padding(.vertical, 8)
+                .glassEffect(.regular, in: .capsule)
+                .transition(.move(edge: .bottom).combined(with: .opacity))
+            }
+            bar
+        }
+        .padding(.horizontal)
+        .padding(.bottom, 8)
+        .animation(.smooth(duration: 0.3), value: replay.progress > 0)
+    }
+
+    private var bar: some View {
         HStack(spacing: 16) {
+            if replay.hasRoute {
+                Button { replay.toggle() } label: {
+                    Image(systemName: replay.isPlaying ? "pause.fill" : "play.fill")
+                        .font(.body.weight(.bold))
+                        .contentTransition(.symbolEffect(.replace))
+                        .frame(width: 30, height: 30)
+                        .contentShape(.circle)
+                }
+                .buttonStyle(.plain)
+                .foregroundStyle(.tint)
+                .accessibilityLabel(replay.isPlaying ? Text("暂停") : Text("回放路线"))
+            }
             Label(Format.distance(chunks.reduce(0) { $0 + $1.distance }),
                   systemImage: "point.topright.arrow.triangle.backward.to.point.bottomleft.scurvepath")
             Label("\(stays.count)", systemImage: "mappin.and.ellipse")
@@ -102,7 +162,5 @@ struct DayMapScreen: View {
         .padding(.horizontal, 20)
         .padding(.vertical, 14)
         .glassEffect(.regular, in: .capsule)
-        .padding(.horizontal)
-        .padding(.bottom, 8)
     }
 }

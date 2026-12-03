@@ -34,7 +34,7 @@ struct PostComposer: View {
                         .font(.body)
                         .focused($textFocused)
                         .padding(14)
-                        .background(.background.secondary, in: .rect(cornerRadius: 18, style: .continuous))
+                        .background(.background.secondary, in: .rect(cornerRadius: 12, style: .continuous))
                     if !chosenAssets.isEmpty || !pickedImages.isEmpty { selection }
                     if !nearby.isEmpty { nearbyGrid }
                     PhotosPicker(selection: $pickerItems, maxSelectionCount: 20, matching: .images) {
@@ -42,7 +42,7 @@ struct PostComposer: View {
                             .font(.headline)
                             .frame(maxWidth: .infinity)
                             .frame(height: 48)
-                            .background(.background.secondary, in: .rect(cornerRadius: 16, style: .continuous))
+                            .background(.background.secondary, in: .rect(cornerRadius: 12, style: .continuous))
                     }
                 }
                 .padding()
@@ -96,7 +96,7 @@ struct PostComposer: View {
                 ForEach(pickedImages, id: \.id) { item in
                     Image(uiImage: item.image).resizable().scaledToFill()
                         .frame(width: 92, height: 92)
-                        .clipShape(.rect(cornerRadius: 16, style: .continuous))
+                        .clipShape(.rect(cornerRadius: 12, style: .continuous))
                         .overlay(alignment: .topTrailing) { removeButton { pickedImages.removeAll { $0.id == item.id } } }
                         .transition(.scale.combined(with: .opacity))
                 }

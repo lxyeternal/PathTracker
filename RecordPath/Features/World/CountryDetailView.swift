@@ -50,10 +50,10 @@ struct CountryDetailView: View {
 
     private var content: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
+            VStack(alignment: .leading, spacing: 14) {
                 CountryMap(code: country.code, stays: stays, onSelect: { selected = $0 })
                     .frame(height: 320)
-                    .clipShape(.rect(cornerRadius: 28, style: .continuous))
+                    .clipShape(.rect(cornerRadius: 16, style: .continuous))
 
                 MetricGrid {
                     MetricTile(title: "停留天数", value: "\(country.days.count)", symbol: "calendar", tint: .teal)
@@ -80,7 +80,7 @@ struct CountryDetailView: View {
                     }
                     .scrollIndicators(.hidden)
                     .background { StampPaper(style: .passport) }
-                    .clipShape(.rect(cornerRadius: 24, style: .continuous))
+                    .clipShape(.rect(cornerRadius: 14, style: .continuous))
                 }
 
                 if !cityStamps.isEmpty {
@@ -98,7 +98,7 @@ struct CountryDetailView: View {
                         }
                     }
                     .padding(.vertical, 6)
-                    .background(.background.secondary, in: .rect(cornerRadius: 24, style: .continuous))
+                    .background(.background.secondary, in: .rect(cornerRadius: 14, style: .continuous))
                 }
 
                 // Every visit, as runs of days in one city, year by year.
@@ -127,15 +127,17 @@ struct PlacesListView: View {
         Group {
             switch list {
             case .frequent:
-                List {
-                    ForEach(insights.frequentPlaces.filter { matches($0.representative) }) { place in
-                        NavigationLink(value: PlaceAround(place.representative)) {
-                            HStack(spacing: 14) {
-                                PlaceIcon(category: place.representative.category)
-                                VStack(alignment: .leading) {
-                                    Text(place.representative.displayName).font(.body.weight(.semibold))
-                                    Text("\(place.visits) 次 · 共 \(Format.duration(place.totalTime))")
-                                        .font(.subheadline).foregroundStyle(.secondary)
+                CardForm {
+                    CardSection(inset: 16 + 44) {
+                        ForEach(insights.frequentPlaces.filter { matches($0.representative) }) { place in
+                            CardValueLink(value: PlaceAround(place.representative)) {
+                                HStack(spacing: 14) {
+                                    PlaceIcon(category: place.representative.category)
+                                    VStack(alignment: .leading) {
+                                        Text(place.representative.displayName).font(.body.weight(.semibold))
+                                        Text("\(place.visits) 次 · 共 \(Format.duration(place.totalTime))")
+                                            .font(.subheadline).foregroundStyle(.secondary)
+                                    }
                                 }
                             }
                         }

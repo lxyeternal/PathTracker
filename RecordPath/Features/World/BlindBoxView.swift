@@ -1008,8 +1008,8 @@ struct BlindBoxView: View {
                 moodPicker
             }
             .padding(16)
-            .background(.white.opacity(0.05), in: .rect(cornerRadius: 28, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 28, style: .continuous).strokeBorder(.white.opacity(0.08), lineWidth: 1))
+            .background(.white.opacity(0.05), in: .rect(cornerRadius: 16, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(.white.opacity(0.08), lineWidth: 1))
         }
     }
 
@@ -1561,7 +1561,7 @@ struct BlindBoxCard: View {
         .padding(.horizontal, 14).padding(.vertical, 10)
         .background(
             LinearGradient(colors: [Color(red: 0.07, green: 0.08, blue: 0.18), Color(red: 0.16, green: 0.15, blue: 0.27), Color(red: 0.30, green: 0.21, blue: 0.22)], startPoint: .topLeading, endPoint: .bottomTrailing),
-            in: .rect(cornerRadius: 26, style: .continuous)
+            in: .rect(cornerRadius: 16, style: .continuous)
         )
     }
 }

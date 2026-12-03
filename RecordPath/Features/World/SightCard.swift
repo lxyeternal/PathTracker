@@ -102,15 +102,15 @@ struct SightCard: View {
         .frame(width: width)
         .frame(maxWidth: width == nil ? .infinity : nil, alignment: .leading)
         .background(.background.secondary)
-        .clipShape(.rect(cornerRadius: 20, style: .continuous))
+        .clipShape(.rect(cornerRadius: 12, style: .continuous))
         // A thin gold edge for the places worth a lifetime.
         .overlay {
             if must != nil {
-                RoundedRectangle(cornerRadius: 20, style: .continuous)
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
                     .strokeBorder(LinearGradient(colors: [Color(red: 1, green: 0.85, blue: 0.45), Color(red: 0.85, green: 0.6, blue: 0.2)],
                                                  startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1.5)
             }
         }
-        .contentShape(.rect(cornerRadius: 20, style: .continuous))
+        .contentShape(.rect(cornerRadius: 12, style: .continuous))
     }
 }

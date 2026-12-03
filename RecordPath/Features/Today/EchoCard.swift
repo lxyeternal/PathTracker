@@ -34,7 +34,7 @@ struct EchoCard: View {
                     .foregroundStyle(.secondary)
                 }
                 .padding(16)
-                .background(.background.secondary, in: .rect(cornerRadius: 24, style: .continuous))
+                .background(.background.secondary, in: .rect(cornerRadius: 14, style: .continuous))
                 .transition(.move(edge: .top).combined(with: .opacity))
             }
         }

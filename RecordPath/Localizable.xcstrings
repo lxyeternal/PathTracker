@@ -880,16 +880,6 @@
         }
       }
     },
-    "GPX 可以导入 AllTrails、Strava、Google Earth 等应用。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "GPX files open in AllTrails, Strava, Google Earth and many other apps."
-          }
-        }
-      }
-    },
     "Waytrace-diagnostics.log": {
       "shouldTranslate": false
     },
@@ -2902,16 +2892,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "With your permission, the app reads your location in the foreground and background to draw your routes and recognize the places you stay. When your phone is still, location updates pause to save battery. You can turn off recording in the app's Settings, or change location access in iOS Settings, at any time."
-          }
-        }
-      }
-    },
-    "在地点详情里打开“分享和导出时隐藏这里”即可添加，左滑可以删除。隐私区域内的轨迹不会出现在分享图片和 GPX 文件里。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Add one by turning on “Hide When Sharing and Exporting” for a place. Swipe left to remove. Tracks inside a privacy zone are left out of shared images and GPX files."
           }
         }
       }
@@ -4959,7 +4939,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Spread"
+            "value": "Expand"
           }
         }
       }
@@ -5741,7 +5721,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Stack"
+            "value": "Collapse"
           }
         }
       }
@@ -12258,16 +12238,6 @@
         }
       }
     },
-    "今天、本周、本月、今年，所有轨迹叠在一张地图上": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Today, this week, this month, this year: every route on one map"
-          }
-        }
-      }
-    },
     "今天到期": {
       "localizations": {
         "en": {
@@ -14361,6 +14331,212 @@
           "stringUnit": {
             "state": "translated",
             "value": "Restaurant"
+          }
+        }
+      }
+    },
+    "GPX 可以导入 AllTrails、Strava、Google Earth 等应用。导入时会去掉定位漂移留下的偏移点，停留过的地方会成为到访记录，点亮护照和印章。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GPX files come from AllTrails, Strava, Google Earth and many other apps. Importing leaves out stray points from GPS drift, and the places a track stopped at become visits that stamp your passport."
+          }
+        }
+      }
+    },
+    "“整理轨迹”对已有的轨迹做同样的事。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tidy Tracks does the same for the tracks you already have."
+          }
+        }
+      }
+    },
+    "整理轨迹": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tidy Tracks"
+          }
+        }
+      }
+    },
+    "整理完成": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tracks Tidied"
+          }
+        }
+      }
+    },
+    "轨迹很干净，没有需要整理的。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your tracks are clean. Nothing needed tidying."
+          }
+        }
+      }
+    },
+    "去掉了 %lld 个偏移点。": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Removed %lld stray point."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Removed %lld stray points."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "断开了 %lld 处不该连上的直线。": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Cut %lld straight line that joined separate days."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Cut %lld straight lines that joined separate days."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "从导入的轨迹里找到 %lld 个停留过的地方，正在识别它们的城市。": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Found %lld place in your imported tracks. Its city is being looked up."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Found %lld places in your imported tracks. Their cities are being looked up."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "按天查看": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "By Day"
+          }
+        }
+      }
+    },
+    "总览": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All"
+          }
+        }
+      }
+    },
+    "回放": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Replay"
+          }
+        }
+      }
+    },
+    "回放路线": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Replay Route"
+          }
+        }
+      }
+    },
+    "暂停": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pause"
+          }
+        }
+      }
+    },
+    "回放进度": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Replay Progress"
+          }
+        }
+      }
+    },
+    "你的 iCloud 账户所在的地区不支持这项操作。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This isn't available in your iCloud account's region."
+          }
+        }
+      }
+    },
+    "你的 iCloud 账户所在的地区不能生成可以转发的邀请链接，所以发不到微信等应用。请用“信息”或“邮件”邀请，填朋友 Apple 账户用的手机号或邮箱；朋友也这样把邀请发回给你。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your iCloud account's region can't make an invitation link to forward, so it can't go to WeChat or other apps. Invite with Messages or Mail instead, using the phone number or email of your friend's Apple Account; your friend sends theirs back the same way."
+          }
+        }
+      }
+    },
+    "在地点详情里打开“分享和导出时隐藏这里”即可添加，点右边的按钮可以移除。隐私区域内的轨迹不会出现在分享图片和 GPX 文件里。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add one by turning on “Hide When Sharing and Exporting” for a place. Tap the button on the right to remove one. Tracks inside a privacy zone are left out of shared images and GPX files."
           }
         }
       }

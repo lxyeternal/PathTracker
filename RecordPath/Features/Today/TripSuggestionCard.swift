@@ -48,7 +48,7 @@ struct TripSuggestionCard: View {
                     Spacer(minLength: 0)
                 }
                 .padding(14)
-                .background(.background.secondary, in: .rect(cornerRadius: 20, style: .continuous))
+                .background(.background.secondary, in: .rect(cornerRadius: 12, style: .continuous))
                 .transition(.move(edge: .top).combined(with: .opacity))
             }
         }

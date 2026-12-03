@@ -288,7 +288,7 @@ struct MustSeeView: View {
             .padding(.bottom, 20)
             .background(Color(red: 0.06, green: 0.07, blue: 0.13))
         }
-        .clipShape(.rect(cornerRadius: 30, style: .continuous))
+        .clipShape(.rect(cornerRadius: 18, style: .continuous))
         .shadow(color: .black.opacity(0.18), radius: 18, y: 8)
     }
 
@@ -332,7 +332,7 @@ struct MustSeeView: View {
         }
         .padding(16)
         .background(LinearGradient(colors: [Color.orange.opacity(0.16), Color.yellow.opacity(0.08)], startPoint: .leading, endPoint: .trailing),
-                    in: .rect(cornerRadius: 22, style: .continuous))
+                    in: .rect(cornerRadius: 12, style: .continuous))
         .transition(.move(edge: .top).combined(with: .opacity))
     }
 
@@ -362,7 +362,7 @@ struct MustSeeView: View {
                 Image(systemName: "chevron.forward").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
             }
             .padding(14)
-            .background(.background.secondary, in: .rect(cornerRadius: 22, style: .continuous))
+            .background(.background.secondary, in: .rect(cornerRadius: 12, style: .continuous))
         }
         .buttonStyle(PressableStyle())
     }
@@ -388,7 +388,7 @@ struct MustSeeView: View {
                     if place.id != members.last?.id { Divider().padding(.leading, 82) }
                 }
             }
-            .background(.background.secondary, in: .rect(cornerRadius: 22, style: .continuous))
+            .background(.background.secondary, in: .rect(cornerRadius: 12, style: .continuous))
         }
     }
 
@@ -578,7 +578,7 @@ struct MustSeeCard: View {
         .background(
             LinearGradient(colors: [Color(red: 0.08, green: 0.09, blue: 0.2), Color(red: 0.2, green: 0.14, blue: 0.32)],
                            startPoint: .topLeading, endPoint: .bottomTrailing),
-            in: .rect(cornerRadius: 26, style: .continuous)
+            in: .rect(cornerRadius: 16, style: .continuous)
         )
         .task(id: summaries.revision) { await progress.update(from: summaries.stays) }
     }
@@ -598,7 +598,7 @@ struct MustSeeCard: View {
         }
         .padding(12)
         .frame(maxWidth: .infinity)
-        .background(.white.opacity(0.06), in: .rect(cornerRadius: 16, style: .continuous))
+        .background(.white.opacity(0.06), in: .rect(cornerRadius: 12, style: .continuous))
     }
 }
 

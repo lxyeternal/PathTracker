@@ -325,7 +325,7 @@ struct FrequentPlaceCard: View {
         }
         .frame(width: 150, alignment: .leading)
         .background(.background.secondary)
-        .clipShape(.rect(cornerRadius: 20, style: .continuous))
+        .clipShape(.rect(cornerRadius: 12, style: .continuous))
     }
 }
 

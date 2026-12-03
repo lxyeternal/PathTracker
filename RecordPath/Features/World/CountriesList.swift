@@ -153,7 +153,7 @@ struct CountriesListView: View {
                                 }
                             }
                             .padding(.vertical, 6)
-                            .background(.background.secondary, in: .rect(cornerRadius: 24, style: .continuous))
+                            .background(.background.secondary, in: .rect(cornerRadius: 14, style: .continuous))
                         }
                         .transition(.opacity)
                     }

@@ -14,6 +14,9 @@ struct TrackMap: View {
     var tight = false
     var mapStyle: MapStyle = .standard(elevation: .realistic, pointsOfInterest: .excludingAll)
     var onSelectStay: ((Stay) -> Void)?
+    /// While the route is being played back: the moment it has reached. The line is drawn up
+    /// to then, places appear as they are arrived at, and a dot marks where the person was.
+    var replay: Date?
 
     @State private var position: MapCameraPosition = .automatic
     @State private var lines: [Line] = []
@@ -24,26 +27,61 @@ struct TrackMap: View {
         let color: Color
         /// Drawn dashed: the way between two places when there was no signal on it.
         var inferred = false
+        /// When each coordinate was passed.
+        var times: [Date] = []
+
+        /// As much of the line as had been travelled by then; nil before it began.
+        func upTo(_ moment: Date) -> Line? {
+            guard times.count == coordinates.count, let first = times.first, let last = times.last else { return self }
+            if moment < first { return nil }
+            if moment >= last { return self }
+            let next = times.firstIndex { $0 > moment } ?? times.count - 1
+            guard next > 0 else { return nil }
+            var drawn = Array(coordinates[..<next])
+            // The head sits between two fixes, so it glides rather than hops from one to the next.
+            let a = coordinates[next - 1], b = coordinates[next]
+            let span = times[next].timeIntervalSince(times[next - 1])
+            let share = span > 0 ? moment.timeIntervalSince(times[next - 1]) / span : 1
+            drawn.append(CLLocationCoordinate2D(latitude: a.latitude + (b.latitude - a.latitude) * share,
+                                                longitude: a.longitude + (b.longitude - a.longitude) * share))
+            return Line(id: id, coordinates: drawn, color: color, inferred: inferred)
+        }
+    }
+
+    /// What is drawn: all of it, or during a replay what had happened by its clock.
+    private var drawn: (lines: [Line], stays: [Stay], head: (coordinate: CLLocationCoordinate2D, color: Color)?) {
+        guard let replay else { return (lines, stays, nil) }
+        var shown: [Line] = []
+        // Where the person was: the end of whichever stretch began last.
+        var latest: (start: Date, line: Line)?
+        for line in lines {
+            guard let part = line.upTo(replay) else { continue }
+            shown.append(part)
+            if let start = line.times.first, start >= (latest?.start ?? .distantPast) { latest = (start, part) }
+        }
+        let head = latest.flatMap { found in found.line.coordinates.last.map { ($0, found.line.color) } }
+        return (shown, stays.filter { $0.arrival <= replay }, head)
     }
 
     var body: some View {
-        Map(position: $position, interactionModes: interactive ? .all : []) {
+        let drawn = drawn
+        return Map(position: $position, interactionModes: interactive ? .all : []) {
             ForEach(pastLines.indices, id: \.self) { index in
                 MapPolyline(coordinates: pastLines[index].coordinates(.city))
                     .stroke(Color.primary.opacity(0.22), style: StrokeStyle(lineWidth: 3, lineCap: .round, lineJoin: .round))
             }
-            ForEach(lines) { line in
+            ForEach(drawn.lines) { line in
                 MapPolyline(coordinates: line.coordinates)
                     .stroke(.white.opacity(0.9), style: StrokeStyle(lineWidth: 7, lineCap: .round, lineJoin: .round))
                 MapPolyline(coordinates: line.coordinates)
                     .stroke(line.color.gradient, style: StrokeStyle(lineWidth: 4.5, lineCap: .round, lineJoin: .round,
                                                                     dash: line.inferred ? [6, 8] : []))
             }
-            if livePoints.count > 1 {
+            if livePoints.count > 1, replay == nil {
                 MapPolyline(coordinates: livePoints.map(\.coordinate.onMap))
                     .stroke(.green, style: StrokeStyle(lineWidth: 4.5, lineCap: .round, lineJoin: .round, dash: [1, 7]))
             }
-            ForEach(stays) { stay in
+            ForEach(drawn.stays) { stay in
                 Annotation(stay.displayName, coordinate: stay.coordinate.onMap, anchor: .center) {
                     Button {
                         onSelectStay?(stay)
@@ -57,7 +95,17 @@ struct TrackMap: View {
                 }
                 .annotationTitles(interactive ? .automatic : .hidden)
             }
-            if showsUser { UserAnnotation() }
+            if let head = drawn.head {
+                Annotation("", coordinate: head.coordinate, anchor: .center) {
+                    Circle().fill(head.color)
+                        .frame(width: 14, height: 14)
+                        .overlay(Circle().stroke(.white, lineWidth: 3))
+                        .background(Circle().fill(head.color.opacity(0.25)).frame(width: 34, height: 34))
+                        .shadow(color: .black.opacity(0.25), radius: 3, y: 1)
+                        .accessibilityHidden(true)
+                }
+            }
+            if showsUser, replay == nil { UserAnnotation() }
         }
         .mapStyle(mapStyle)
         .mapControls {
@@ -70,6 +118,11 @@ struct TrackMap: View {
         .task(id: chunks.map(\.persistentModelID) + stays.map(\.persistentModelID)) {
             lines = Self.makeLines(chunks)
             position = framing
+        }
+        .onChange(of: replay != nil) { _, playing in
+            // The replay is about the way travelled: it closes in on the route, leaving out a
+            // place far from it that the day also had, and steps back when it is over.
+            withAnimation(.smooth(duration: 0.9)) { position = playing ? routeFraming : framing }
         }
         .onChange(of: livePoints.count / 15) {
             // Keep a live recording in view as it grows, unless the user is exploring the map.
@@ -95,6 +148,25 @@ struct TrackMap: View {
         rect = rect.insetBy(dx: -side, dy: -side)
         if rect.width < minimumSide || rect.height < minimumSide {
             let width = max(rect.width, minimumSide), height = max(rect.height, minimumSide)
+            rect = MKMapRect(x: rect.midX - width / 2, y: rect.midY - height / 2, width: width, height: height)
+        }
+        return .rect(rect)
+    }
+
+    /// The lines alone, with room around them.
+    private var routeFraming: MapCameraPosition {
+        let all = lines.flatMap(\.coordinates)
+        let coordinates = Self.mainRegion(all, stays: [])
+        guard let first = coordinates.first else { return framing }
+        var rect = MKMapRect.null
+        for coordinate in coordinates {
+            rect = rect.union(MKMapRect(origin: MKMapPoint(coordinate), size: MKMapSize(width: 0, height: 0)))
+        }
+        let side = max(rect.width, rect.height) * 0.3
+        rect = rect.insetBy(dx: -side, dy: -side)
+        let minimum = 500 * MKMapPointsPerMeterAtLatitude(first.latitude)
+        if rect.width < minimum || rect.height < minimum {
+            let width = max(rect.width, minimum), height = max(rect.height, minimum)
             rect = MKMapRect(x: rect.midX - width / 2, y: rect.midY - height / 2, width: width, height: height)
         }
         return .rect(rect)
@@ -126,11 +198,12 @@ struct TrackMap: View {
     static func makeLines(_ chunks: [TrackChunk]) -> [Line] {
         let total = chunks.reduce(0) { $0 + $1.pointCount }
         let tolerance: Double = total > 20_000 ? 25 : total > 5_000 ? 10 : 3
-        let simplified = chunks.map { $0.points.simplified(tolerance: tolerance).map(\.coordinate.onMap) }
-        let apart = separated(simplified)
+        let simplified = chunks.map { $0.points.simplified(tolerance: tolerance) }
+        let apart = separated(simplified.map { $0.map(\.coordinate.onMap) })
         return chunks.enumerated().compactMap { index, chunk in
             guard apart[index].count > 1 else { return nil }
-            return Line(id: index, coordinates: apart[index], color: chunk.mode.color, inferred: chunk.mode == .subway)
+            return Line(id: index, coordinates: apart[index], color: chunk.mode.color, inferred: chunk.mode == .subway,
+                        times: simplified[index].map(\.timestamp))
         }
     }
 
