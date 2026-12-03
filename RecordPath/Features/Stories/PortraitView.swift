@@ -21,7 +21,8 @@ struct PortraitFace: View {
             HourDial(hours: portrait.hours, symbol: archetype.symbol, tint: light, progress: drawn)
                 .frame(width: side, height: side)
                 .frame(maxWidth: .infinity)
-                .padding(.top, large ? 34 : 30)
+                // Below the label: in English it runs across the middle, where the dial's moon is.
+                .padding(.top, large ? 50 : 46)
             Text("过去一年，你是").font(.subheadline.weight(.medium)).opacity(0.7)
                 .padding(.top, large ? 14 : 8)
             Text(archetype.title)

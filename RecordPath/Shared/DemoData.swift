@@ -87,9 +87,10 @@ enum DemoData {
         let today = calendar.startOfDay(for: Date())
         var generator = SystemRandomNumberGenerator()
 
-        // Two weeks of everyday life.
+        // Four weeks of everyday life, but for the day of the hike: with the trip before them
+        // that is the month of days the portrait waits for.
         var carry: Stay?
-        for offset in (0...13).reversed() {
+        for offset in (0...27).reversed() where offset != 20 {
             guard let day = calendar.date(byAdding: .day, value: -offset, to: today) else { continue }
             let weekday = calendar.component(.weekday, from: day)
             let isWeekend = weekday == 1 || weekday == 7
