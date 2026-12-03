@@ -28,6 +28,36 @@ final class CrashReports: NSObject, MXMetricManagerSubscriber {
         }
     }
 
+    /// Once a day iOS says how the app's runs ended: how often it was closed for using too
+    /// much memory, for taking too long, or by a crash. Counts only, since the last report.
+    func didReceive(_ payloads: [MXMetricPayload]) {
+        for payload in payloads {
+            guard let exits = payload.applicationExitMetrics else { continue }
+            let back = exits.backgroundExitData, front = exits.foregroundExitData
+            let counts: [(String, Int)] = [
+                ("bg.normal", back.cumulativeNormalAppExitCount),
+                ("bg.memoryLimit", back.cumulativeMemoryResourceLimitExitCount),
+                ("bg.memoryPressure", back.cumulativeMemoryPressureExitCount),
+                ("bg.cpuLimit", back.cumulativeCPUResourceLimitExitCount),
+                ("bg.watchdog", back.cumulativeAppWatchdogExitCount),
+                ("bg.lockedFile", back.cumulativeSuspendedWithLockedFileExitCount),
+                ("bg.taskTimeout", back.cumulativeBackgroundTaskAssertionTimeoutExitCount),
+                ("bg.badAccess", back.cumulativeBadAccessExitCount),
+                ("bg.abnormal", back.cumulativeAbnormalExitCount),
+                ("bg.illegalInstruction", back.cumulativeIllegalInstructionExitCount),
+                ("fg.normal", front.cumulativeNormalAppExitCount),
+                ("fg.memoryLimit", front.cumulativeMemoryResourceLimitExitCount),
+                ("fg.watchdog", front.cumulativeAppWatchdogExitCount),
+                ("fg.badAccess", front.cumulativeBadAccessExitCount),
+                ("fg.abnormal", front.cumulativeAbnormalExitCount),
+                ("fg.illegalInstruction", front.cumulativeIllegalInstructionExitCount),
+            ]
+            let said = counts.filter { $0.1 > 0 }.map { "\($0.0)=\($0.1)" }.joined(separator: " ")
+            let day = payload.timeStampBegin.formatted(.iso8601.year().month().day())
+            Diagnostics.record("exits from=\(day) app=\(payload.latestApplicationVersion) \(said.isEmpty ? "none" : said)")
+        }
+    }
+
     static func line(_ kind: String, meta: MXMetaData, details: [String: String?], stack: Data) -> String {
         let said = details.sorted { $0.key < $1.key }.compactMap { key, value in value.map { "\(key)=\($0)" } }.joined(separator: " ")
         return "\(kind) app=\(meta.applicationBuildVersion) os=\(meta.osVersion) device=\(meta.deviceType) \(said) frames=\(frames(in: stack).joined(separator: " < "))"

@@ -86,6 +86,8 @@ final class LocationEngine {
     private var rejectedJumps = 0
     private var dwellTask: Task<Void, Never>?
     private var resumeTask: Task<Void, Never>?
+    /// When the last fix of any kind came in, to notice iOS putting the app to sleep.
+    private var lastFixAt: Date?
     /// Settled: a long stay where GPS is off and a geofence around the stay wakes us on leaving.
     private var isSettled = false
     private var settleTask: Task<Void, Never>?
@@ -520,6 +522,13 @@ final class LocationEngine {
     }
 
     private func handle(_ location: CLLocation) {
+        // Fixes come every second or so while GPS is on. A long hole between two of them,
+        // with the app still running, means iOS had it asleep in between.
+        let now = Date()
+        if let last = lastFixAt, now.timeIntervalSince(last) > 120 {
+            Diagnostics.record("fixes back after \(Int(now.timeIntervalSince(last)))s \(Diagnostics.memory)")
+        }
+        lastFixAt = now
         currentLocation = location
         // Any fix ends "starting"; a slow one reads as still until movement is confirmed.
         if activity == .starting { activity = location.speed > 0.5 ? .moving : .stationary }
@@ -667,7 +676,10 @@ final class LocationEngine {
 
         let drove = from.speed > Tuning.drivingSpeed
         let known = from.timestamp
-        Diagnostics.record("gap \(Int(distance))m silent=\(Int(silence / 60))min drove=\(drove)")
+        // Nothing accepted since GPS came on: it was off for a long stay, or iOS had ended the
+        // app and brought it back. The hole is ours and says nothing about a tunnel.
+        let wasAway = lastAcceptedLocation == nil
+        Diagnostics.record("gap \(Int(distance))m silent=\(Int(silence / 60))min drove=\(drove) away=\(wasAway)")
         // What led up to the gap is kept as it is; the gap gets a line of its own.
         flushChunk(carryOver: false)
         let tripID = activeTripID
@@ -681,9 +693,11 @@ final class LocationEngine {
             }
             // Without a signal and not on foot or a bike, it was a train underground, unless we
             // were already driving fast when it went.
+            let speed = distance / max(end.timeIntervalSince(start), 1)
             var mode: MovementMode = drove ? .automotive : .subway
             if let said = journey?.mode, [.walking, .running, .cycling].contains(said) { mode = said }
-            let speed = distance / max(end.timeIntervalSince(start), 1)
+            // With the app away it is whatever the motion chip felt, or what the speed allows.
+            else if wasAway { mode = journey?.mode ?? MotionClassifier.mode(forSpeeds: [speed]) }
             let points = [
                 TrackPoint(latitude: from.coordinate.latitude, longitude: from.coordinate.longitude, altitude: from.altitude,
                            speed: speed, accuracy: 1000, timestamp: start),
@@ -959,6 +973,7 @@ final class LocationEngine {
     private func settle() {
         guard let stay = openStay, isRecording, activeTripID == nil, usesLiveUpdates, !isSettled else { return }
         isSettled = true
+        lastFixAt = nil
         updatesTask?.cancel()
         updatesTask = nil
         stopQuietUpdates()

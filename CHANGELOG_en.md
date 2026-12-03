@@ -19,6 +19,11 @@ What changed in each version of Waytrace: what's new, what was adjusted and what
 
 - Stray points from a fix thrown back and forth between far cell towers are now taken out even when several come in a row. Tidy Tracks does the same for tracks already imported.
 - In English, the city count beside Cities on the Places page no longer carries a Chinese character.
+- A stretch missed after a long stay, or while iOS had closed the app, is no longer always marked as a subway ride; it takes the way of travelling the phone felt at the time.
+
+**Changed**
+
+- The diagnostics log records more: how each run of the app ended (memory, a time limit or a crash), the memory it held, how long fixes stopped for and how long launch took, to find why a background stretch went unrecorded. The log still leaves the phone only when you export it.
 
 ## 1.0.10 · In review
 

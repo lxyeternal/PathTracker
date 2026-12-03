@@ -65,6 +65,7 @@ final class AppServices {
         // Before anything builds a string, so even background launches use the chosen language.
         _ = LanguageSettings.shared
         Diagnostics.launched()
+        let began = Date()
         CrashReports.shared.start()
         let inMemory = ProcessInfo.processInfo.arguments.contains("-uiTesting")
         container = PersistenceController.makeContainer(inMemory: inMemory)
@@ -113,6 +114,7 @@ final class AppServices {
         }
         #endif
         UNUserNotificationCenter.current().delegate = notificationPresenter
+        Diagnostics.record(String(format: "launch ready in %.1fs", Date().timeIntervalSince(began)))
     }
 }
 

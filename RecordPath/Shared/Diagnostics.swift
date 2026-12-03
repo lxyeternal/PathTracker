@@ -43,18 +43,34 @@ enum Diagnostics {
             let summary = counters.sorted { $0.key < $1.key }.map { "\($0.key)=\($0.value)" }.joined(separator: " ")
             counters = [:]
             lastSummary = Date()
-            DispatchQueue.main.async { record("minute \(summary) \(battery)") }
+            DispatchQueue.main.async { record("minute \(summary) \(battery) \(memory)") }
         }
     }
 
     @MainActor
     static func launched() {
         UIDevice.current.isBatteryMonitoringEnabled = true
-        let state = UIApplication.shared.applicationState
-        let how = state == .background ? "background (relaunched by iOS)" : "foreground"
         let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "?"
         let build = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "?"
-        record("launch \(how) app=\(version)(\(build)) iOS=\(UIDevice.current.systemVersion) \(battery)")
+        record("launch app=\(version)(\(build)) iOS=\(UIDevice.current.systemVersion) \(battery) \(memory)")
+        // Whether a person opened the app or iOS brought it back isn't known this early; a
+        // moment later it is.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
+            let state = UIApplication.shared.applicationState
+            record("launched \(state == .background ? "in the background (by iOS)" : "in front")")
+        }
+    }
+
+    /// How much memory the app holds, the figure iOS goes by when it ends apps in the background.
+    static var memory: String {
+        var info = task_vm_info_data_t()
+        var count = mach_msg_type_number_t(MemoryLayout<task_vm_info_data_t>.size / MemoryLayout<integer_t>.size)
+        let result = withUnsafeMutablePointer(to: &info) {
+            $0.withMemoryRebound(to: integer_t.self, capacity: Int(count)) {
+                task_info(mach_task_self_, task_flavor_t(TASK_VM_INFO), $0, &count)
+            }
+        }
+        return result == KERN_SUCCESS ? "mem=\(info.phys_footprint / 1_048_576)MB" : "mem=?"
     }
 
     static var battery: String {

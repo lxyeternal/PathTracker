@@ -52,8 +52,12 @@ final class PlaceSummaries {
 
     func attach(_ context: ModelContext) {
         self.context = context
-        observer = NotificationCenter.default.addObserver(forName: ModelContext.didSave, object: nil, queue: .main) { [weak self] _ in
-            MainActor.assumeIsolated { self?.setNeedsRefresh() }
+        observer = NotificationCenter.default.addObserver(forName: ModelContext.didSave, object: nil, queue: .main) { [weak self] note in
+            let deleted = note.userInfo?[ModelContext.NotificationKey.deletedIdentifiers.rawValue] as? [PersistentIdentifier] ?? []
+            MainActor.assumeIsolated {
+                self?.dropDeleted(Set(deleted))
+                self?.setNeedsRefresh()
+            }
         }
         // Back in front: whatever was put off is worked out now.
         activeObserver = NotificationCenter.default.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in
@@ -65,6 +69,16 @@ final class PlaceSummaries {
             }
         }
         refresh()
+    }
+
+    /// Places just deleted leave what's kept here at once, not at the next refresh: reading
+    /// one after its data is gone stops the app, and recording deletes a stop that turned
+    /// out too short while the summaries wait minutes in the background.
+    private func dropDeleted(_ deleted: Set<PersistentIdentifier>) {
+        guard !deleted.isEmpty, stays.contains(where: { deleted.contains($0.persistentModelID) }) else { return }
+        stays.removeAll { deleted.contains($0.persistentModelID) }
+        world.landmarks.removeAll { deleted.contains($0.persistentModelID) }
+        world.frequentPlaces.removeAll { deleted.contains($0.representative.persistentModelID) }
     }
 
     /// Asks for a refresh soon; asking again before it runs changes nothing.
@@ -101,8 +115,15 @@ final class PlaceSummaries {
             let started = Date()
             let result = await Task.detached(priority: .userInitiated) { Computed(container: container) }.value
             let mainStarted = Date()
-            stays = result.ids.compactMap { context.model(for: $0) as? Stay }
-            world = result.world.rehomed(in: context)
+            // A place deleted while this was worked out still gets an object from `model(for:)`,
+            // one with nothing behind it; only places that are still there are kept.
+            let alive = (try? context.fetchIdentifiers(FetchDescriptor<Stay>())).map(Set.init)
+            func isThere(_ id: PersistentIdentifier) -> Bool { alive?.contains(id) ?? true }
+            stays = result.ids.filter(isThere).compactMap { context.model(for: $0) as? Stay }
+            var rehomed = result.world.rehomed(in: context)
+            rehomed.landmarks.removeAll { !isThere($0.persistentModelID) }
+            rehomed.frequentPlaces.removeAll { !isThere($0.representative.persistentModelID) }
+            world = rehomed
             lightUp = result.lightUp
             stamps = result.stamps
             onStamps?(result.stamps)
