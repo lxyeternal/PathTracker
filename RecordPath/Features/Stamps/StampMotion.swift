@@ -167,16 +167,18 @@ extension View {
 /// Holds the route for a city stamp, loading it the first time the stamp is drawn.
 struct StampWithRoute: View {
     let stamp: Stamp
+    var night = false
     @Environment(\.modelContext) private var context
     @State private var route: [CGPoint]
 
-    init(stamp: Stamp) {
+    init(stamp: Stamp, night: Bool = false) {
         self.stamp = stamp
+        self.night = night
         _route = State(initialValue: StampRoute.cached(stamp) ?? [])
     }
 
     var body: some View {
-        StampArt(stamp: stamp, route: route)
+        StampArt(stamp: stamp, route: route, night: night)
             .task(id: stamp.id) {
                 guard stamp.kind == .city, StampRoute.cached(stamp) == nil else { return }
                 route = StampRoute.load(stamp, context: context)

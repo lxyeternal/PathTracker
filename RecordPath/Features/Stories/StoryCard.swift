@@ -54,7 +54,7 @@ struct StoryLabel: View {
 
 /// One page of "你的故事" as a tile. Every tile is the same size, on the same night and lit
 /// by the same light, so six different stories sit together as one set: a picture or a figure
-/// above, what it is called and one line about it below.
+/// above, what it is called and one line about it below. Kept low: a tile says one thing.
 struct StoryTile<Art: View>: View {
     let title: String
     let detail: String
@@ -65,13 +65,12 @@ struct StoryTile<Art: View>: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             art.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+                .padding(.bottom, 6)
             Text(verbatim: title)
                 .font(.system(.headline, design: .serif, weight: .bold))
                 .foregroundStyle(.white)
-                // English names run long: two lines before anything is cut.
-                .lineLimit(2).minimumScaleFactor(0.8)
-                .multilineTextAlignment(.leading)
-                .fixedSize(horizontal: false, vertical: true)
+                // One line, so the tile stays low; long English names come down a little.
+                .lineLimit(1).minimumScaleFactor(0.7)
             Text(verbatim: detail)
                 .font(.caption)
                 .foregroundStyle(.white.opacity(0.6))
@@ -80,7 +79,7 @@ struct StoryTile<Art: View>: View {
         }
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .frame(height: 172)
+        .frame(height: 124)
         .background {
             ZStack {
                 Self.night

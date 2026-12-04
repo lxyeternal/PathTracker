@@ -179,77 +179,95 @@ extension JourneyProgress {
     }
 }
 
-/// The route as a subway line: stations you've passed filled in, the next one ringed, and a
-/// little figure walking between them. Scrolls sideways and opens on where you are.
-struct MetroLine: View {
+/// The stretch of road you are on, as a line of light across the card: the stop you passed
+/// and the one before it, where you are now as a bead, the next stop and the one after. The
+/// line runs on, fading, where there is more road; every stop shown fits on the card.
+struct JourneyStretch: View {
     let progress: JourneyProgress
-    var spacing: CGFloat = 66
 
     private var tint: Color { progress.route.tint }
 
-    var body: some View {
-        let stops = progress.route.stops
-        let width = spacing * CGFloat(stops.count - 1)
-        let here = spacing * CGFloat(progress.stationPosition)
-        ScrollViewReader { proxy in
-            ScrollView(.horizontal) {
-                ZStack(alignment: .topLeading) {
-                    Capsule().fill(Color.secondary.opacity(0.18))
-                        .frame(width: width, height: 6)
-                        .offset(y: 37)
-                    Capsule().fill(LinearGradient(colors: [tint.opacity(0.7), tint], startPoint: .leading, endPoint: .trailing))
-                        .frame(width: max(6, here), height: 6)
-                        .offset(y: 37)
-                    ForEach(Array(stops.enumerated()), id: \.offset) { index, stop in
-                        station(stop, index: index)
-                            .frame(width: spacing)
-                            .offset(x: spacing * CGFloat(index) - spacing / 2, y: 30)
-                            .id(index)
-                    }
-                    if !progress.isComplete {
-                        Image(systemName: "figure.walk")
-                            .font(.system(size: 12, weight: .bold))
-                            .foregroundStyle(.white)
-                            .frame(width: 26, height: 26)
-                            .background(Circle().fill(tint.gradient))
-                            .overlay(Circle().stroke(.white, lineWidth: 2))
-                            .shadow(color: tint.opacity(0.5), radius: 6, y: 2)
-                            .offset(x: here - 13, y: 0)
-                    }
-                }
-                .frame(width: width, height: 84, alignment: .topLeading)
-                .padding(.horizontal, spacing / 2)
-                // Room for the walker's ring and shadow, which the scroll view would clip.
-                .padding(.top, 6)
-            }
-            .scrollIndicators(.hidden)
-            // The line runs on past both edges: it fades out there, so a station half out of
-            // sight reads as more road and not as something cut off.
-            .mask(LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.1),
-                                         .init(color: .black, location: 0.9), .init(color: .clear, location: 1)],
-                                 startPoint: .leading, endPoint: .trailing))
-            // Opens on where you are. The stations are placed by offset, so none of them is
-            // somewhere a scroll-to could find; the line is opened that share of the way along.
-            .defaultScrollAnchor(UnitPoint(x: width > 0 ? min(1, max(0, here / width)) : 0, y: 0.5))
-        }
+    /// The stops on the card: up to two behind you and two ahead.
+    private var window: [Int] {
+        let count = progress.route.stops.count
+        guard count > 1 else { return [0] }
+        var low = max(0, progress.lastStopIndex - 1)
+        var high = min(count - 1, low + 3)
+        low = max(0, high - 3)
+        high = min(count - 1, max(high, low + 3))
+        return Array(low...high)
     }
 
-    private func station(_ stop: ClassicRoute.Stop, index: Int) -> some View {
+    var body: some View {
+        let stops = window
+        let first = stops.first ?? 0, last = stops.last ?? 0
+        let moreBefore = first > 0, moreAfter = last < progress.route.stops.count - 1
+        GeometryReader { geo in
+            let inset = geo.size.width / CGFloat(stops.count * 2)
+            let step = stops.count > 1 ? (geo.size.width - inset * 2) / CGFloat(stops.count - 1) : 0
+            let x = { (position: Double) in inset + step * CGFloat(position - Double(first)) }
+            let here = progress.isComplete ? x(Double(last)) : x(min(progress.stationPosition, Double(last)))
+            let lineY: CGFloat = 12
+            ZStack(alignment: .topLeading) {
+                // The road ahead, faint, running off the card where there is more of it.
+                Capsule().fill(.white.opacity(0.14))
+                    .frame(width: geo.size.width, height: 2)
+                    .mask(LinearGradient(stops: [.init(color: moreBefore ? .clear : .black, location: 0),
+                                                 .init(color: .black, location: 0.12),
+                                                 .init(color: .black, location: 0.88),
+                                                 .init(color: moreAfter ? .clear : .black, location: 1)],
+                                         startPoint: .leading, endPoint: .trailing))
+                    .frame(width: geo.size.width - (moreBefore ? 0 : inset) - (moreAfter ? 0 : inset))
+                    .offset(x: moreBefore ? 0 : inset, y: lineY - 1)
+                // The road behind you, lit.
+                let litFrom: CGFloat = moreBefore ? 0 : inset
+                Capsule()
+                    .fill(LinearGradient(colors: [tint.opacity(moreBefore ? 0 : 0.6), tint], startPoint: .leading, endPoint: .trailing))
+                    .frame(width: max(0, here - litFrom), height: 3)
+                    .shadow(color: tint.opacity(0.8), radius: 5)
+                    .offset(x: litFrom, y: lineY - 1.5)
+                ForEach(stops, id: \.self) { index in
+                    // A stop the bead is almost on gives way to it.
+                    if progress.isComplete || abs(x(Double(index)) - here) > 14 {
+                        dot(index).position(x: x(Double(index)), y: lineY)
+                    }
+                    name(index)
+                        .frame(width: max(step, inset * 2))
+                        .position(x: x(Double(index)), y: lineY + 24)
+                }
+                if !progress.isComplete {
+                    ZStack {
+                        Circle().fill(tint.opacity(0.28)).frame(width: 24, height: 24)
+                        Circle().fill(.white).frame(width: 9, height: 9)
+                            .shadow(color: tint, radius: 6)
+                    }
+                    .position(x: here, y: lineY)
+                }
+            }
+        }
+        .frame(height: 50)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(progress.nextStop.map { String(localized: "下一站\($0.localizedName) · \(Format.distance(progress.toNext))", bundle: .appLanguage) }
+                                 ?? progress.route.localizedName))
+    }
+
+    private func dot(_ index: Int) -> some View {
         let reached = index <= progress.lastStopIndex
         let isNext = index == progress.lastStopIndex + 1 && !progress.isComplete
-        return VStack(spacing: 7) {
-            ZStack {
-                Circle().fill(reached ? AnyShapeStyle(tint) : AnyShapeStyle(Color(uiColor: .systemBackground)))
-                Circle().strokeBorder(reached ? .white : (isNext ? tint : Color.secondary.opacity(0.35)), lineWidth: reached ? 3 : (isNext ? 3 : 2))
-            }
-            .frame(width: 20, height: 20)
-            .shadow(color: reached ? tint.opacity(0.35) : .clear, radius: 3)
-            Text(stop.localizedName)
-                .font(.caption2.weight(reached || isNext ? .semibold : .regular))
-                .foregroundStyle(reached ? .primary : (isNext ? tint : .secondary))
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
-        }
+        return Circle()
+            .fill(reached ? AnyShapeStyle(tint) : AnyShapeStyle(Color(red: 0.035, green: 0.045, blue: 0.085)))
+            .overlay(Circle().strokeBorder(reached ? .clear : (isNext ? tint : .white.opacity(0.3)), lineWidth: 1.5))
+            .frame(width: isNext ? 10 : 8, height: isNext ? 10 : 8)
+    }
+
+    private func name(_ index: Int) -> some View {
+        let reached = index <= progress.lastStopIndex
+        let isNext = index == progress.lastStopIndex + 1 && !progress.isComplete
+        return Text(progress.route.stops[index].localizedName)
+            .font(.caption.weight(isNext ? .semibold : .regular))
+            .foregroundStyle(isNext ? AnyShapeStyle(tint) : reached ? AnyShapeStyle(.white.opacity(0.75)) : AnyShapeStyle(.white.opacity(0.4)))
+            .lineLimit(1)
+            .minimumScaleFactor(0.75)
     }
 }
 
@@ -366,7 +384,8 @@ struct JourneyRouteArt: View {
     }
 }
 
-/// "你的里程能走多远", for the Stats tab.
+/// "你的里程能走多远", for the Stats tab: how far along a famous road your distance on the
+/// ground would have taken you, the stretch you are on, and how far to the next stop.
 struct JourneyCard: View {
     let distance: Double
     let home: HomeBase?
@@ -377,35 +396,30 @@ struct JourneyCard: View {
         let tint = progress.route.tint
         NavigationLink(value: JourneyRoute()) {
             StoryCard(label: String(localized: "你的里程能走多远", bundle: .appLanguage), tint: tint) {
-                HStack(alignment: .top) {
-                    VStack(alignment: .leading, spacing: 5) {
-                        Text(progress.isComplete ? String(localized: "相当于走完了\(progress.route.localizedName)", bundle: .appLanguage)
-                                                 : String(localized: "相当于走到了\(progress.lastStop.localizedName)", bundle: .appLanguage))
-                            .font(.system(.title2, design: .serif, weight: .bold))
-                            .foregroundStyle(.primary)
-                        Text("沿着\(progress.route.localizedName)")
-                            .font(.footnote.weight(.semibold)).foregroundStyle(tint)
-                    }
-                    Spacer()
-                    VStack(alignment: .trailing, spacing: 0) {
-                        Text(progress.fraction.formatted(.percent.precision(.fractionLength(0)).locale(appLocale)))
-                            .font(.system(size: 30, weight: .bold, design: .rounded)).foregroundStyle(tint).monospacedDigit()
-                        Text("已走").font(.caption2).foregroundStyle(.secondary)
-                    }
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(progress.isComplete ? String(localized: "相当于走完了\(progress.route.localizedName)", bundle: .appLanguage)
+                                             : String(localized: "相当于走到了\(progress.lastStop.localizedName)", bundle: .appLanguage))
+                        .font(.system(.title2, design: .serif, weight: .bold))
+                        .foregroundStyle(.white)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                    Text("沿着\(progress.route.localizedName)")
+                        .font(.subheadline).foregroundStyle(.white.opacity(0.55))
                 }
-                MetroLine(progress: progress)
-                    .frame(height: 90)
-                    .padding(.horizontal, -20)
-                HStack {
-                    Text("\(Format.distance(progress.shown)) / \(Format.distance(progress.route.length))").monospacedDigit()
-                    Spacer()
+                JourneyStretch(progress: progress)
+                    .padding(.top, -4)
+                HStack(alignment: .firstTextBaseline) {
+                    Text("\(Format.distance(progress.shown)) / \(Format.distance(progress.route.length))")
+                        .monospacedDigit()
+                    Spacer(minLength: 12)
                     if let next = progress.nextStop {
                         Text("下一站\(next.localizedName) · \(Format.distance(progress.toNext))")
+                            .monospacedDigit()
                     }
                 }
-                .font(.footnote).foregroundStyle(.secondary)
-                Text("按地面里程换算，不是你实际到过的地方")
-                    .font(.caption).foregroundStyle(.tertiary)
+                .font(.footnote)
+                .foregroundStyle(.white.opacity(0.55))
+                .lineLimit(1)
             }
         }
         .buttonStyle(PressableStyle())

@@ -4,6 +4,14 @@ import SwiftData
 import CoreLocation
 
 struct TodayView: View {
+    /// Debug builds launched with -storeShots leave out the button back to today, so a past day
+    /// can stand in for today in the store screenshots.
+    #if DEBUG
+    private static let storeShots = ProcessInfo.processInfo.arguments.contains("-storeShots")
+    #else
+    private static let storeShots = false
+    #endif
+
     @Binding var showingSettings: Bool
     @Environment(AppNavigator.self) private var navigator
     @State private var showingCalendar = false
@@ -29,7 +37,7 @@ struct TodayView: View {
                 )
                 .overlay(alignment: .bottom) {
                     // Wherever the days have led, one tap back to today.
-                    if !Calendar.current.isDateInToday(day) {
+                    if !Calendar.current.isDateInToday(day) && !Self.storeShots {
                         Button("回到今天", systemImage: "arrow.uturn.forward") { backToToday() }
                             .font(.subheadline.weight(.semibold))
                             .buttonStyle(.glassProminent)

@@ -201,22 +201,66 @@ enum DemoData {
         "成田国际机场": "Narita International Airport", "杭州东站": "Hangzhou East Station", "西湖": "West Lake",
         "灵隐寺": "Lingyin Temple", "北高峰": "Beigao Peak", "故宫博物院": "The Palace Museum",
         "北京大兴国际机场": "Beijing Daxing International Airport",
+        "上海": "Shanghai", "杭州": "Hangzhou", "北京": "Beijing", "北京市": "Beijing", "东京": "Tokyo", "京都": "Kyoto", "成田": "Narita",
         "外滩晨跑": "Morning run on the Bund", "北高峰徒步": "Beigao Peak hike", "东京 · 京都": "Tokyo · Kyoto",
         "第一次去日本。浅草寺人很多，伏见稻荷的千本鸟居一路爬到山顶。":
             "First time in Japan. Sensō-ji was packed; at Fushimi Inari the thousand torii go all the way up the hill.",
+        "和导师聊了论文的第二章，下周前把图重画一遍。": "Talked through chapter two of the thesis with my supervisor. Redraw the figures before next week.",
     ]
 
-    /// Launched with -demoNames en (or zh): the sample data's names in that language. Names
-    /// that aren't the sample's own are left alone.
+    /// The same in Japanese, for the Japanese store screenshots.
+    private static let japanese: [String: String] = [
+        "静安公寓": "静安アパート", "复旦大学邯郸校区": "復旦大学 邯鄲キャンパス", "江湾体育场": "江湾体育場",
+        "外滩": "外灘", "世纪公园": "世紀公園", "静安嘉里中心": "静安ケリーセンター",
+        "新宿华盛顿酒店": "新宿ワシントンホテル", "东京塔": "東京タワー",
+        "涩谷十字路口": "渋谷スクランブル交差点", "一兰拉面 涩谷店": "一蘭 渋谷店", "京都格兰比亚酒店": "ホテルグランヴィア京都",
+        "伏见稻荷大社": "伏見稲荷大社", "浦东国际机场": "上海浦東国際空港",
+        "成田国际机场": "成田国際空港", "杭州东站": "杭州東駅",
+        "灵隐寺": "霊隠寺", "故宫博物院": "故宮博物院",
+        "北京大兴国际机场": "北京大興国際空港", "东京": "東京",
+        "外滩晨跑": "外灘の朝ラン", "北高峰徒步": "北高峰ハイキング", "东京 · 京都": "東京・京都",
+        "第一次去日本。浅草寺人很多，伏见稻荷的千本鸟居一路爬到山顶。":
+            "はじめての日本。浅草寺は人でいっぱい、伏見稲荷の千本鳥居を山頂まで登った。",
+        "和导师聊了论文的第二章，下周前把图重画一遍。": "指導教員と論文の第2章について話した。来週までに図を描き直す。",
+    ]
+
+    /// The same in Traditional Chinese.
+    private static let traditional: [String: String] = [
+        "静安公寓": "靜安公寓", "复旦大学邯郸校区": "復旦大學邯鄲校區", "江湾体育场": "江灣體育場",
+        "外滩": "外灘", "世纪公园": "世紀公園", "静安嘉里中心": "靜安嘉里中心",
+        "新宿华盛顿酒店": "新宿華盛頓酒店", "浅草寺": "淺草寺", "东京塔": "東京鐵塔",
+        "涩谷十字路口": "澀谷十字路口", "一兰拉面 涩谷店": "一蘭拉麵 澀谷店", "京都格兰比亚酒店": "京都格蘭比亞酒店",
+        "伏见稻荷大社": "伏見稻荷大社", "浦东国际机场": "浦東國際機場",
+        "成田国际机场": "成田國際機場", "杭州东站": "杭州東站",
+        "灵隐寺": "靈隱寺", "北京大兴国际机场": "北京大興國際機場", "东京": "東京",
+        "北高峰徒步": "北高峰健行", "外滩晨跑": "外灘晨跑", "东京 · 京都": "東京 · 京都",
+        "第一次去日本。浅草寺人很多，伏见稻荷的千本鸟居一路爬到山顶。":
+            "第一次去日本。淺草寺人很多，伏見稻荷的千本鳥居一路爬到山頂。",
+        "和导师聊了论文的第二章，下周前把图重画一遍。": "和導師聊了論文的第二章，下週前把圖重畫一遍。",
+    ]
+
+    /// Launched with -demoNames en, ja, zh-Hant (or zh): the sample data's names in that
+    /// language. Names that aren't the sample's own are left alone.
     @MainActor
-    static func rename(toEnglish: Bool, in context: ModelContext) {
-        let table = toEnglish ? english : Dictionary(uniqueKeysWithValues: english.map { ($1, $0) })
+    static func rename(to language: String, in context: ModelContext) {
+        let tables = ["en": english, "ja": japanese, "zh-Hant": traditional]
+        // Back to the Simplified original first, whichever language the names are in now.
+        var original: [String: String] = [:]
+        for table in tables.values { for (zh, other) in table { original[other] = zh } }
+        let target = tables[language] ?? [:]
+        func renamed(_ name: String) -> String? {
+            let zh = original[name] ?? name
+            let out = target[zh] ?? zh
+            return out == name ? nil : out
+        }
         for stay in (try? context.fetch(FetchDescriptor<Stay>())) ?? [] {
-            if let name = stay.placeName, let other = table[name] { stay.placeName = other }
+            if let name = stay.placeName, let other = renamed(name) { stay.placeName = other }
+            if let city = stay.city, let other = renamed(city) { stay.city = other }
+            if let note = stay.note, let other = renamed(note) { stay.note = other }
         }
         for trip in (try? context.fetch(FetchDescriptor<Trip>())) ?? [] {
-            if let other = table[trip.title] { trip.title = other }
-            if let other = table[trip.notes] { trip.notes = other }
+            if let other = renamed(trip.title) { trip.title = other }
+            if let other = renamed(trip.notes) { trip.notes = other }
         }
         try? context.save()
     }

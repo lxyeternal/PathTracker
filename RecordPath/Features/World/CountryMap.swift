@@ -69,6 +69,8 @@ struct CityGlow: Identifiable {
     let center: CLLocationCoordinate2D
     let radius: CLLocationDistance
     let days: Int
+    /// The first visit, so cities with as many days keep one order.
+    var since: Date = .distantPast
     var id: String { name }
 
     static func glows(for stays: [Stay]) -> [CityGlow] {
@@ -84,9 +86,10 @@ struct CityGlow: Identifiable {
             let spread = distances[min(distances.count - 1, Int(Double(distances.count) * 0.8))]
             let days = Set(members.map { calendar.startOfDay(for: $0.arrival) }).count
             return CityGlow(name: name, center: CLLocationCoordinate2D(latitude: lat, longitude: lon).onMap,
-                            radius: min(max(spread, 3_000), 30_000), days: days)
+                            radius: min(max(spread, 3_000), 30_000), days: days,
+                            since: members.map(\.arrival).min() ?? .distantPast)
         }
-        .sorted { $0.days > $1.days }
+        .sorted { $0.days != $1.days ? $0.days > $1.days : $0.since != $1.since ? $0.since < $1.since : $0.name < $1.name }
     }
 }
 
@@ -220,11 +223,11 @@ struct CountryMap: View {
     }
 
     private func updateLabels(span: MKCoordinateSpan) {
-        // A label, now a name alone, is about a seventh of the map wide and a twelfth tall.
+        // A label, now a name alone, is about a ninth of the map wide and a twelfth tall.
         var kept: [CityGlow] = []
         for glow in glows where !kept.contains(where: {
             abs($0.center.latitude - glow.center.latitude) < span.latitudeDelta / 12
-                && abs($0.center.longitude - glow.center.longitude) < span.longitudeDelta / 6
+                && abs($0.center.longitude - glow.center.longitude) < span.longitudeDelta / 9
         }) {
             kept.append(glow)
         }

@@ -10,6 +10,8 @@ struct StampArt: View {
     var route: [CGPoint] = []
     /// False for a stamp not yet pressed, shown as a faint outline only.
     var inked = true
+    /// On the dark: a city stamp's ink lightened so it reads as light rather than ink.
+    var night = false
 
     var body: some View {
         let base = Self.size(for: stamp)
@@ -30,12 +32,12 @@ struct StampArt: View {
         switch stamp.kind {
         case .entry, .exit: BorderStamp(stamp: stamp).inkWorn(seed: stamp.seed, inked: inked)
         case .province: ProvinceSealArt(id: stamp.provinceID ?? "").inkWorn(seed: stamp.seed, inked: inked, wear: 0.6)
-        case .city: CityStampArt(stamp: stamp, route: route).inkWorn(seed: stamp.seed, inked: inked)
-        case .special: SpecialStampArt(stamp: stamp).inkWorn(seed: stamp.seed, inked: inked)
+        case .city: CityStampArt(stamp: stamp, route: route, night: night).inkWorn(seed: stamp.seed, inked: inked)
+        case .special: SpecialStampArt(stamp: stamp, night: night).inkWorn(seed: stamp.seed, inked: inked)
         case .set:
             // Solid seals show every speck; they wear less.
             let isSeal = if case .seal = StampSet.named(stamp.code)?.layout { true } else { false }
-            SetStampArt(stamp: stamp).inkWorn(seed: stamp.seed, inked: inked, wear: isSeal ? 0.45 : 1)
+            SetStampArt(stamp: stamp, night: night).inkWorn(seed: stamp.seed, inked: inked, wear: isSeal ? 0.45 : 1)
         }
     }
 
@@ -56,7 +58,7 @@ struct StampArt: View {
             default: CGSize(width: 140, height: 140)
             }
         case .entry, .exit:
-            switch CountryStampStyle.of(stamp.countryCode ?? "").shape {
+            switch CountryStampStyle.of(stamp.countryCode ?? "").shape(for: stamp.kind) {
             case .circle, .octagon, .scalloped: CGSize(width: 140, height: 140)
             case .oval: CGSize(width: 180, height: 118)
             default: CGSize(width: 172, height: 110)
@@ -83,6 +85,7 @@ private struct BorderStamp: View {
     let stamp: Stamp
 
     private var style: CountryStampStyle { CountryStampStyle.of(stamp.countryCode ?? "") }
+    private var shape: StampShape { style.shape(for: stamp.kind) }
     private var ink: Color { style.ink.color }
     private var isEntry: Bool { stamp.kind == .entry }
     private var symbol: String {
@@ -99,9 +102,9 @@ private struct BorderStamp: View {
 
     var body: some View {
         ZStack {
-            StampOutline(shape: style.shape).stroke(ink, lineWidth: 2.8)
-            StampOutline(shape: style.shape, inset: 5.5).stroke(ink, style: StrokeStyle(lineWidth: 0.9, dash: isEntry ? [] : [3, 2]))
-            switch style.shape {
+            StampOutline(shape: shape).stroke(ink, lineWidth: 2.8)
+            StampOutline(shape: shape, inset: 5.5).stroke(ink, style: StrokeStyle(lineWidth: 0.9, dash: isEntry ? [] : [3, 2]))
+            switch shape {
             case .circle, .octagon, .scalloped: round
             default: flat
             }
@@ -134,7 +137,7 @@ private struct BorderStamp: View {
                     .minimumScaleFactor(0.6)
             }
         }
-        .padding(.horizontal, style.shape == .oval ? 26 : (style.shape == .hexagon ? 24 : 14))
+        .padding(.horizontal, shape == .oval ? 26 : (shape == .hexagon ? 24 : 14))
         .padding(.vertical, 10)
     }
 
@@ -189,11 +192,12 @@ enum StampDate {
 /// north you've been: each with its own shape and ink.
 private struct SpecialStampArt: View {
     let stamp: Stamp
+    var night = false
 
     @ViewBuilder
     var body: some View {
         switch stamp.code ?? "" {
-        case "record.high": PeakStamp(stamp: stamp)
+        case "record.high": PeakStamp(stamp: stamp, night: night)
         case let code where code.hasPrefix("record."): DirectionSeal(direction: String(code.dropFirst("record.".count)))
         default: crossing
         }
@@ -201,7 +205,7 @@ private struct SpecialStampArt: View {
 
     private var crossing: some View {
         let style = SpecialStampStyle.of(stamp.code ?? "")
-        let ink = style.ink.color
+        let ink = style.ink.lit(night)
         let isNewYear = (stamp.code ?? "").hasPrefix("newyear")
         return ZStack {
             StampOutline(shape: style.shape).stroke(ink, lineWidth: 2.8)
@@ -264,10 +268,11 @@ private struct SpecialStampArt: View {
 /// on a little map, or a luggage label.
 private struct SetStampArt: View {
     let stamp: Stamp
+    var night = false
 
     var body: some View {
         let set = StampSet.named(stamp.code)
-        let ink = (set?.ink ?? .crimson).color
+        let ink = (set?.ink ?? .crimson).lit(night)
         Group {
             if let set {
                 switch set.layout {
@@ -504,6 +509,7 @@ struct DirectionSeal: View {
 /// The highest point reached: a stamp shaped like a peak.
 private struct PeakStamp: View {
     let stamp: Stamp
+    var night = false
 
     var body: some View {
         GeometryReader { geo in
@@ -524,7 +530,7 @@ private struct PeakStamp: View {
                 .padding(.top, w * 0.12)
                 .padding(.horizontal, w * 0.12)
             }
-            .foregroundStyle(Ink.slate.color)
+            .foregroundStyle(Ink.slate.lit(night))
         }
     }
 
@@ -555,40 +561,54 @@ struct ProvinceSealArt: View {
 
     var body: some View {
         let character = ProvinceSeal.character(for: id)
-        if ProvinceSeal.isCarved(id) {
-            // 白文: the character cut out of solid red.
-            // Cut out of the stone, so the paper shows through, inked or not.
-            ZStack {
-                RoundedRectangle(cornerRadius: 9, style: .continuous).fill(ink)
-                RoundedRectangle(cornerRadius: 6, style: .continuous).inset(by: 6).stroke(.black, lineWidth: 1.4)
-                    .blendMode(.destinationOut)
-                Text(character)
-                    .font(.system(size: 60, weight: .black))
-                    .foregroundStyle(.black)
-                    .offset(y: -1)
-                    .blendMode(.destinationOut)
-            }
-            .compositingGroup()
-        } else {
-            // 朱文: the character standing out in red inside a red frame.
-            RoundedRectangle(cornerRadius: 8, style: .continuous)
-                .inset(by: 3)
-                .stroke(ink, lineWidth: 6)
-                .overlay {
+        let outline = ProvinceSeal.outline(for: id)
+        let round = outline == .circle || outline == .oval
+        Group {
+            if ProvinceSeal.isCarved(id) {
+                // 白文: the character cut out of solid red, so the paper shows through.
+                ZStack {
+                    Self.face(outline).fill(ink)
+                    Self.face(outline, inset: 6).stroke(.black, lineWidth: 1.4)
+                        .blendMode(.destinationOut)
                     Text(character)
-                        .font(.system(size: 58, weight: .heavy))
-                        .foregroundStyle(ink)
+                        .font(.system(size: round ? 50 : 60, weight: .black))
+                        .foregroundStyle(.black)
                         .offset(y: -1)
+                        .blendMode(.destinationOut)
                 }
+                .compositingGroup()
+            } else {
+                // 朱文: the character standing out in red inside a red frame.
+                Self.face(outline, inset: 3)
+                    .stroke(ink, lineWidth: 6)
+                    .overlay {
+                        Text(character)
+                            .font(.system(size: round ? 48 : 58, weight: .heavy))
+                            .foregroundStyle(ink)
+                            .offset(y: -1)
+                    }
+            }
+        }
+        .frame(width: outline == .oval ? 80 : 100, height: 100)
+        .frame(width: 100, height: 100)
+    }
+
+    static func face(_ outline: ProvinceSeal.Outline, inset: CGFloat = 0) -> AnyShape {
+        switch outline {
+        case .square: AnyShape(RoundedRectangle(cornerRadius: max(3, 9 - inset), style: .continuous).inset(by: inset))
+        case .rounded: AnyShape(RoundedRectangle(cornerRadius: max(10, 28 - inset), style: .continuous).inset(by: inset))
+        case .circle: AnyShape(Circle().inset(by: inset))
+        case .oval: AnyShape(Ellipse().inset(by: inset))
         }
     }
 }
 
 // MARK: - City stamps
 
-private struct CityStampArt: View {
+struct CityStampArt: View {
     let stamp: Stamp
     let route: [CGPoint]
+    var night = false
 
     private var style: CityStampStyle {
         CityStampStyle.of(city: stamp.city ?? "", countryCode: stamp.countryCode, coordinate: stamp.coordinate)
@@ -596,7 +616,7 @@ private struct CityStampArt: View {
 
     var body: some View {
         let style = style
-        let ink = style.ink.color
+        let ink = night ? CityStampArt.nightInk(style) : style.ink.color
         ZStack {
             StampOutline(shape: style.shape).stroke(ink, lineWidth: 2.6)
             if style.shape == .circle || style.shape == .scalloped {
@@ -622,7 +642,7 @@ private struct CityStampArt: View {
                     Rectangle().frame(width: 60, height: 0.8)
                     center(style: style, routeSize: CGSize(width: 64, height: 40))
                 }
-                .padding(.horizontal, style.shape == .hexagon ? 26 : 18)
+                .padding(.horizontal, style.shape == .hexagon ? 34 : 18)
             }
         }
         .foregroundStyle(ink)
@@ -632,7 +652,7 @@ private struct CityStampArt: View {
         VStack(spacing: 3) {
             if route.count > 1 {
                 RouteGlyph(points: route)
-                    .stroke(style.ink.color, style: StrokeStyle(lineWidth: 2.2, lineCap: .round, lineJoin: .round))
+                    .stroke(night ? CityStampArt.nightInk(style) : style.ink.color, style: StrokeStyle(lineWidth: 2.2, lineCap: .round, lineJoin: .round))
                     .frame(width: routeSize.width, height: routeSize.height)
                 Image(systemName: style.symbol).font(.system(size: 9, weight: .bold))
             } else {
@@ -641,6 +661,11 @@ private struct CityStampArt: View {
             }
             Text(Self.date(stamp.date)).font(.system(size: 8.5, weight: .bold, design: .monospaced))
         }
+    }
+
+    /// The ink as light on the dark: its own hue, lifted towards white.
+    static func nightInk(_ style: CityStampStyle) -> Color {
+        style.ink.color.mix(with: .white, by: 0.36)
     }
 
     /// Latin names in the condensed face stamps use; anything else in the system face.
@@ -844,6 +869,24 @@ private struct InkWorn: ViewModifier {
 enum BlindStamp {
     static let face = Color(red: 0.75, green: 0.71, blue: 0.62)
     static let shade = Color(red: 0.52, green: 0.47, blue: 0.40).opacity(0.55)
+}
+
+extension Ink {
+    /// The ink as it reads on the dark: lifted towards white, so it shows as light.
+    func lit(_ night: Bool) -> Color { night ? color.mix(with: .white, by: 0.36) : color }
+}
+
+extension StampArt {
+    /// The colour a stamp throws on the dark around it.
+    static func glow(for stamp: Stamp) -> Color {
+        let ink: Ink = switch stamp.kind {
+        case .city: CityStampStyle.of(city: stamp.city ?? "", countryCode: stamp.countryCode, coordinate: stamp.coordinate).ink
+        case .special: (stamp.code ?? "").hasPrefix("record.") && stamp.code != "record.high" ? .cinnabar : SpecialStampStyle.of(stamp.code ?? "").ink
+        case .set: StampSet.named(stamp.code)?.ink ?? .crimson
+        default: .cinnabar
+        }
+        return ink.color.mix(with: .white, by: 0.15)
+    }
 }
 
 extension View {

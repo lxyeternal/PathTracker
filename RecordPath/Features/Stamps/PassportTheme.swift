@@ -145,7 +145,7 @@ struct PassportThemePicker: View {
                 } label: {
                     VStack(spacing: 8) {
                         PassportCover(compact: true, theme: theme)
-                            .frame(width: 44, height: 62)
+                            .frame(width: 62, height: 44)
                             .shadow(color: .black.opacity(selection == theme ? 0.28 : 0.12), radius: selection == theme ? 8 : 3,
                                     y: selection == theme ? 5 : 2)
                             .scaleEffect(selection == theme ? 1.08 : 1)

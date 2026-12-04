@@ -33,12 +33,15 @@
 </p>
 
 <p align="center">
-  <a href="https://apps.apple.com/cn/app/id6827694426"><img src="docs/images/hero/zh/1.jpg" width="130" alt=""></a>
-  <a href="https://apps.apple.com/cn/app/id6827694426"><img src="docs/images/hero/zh/2.jpg" width="130" alt=""></a>
-  <a href="https://apps.apple.com/cn/app/id6827694426"><img src="docs/images/hero/zh/3.jpg" width="130" alt=""></a>
-  <a href="https://apps.apple.com/cn/app/id6827694426"><img src="docs/images/hero/zh/4.jpg" width="130" alt=""></a>
-  <a href="https://apps.apple.com/cn/app/id6827694426"><img src="docs/images/hero/zh/5.jpg" width="130" alt=""></a>
-  <a href="https://apps.apple.com/cn/app/id6827694426"><img src="docs/images/hero/zh/6.jpg" width="130" alt=""></a>
+  <a href="https://apps.apple.com/cn/app/id6827694426"><img src="docs/images/hero/zh/1.jpg" width="180" alt=""></a>
+  <a href="https://apps.apple.com/cn/app/id6827694426"><img src="docs/images/hero/zh/2.jpg" width="180" alt=""></a>
+  <a href="https://apps.apple.com/cn/app/id6827694426"><img src="docs/images/hero/zh/3.jpg" width="180" alt=""></a>
+  <a href="https://apps.apple.com/cn/app/id6827694426"><img src="docs/images/hero/zh/4.jpg" width="180" alt=""></a>
+  <br>
+  <a href="https://apps.apple.com/cn/app/id6827694426"><img src="docs/images/hero/zh/5.jpg" width="180" alt=""></a>
+  <a href="https://apps.apple.com/cn/app/id6827694426"><img src="docs/images/hero/zh/6.jpg" width="180" alt=""></a>
+  <a href="https://apps.apple.com/cn/app/id6827694426"><img src="docs/images/hero/zh/7.jpg" width="180" alt=""></a>
+  <a href="https://apps.apple.com/cn/app/id6827694426"><img src="docs/images/hero/zh/8.jpg" width="180" alt=""></a>
 </p>
 
 <p align="center">

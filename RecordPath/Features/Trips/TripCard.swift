@@ -15,7 +15,7 @@ struct TripCard: View {
     @State private var photoCount = 0
 
     private static var maps: [String: MapBackdrop] = [:]
-    private let height: CGFloat = 200
+    private let height: CGFloat = 150
 
     var body: some View {
         VStack(spacing: 0) {
@@ -23,11 +23,11 @@ struct TripCard: View {
                 ZStack(alignment: .topLeading) {
                     mapLayer(size: geo.size)
                     cityTags(size: geo.size)
-                    DateBadge(interval: trip.interval).padding(12)
+                    DateBadge(interval: trip.interval).padding(10)
                     if !photos.isEmpty {
                         MiniPile(assets: photos)
                             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
-                            .padding(14)
+                            .padding(10)
                     }
                 }
             }
@@ -37,10 +37,10 @@ struct TripCard: View {
             // Two lines, both sides used: the name and its cities on the left, how long and
             // how much as figures on the right.
             HStack(alignment: .center, spacing: 12) {
-                VStack(alignment: .leading, spacing: 5) {
+                VStack(alignment: .leading, spacing: 3) {
                     HStack(spacing: 8) {
-                        Text(trip.coverEmoji).font(.title3)
-                        Text(trip.title).font(.title3.bold()).lineLimit(1).minimumScaleFactor(0.8)
+                        Text(trip.coverEmoji).font(.headline)
+                        Text(trip.title).font(.headline).lineLimit(1).minimumScaleFactor(0.8)
                     }
                     if !cities.isEmpty {
                         Text(cities.prefix(5).map(\.name).joined(separator: " · "))
@@ -49,7 +49,7 @@ struct TripCard: View {
                 }
                 .layoutPriority(1)
                 Spacer(minLength: 0)
-                HStack(alignment: .top, spacing: 18) {
+                HStack(alignment: .top, spacing: 16) {
                     Fact(text: String(localized: "\(days) 天", bundle: .appLanguage))
                     if !cities.isEmpty {
                         Fact(text: String(localized: "\(cities.count) 座城市", bundle: .appLanguage))
@@ -60,7 +60,7 @@ struct TripCard: View {
                 }
                 .fixedSize()
             }
-            .padding(.horizontal, 16).padding(.vertical, 12)
+            .padding(.horizontal, 14).padding(.vertical, 10)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .background(.background.secondary)
@@ -109,7 +109,7 @@ struct TripCard: View {
             // The tag slides inward rather than running off the card; the dot moves with it.
             let half = CGFloat(city.name.count) * (city.name.unicodeScalars.first.map { $0.value > 0x2E80 } == true ? 7.5 : 4.2) + 14
             let point = CGPoint(x: min(max(pin.x, half + 6), size.width - half - 6), y: pin.y)
-            let underBadge = point.x < 100 && point.y < 120
+            let underBadge = point.x < 90 && point.y < 96
             let crowded = placed.contains { abs($0.point.x - point.x) < 70 && abs($0.point.y - point.y) < 34 }
             if !underBadge && !crowded { placed.append((city.name, point)) }
         }
@@ -172,7 +172,8 @@ struct TripCard: View {
     }
 }
 
-/// When, like a page torn from a calendar: the month on a coloured strip, the days large, the year small.
+/// When, like a page torn from a calendar: the month on a coloured strip, the days large. The
+/// year is the heading the card sits under, so it isn't printed again.
 private struct DateBadge: View {
     let interval: DateInterval
 
@@ -188,24 +189,20 @@ private struct DateBadge: View {
                 .textCase(.uppercase)
                 .foregroundStyle(.white)
                 .frame(maxWidth: .infinity)
-                .padding(.vertical, 3)
+                .padding(.vertical, 2)
                 .background(Color.red)
             Text(verbatim: startDay == endDay && sameMonth ? "\(startDay)" : "\(startDay)–\(endDay)")
-                .font(.system(size: 22, weight: .bold, design: .rounded))
+                .font(.system(size: 19, weight: .bold, design: .rounded))
                 .foregroundStyle(.black)
                 .minimumScaleFactor(0.6)
                 .lineLimit(1)
                 .padding(.horizontal, 8)
-                .padding(.top, 2)
-            Text(verbatim: String(calendar.component(.year, from: interval.start)))
-                .font(.caption2.weight(.semibold))
-                .foregroundStyle(.black.opacity(0.55))
-                .padding(.bottom, 4)
+                .padding(.vertical, 3)
         }
-        .frame(minWidth: 64)
+        .frame(minWidth: 54)
         .fixedSize()
         .background(.white)
-        .clipShape(.rect(cornerRadius: 12, style: .continuous))
+        .clipShape(.rect(cornerRadius: 10, style: .continuous))
         .shadow(color: .black.opacity(0.18), radius: 6, y: 3)
     }
 }
@@ -238,13 +235,13 @@ private struct MiniPile: View {
     var body: some View {
         ZStack {
             ForEach(Array(assets.prefix(3).enumerated()).reversed(), id: \.element.localIdentifier) { index, asset in
-                AssetThumbnail(asset: asset, side: 70)
-                    .frame(width: 62, height: 78)
+                AssetThumbnail(asset: asset, side: 60)
+                    .frame(width: 50, height: 64)
                     .clipShape(.rect(cornerRadius: 8, style: .continuous))
                     .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).stroke(.white, lineWidth: 2.5))
                     .shadow(color: .black.opacity(0.25), radius: 4, y: 2)
                     .rotationEffect(.degrees([-8.0, 6, -2][index]))
-                    .offset(x: CGFloat(index) * -22, y: CGFloat(index) * 2)
+                    .offset(x: CGFloat(index) * -18, y: CGFloat(index) * 2)
             }
         }
         .padding(.leading, 44)
@@ -261,7 +258,7 @@ private struct Fact: View {
         let unit = text[cut...].trimmingCharacters(in: .whitespaces).trimmingCharacters(in: CharacterSet(charactersIn: "座张"))
         VStack(spacing: 1) {
             Text(verbatim: String(text[..<cut]))
-                .font(.system(.title3, design: .rounded, weight: .semibold))
+                .font(.system(.headline, design: .rounded, weight: .semibold))
                 .monospacedDigit()
             Text(verbatim: unit).font(.caption2).foregroundStyle(.secondary)
         }

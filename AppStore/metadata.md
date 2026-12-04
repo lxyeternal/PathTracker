@@ -67,18 +67,25 @@
 
 ### 此版本的新增内容 What's New（4000）
 新增
-• 路线回放：在某一天的地图上点“回放”，路线会按当时走的顺序一笔一笔画出来，停留过的地方依次出现。旅程的地图也可以回放。
-• 导入的 GPX 轨迹会点亮护照和印章：轨迹里停留过的地方成为到访记录，和自己记录的一样点亮城市、省份和国家。
-• 整理轨迹：在“设置 › 数据”里，给已有的轨迹去掉定位漂移留下的偏移点。
+• 繁体中文和日语：整个 App、小组件和手表都有，景点、城市的名字和“此生必去”的介绍也跟着语言走。
+• 桌面小组件：转向你足迹的夜色地球、点亮去过国家的地图、今天走过的路线。
+• 添加去过的地方：搜一座城市或一个景点，选去的那一天，就点亮它的城市、省份和国家。
+• “走过的路”可以自选起止时间，也可以只看一个国家、省份或城市。
+• 灵敢足迹等应用导出的 CSV 可以直接导入。
+• 记录被系统中断或暂停太久时，可以通知你。
+• 从“健康”导入的体能训练归进“运动”；地点多了九种类型。
 
 调整
-• 统计页的“走过的路”直接显示在页面上：切换周、月、年就能看到路线跟着变，还多了“总览”。两根手指可以直接放大、缩小地图。
-• 旅人画像重新设计：用你自己这一年画出来的一圈 24 小时光线，哪个钟点出门多，哪里就亮。
-• 旅程里的照片移到了统计数字下面：收起时左右滑动，展开后竖着往下排。
-• 界面更紧凑：圆角更小，统计卡片不再那么高，设置等页面换成了统一的卡片。
+• 护照重新设计成横着拿的一本，可以翻页，入境出境的章形状、大小和角度各不相同；省份、城市和纪念章都换成夜色。
+• “今天”围绕当天的地图重新设计，时间线是一条光。
+• 地点、城市、国家、省份、一段路程的页面都重新设计。
+• 统计、旅程、旅行盲盒和签证夹更紧凑。
 
 修复
-• 导入 GPX 后地图上多出很多长直线：定位漂移的偏移点会在导入时去掉，前一天和后一天之间不再连一条直线，中间隔着航班的画成航线。
+• 同一座城市有时被拆成两座（比如“上海”和“上海市”）。
+• 定位在远处基站之间跳动留下的偏移点。
+• 久停之后补上的那一段不再一律标成“地铁”。
+• 英文界面里几处没有翻译和排版不齐的文字。
 
 ---
 
@@ -135,18 +142,175 @@ About battery: continued use of location in the background can decrease battery 
 
 ### What's New (4000)
 New
-• Route replay: tap Replay on a day's map and the route is drawn in the order you travelled it, with each place appearing as you reach it. A trip's map replays the same way.
-• Imported GPX tracks stamp your passport: the places a track stopped at become visits, lighting up cities, provinces and countries like the ones you record yourself.
-• Tidy Tracks: in Settings › Data, removes stray points left by GPS drift from the tracks you already have.
+• Traditional Chinese and Japanese: the whole app, its widgets and the Watch, with the names of sights and cities and the Places for a Lifetime write-ups in the same language.
+• Home Screen widgets: the Earth at night turned to your footprints, a map with the countries you've visited lit up, and today's route.
+• Add a Place You've Been: search for a city or sight, pick the day, and it lights up its city, province and country.
+• Every Road can show a start and end you choose, or just one country, province or city.
+• CSV files exported by other footprint apps can be imported as they are.
+• A notification when recording is cut off by iOS or paused too long.
+• Workouts imported from Health join your own on the Workouts page; nine more kinds of place.
 
 Changed
-• Every Road is on the Stats tab itself: it redraws as you switch between week, month and year, and has a new All. Pinch to zoom the map with two fingers.
-• The traveller portrait is redesigned around your own year: a ring of 24 rays, brighter in the hours you set out in most.
-• In a trip, photos sit under the numbers: a row to swipe when folded, running down the page when expanded.
-• A tighter look: smaller corners, shorter stats cards, and Settings and other pages in the same card style.
+• The passport is redrawn as a book held sideways that you leaf through, its entry and exit stamps in different shapes, sizes and angles; the province, city and keepsake pages are on the night sky.
+• Today is built around the day's map, with the timeline as a line of light.
+• New pages for a place, a city, a country, a province and a stretch of travel.
+• Stats, Trips, the Travel Blind Box and the Visa Wallet are tighter.
 
 Fixed
-• Long straight lines across the map after importing a GPX file: stray points from GPS drift are left out on import, one day is no longer joined to the next, and a flight between them is drawn as a flight.
+• One city sometimes split in two (“上海” and “上海市”, say).
+• Stray points from a fix jumping between far cell towers.
+• A stretch filled in after a long stay is no longer always marked as a subway ride.
+• Untranslated and uneven English in several places.
+
+---
+
+## 繁體中文
+
+### 名稱 Name（30）
+漫跡 - 足跡記錄
+
+### 副標題 Subtitle（30）
+全天自動記錄你走過的路
+
+### 宣傳文字 Promotional Text（170）
+不用打開，不用記得按開始。漫跡在背景記下你走過的每一條路、停留的每一個地方，一鍵從相簿點亮你去過的城市和國家，每年為你整理一份足跡故事。
+
+### 關鍵字 Keywords（100）
+足跡,軌跡,旅行,地圖,點亮,城市,國家,旅程,定位,記錄,時間軸,年度回顧,里程碑,健行,散步,相簿,打卡,護照,印章
+
+### 描述 Description（4000）
+不用打開，不用記得按開始。你走過的路，漫跡都替你記著。
+
+漫跡在背景全天記錄你的足跡：走過的路線、停留的地點、去過的城市和國家，一天一天攢成一張只屬於你的地圖。
+
+【自動記錄】
+• 口袋裡的手機就夠了，走路、騎車、開車、搭飛機自動區分，用不同顏色畫在地圖上
+• 停留幾分鐘就記成一次到訪，自動認出是哪家店、哪個景點、哪座城市
+• 時間軸按「停留 → 路上 → 停留」排開，每個地點帶上你在那裡拍的照片
+• 三檔精度可選，靜止時自動省電
+
+【從相簿點亮過去】
+• 掃描相簿裡照片和影片的拍攝地點，補上以前去過的所有地方
+• 同一天同一座城市自動合併，已經記錄過的不會重複
+• 照片只在手機上讀取，不會被上傳或複製
+
+【你去過的世界】
+• 點亮地圖：中國 34 個省級行政區和世界各國，一眼看到去過哪裡
+• 國家頁：每座去過的城市一團光，點一下就能打開那座城市
+• 成百上千次到訪按「同一城市的連續幾天」自動整理，按年份瀏覽
+• 自動從足跡裡找出過去的旅行，一鍵收進旅程
+
+【有儀式感的時刻】
+• 第一次到達新的國家和省份，按住點亮，國旗落下、撒下彩紙
+• 入境出境自動蓋章，集齊省份印
+• 年度足跡：發光的城市地圖、轉動的地球、走過的腳印，最後是一張可以分享的海報
+
+【Apple Watch】
+• 打開就是地圖：你的位置、今天的路線
+• 不帶手機也能記錄健行、跑步和騎行，儲存為體能訓練
+• 錶面複雜功能：今天走了多遠、現在在哪
+
+【只屬於你】
+漫跡沒有自己的伺服器。你的軌跡、地點、旅程和照片只儲存在你的裝置和你自己的 iCloud 中，開發者看不到。沒有廣告，沒有第三方追蹤。
+
+關於耗電：在背景持續使用定位會增加耗電，漫跡會在你靜止時自動降低定位頻率，你也可以在設定裡隨時暫停記錄或選擇省電模式。
+
+### 此版本的新增內容 What's New（4000）
+新增
+• 繁體中文和日文：整個 App、小工具和手錶都有，景點、城市的名字和「此生必去」的介紹也跟著語言走。
+• 主畫面小工具：轉向你足跡的夜色地球、點亮去過國家的地圖、今天走過的路線。
+• 新增去過的地方：搜尋一座城市或一個景點，選去的那一天，就點亮它的城市、省份和國家。
+• 「走過的路」可以自選起訖時間，也可以只看一個國家、省份或城市。
+• 其他足跡 App 匯出的 CSV 可以直接匯入。
+• 記錄被系統中斷或暫停太久時，可以通知你。
+• 從「健康」匯入的體能訓練歸進「運動」；地點多了九種類型。
+
+調整
+• 護照重新設計成橫著拿的一本，可以翻頁，入境出境的章形狀、大小和角度各不相同；省份、城市和紀念章都換成夜色。
+• 「今天」圍繞當天的地圖重新設計，時間軸是一條光。
+• 地點、城市、國家、省份、一段路程的頁面都重新設計。
+• 統計、旅程、旅行盲盒和簽證夾更緊湊。
+
+修正
+• 同一座城市有時被拆成兩座（例如「上海」和「上海市」）。
+• 定位在遠處基地台之間跳動留下的偏移點。
+• 久停之後補上的那一段不再一律標成「地鐵」。
+• 英文介面裡幾處沒有翻譯和排版不齊的文字。
+
+---
+
+## 日本語
+
+### 名前 Name（30）
+Waytrace - 足あと記録
+
+### サブタイトル Subtitle（30）
+歩いた道を、一日中自動で記録
+
+### プロモーションテキスト Promotional Text（170）
+アプリを開かなくても、記録ボタンを押さなくても大丈夫。Waytraceは通った道と立ち寄った場所をすべて記録し、写真から訪れた都市や国を灯し、一年をひとつの物語にまとめます。
+
+### キーワード Keywords（100）
+足あと,ライフログ,旅行,旅,地図,マップ,位置情報,記録,タイムライン,訪問,都市,国,散歩,ハイキング,パスポート,スタンプ
+
+### 説明 Description（4000）
+アプリを開かなくても、記録ボタンを押さなくても大丈夫。あなたが歩いた道は、Waytraceが覚えています。
+
+Waytraceはバックグラウンドで一日中あなたの足あとを記録します。通ったルート、立ち寄った場所、訪れた都市と国。一日ずつ積み重なって、あなただけの地図になります。
+
+■ 自動で記録
+• ポケットのiPhoneだけで十分。徒歩、自転車、車、飛行機を自動で見分け、色分けして地図に描きます
+• 数分とどまれば訪問として記録し、お店や名所、都市を自動で認識します
+• タイムラインは「滞在 → 移動 → 滞在」の順に並び、それぞれの場所にそこで撮った写真が添えられます
+• 精度は3段階。止まっているときは自動で省電力に
+
+■ 写真から過去を灯す
+• 写真やビデオの撮影地を読み取り、これまでに訪れた場所を補います
+• 同じ日の同じ都市はひとつにまとめ、記録済みの場所は重複しません
+• 写真はiPhone上で読み取るだけで、アップロードやコピーはしません
+
+■ あなたが訪れた世界
+• 点灯マップ：中国の34の省級行政区と世界の国々。どこへ行ったかがひと目でわかります
+• 国のページ：訪れた都市がひとつずつ光り、タップするとその都市が開きます
+• 何百、何千もの訪問を「同じ都市での連続した日々」にまとめ、年ごとに振り返れます
+• 足あとから過去の旅を見つけ出し、ワンタップで旅にまとめます
+
+■ 心に残る瞬間
+• 新しい国や省に初めて着いたら、長押しで点灯。国旗が降りて紙吹雪が舞います
+• 入国と出国で自動的にスタンプ。省の印も集められます
+• 一年の足あと：光る都市の地図、回る地球、歩いた足あと、そして共有できるポスター
+
+■ Apple Watch
+• 開けばすぐに地図。現在地と今日のルート
+• iPhoneがなくてもハイキング、ランニング、サイクリングを記録し、ワークアウトとして保存
+• コンプリケーションで今日の移動距離と現在地を表示
+
+■ あなただけのもの
+Waytraceは独自のサーバを持ちません。ルート、場所、旅、写真はあなたのデバイスとあなた自身のiCloudにのみ保存され、開発者は見ることができません。広告もサードパーティによるトラッキングもありません。
+
+バッテリーについて：バックグラウンドで位置情報を使い続けると、バッテリーの消費が増えることがあります。Waytraceは止まっているときに位置情報の更新頻度を自動で下げます。設定からいつでも記録を一時停止したり、省電力モードを選んだりできます。
+
+### 新機能 What's New（4000）
+新機能
+• 日本語と繁体字中国語に対応：アプリ全体、ウィジェット、Apple Watchまで。名所や都市の名前、「一生に一度は行きたい場所」の紹介も言語に合わせて表示します。
+• ホーム画面ウィジェット：あなたの足あとへ向いた夜の地球、訪れた国が灯る地図、今日のルート。
+• 訪れた場所を追加：都市や名所を検索して日付を選ぶと、その都市・省・国が灯ります。
+• 「歩いた道」で開始と終了の時刻を選んだり、ひとつの国・省・都市だけを表示したりできます。
+• ほかの足あとアプリから書き出したCSVをそのまま読み込めます。
+• 記録がiOSに止められたり、一時停止が長く続いたりしたときに通知します。
+• 「ヘルスケア」から読み込んだワークアウトは「ワークアウト」にまとまります。場所の種類が9つ増えました。
+
+変更
+• パスポートを横向きの一冊に。ページをめくれて、入国・出国のスタンプは形も大きさも角度もさまざまです。省、都市、記念スタンプのページも夜空に。
+• 「今日」をその日の地図を中心に作り直し、タイムラインは一本の光になりました。
+• 場所、都市、国、省、移動区間のページを作り直しました。
+• 統計、旅、旅のブラインドボックス、ビザウォレットをよりコンパクトに。
+
+修正
+• ひとつの都市が二つに分かれることがある問題（「上海」と「上海市」など）。
+• 遠くの基地局の間を行き来した位置のずれ。
+• 長い滞在のあとに補った区間が、いつも地下鉄と表示される問題。
+• 英語表示で翻訳されていない文字や不ぞろいな表記。
 
 ---
 
@@ -178,5 +342,5 @@ To try the app without walking around: Settings > Light Up from Photos fills in 
 
 ## 截图
 
-- iPhone 6.9 英寸（1320 × 2868）：`AppStore/screenshots/zh-Hans/` 和 `AppStore/screenshots/en/`，各 8 张 JPEG，按文件名顺序上传。
+- iPhone 6.9 英寸（1320 × 2868）：`AppStore/screenshots/zh-Hans/`、`zh-Hant/`、`en/`、`ja/`，各 8 张 JPEG，按文件名顺序上传。
 - Apple Watch：需要真机或手表模拟器截图，见 `AppStore/TESTFLIGHT.md`。

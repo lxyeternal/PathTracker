@@ -74,22 +74,26 @@ struct StampBook {
         var time: [String: TimeInterval] = [:]
         for run in runs { time[run.code, default: 0] += run.end.timeIntervalSince(run.start) }
         home = Nationality.code ?? time.max { $0.value < $1.value }?.key
+        let names = CityNames.canonical(for: sorted)
+        // An airport by its name, anywhere else by its town as the rest of the app names it.
+        func port(_ stay: Stay) -> String? {
+            stay.category == .airport ? stay.displayName : (CityNames.key(stay).flatMap { names[$0] } ?? stay.city ?? stay.placeName)
+        }
 
         for visit in Self.visits(runs, home: home) {
             passport.append(Stamp(id: "entry.\(visit.code).\(Int(visit.start.timeIntervalSince1970))", kind: .entry, date: visit.start,
-                                  countryCode: visit.code, port: Self.port(visit.first), byAir: visit.arrivedByAir,
+                                  countryCode: visit.code, port: port(visit.first), byAir: visit.arrivedByAir,
                                   latitude: visit.first.latitude, longitude: visit.first.longitude))
             // Still there: no exit stamp yet.
             guard let next = visit.next else { continue }
             let days = Calendar.current.days(in: DateInterval(start: visit.start, end: max(visit.end, visit.start))).count
             passport.append(Stamp(id: "exit.\(visit.code).\(Int(visit.start.timeIntervalSince1970))", kind: .exit, date: visit.end,
-                                  countryCode: visit.code, port: Self.port(visit.last),
+                                  countryCode: visit.code, port: port(visit.last),
                                   byAir: visit.last.category == .airport || visit.last.location.distance(from: next.location) > 400_000,
                                   days: days, latitude: visit.last.latitude, longitude: visit.last.longitude))
         }
 
         var seenProvinces = Set<String>()
-        let names = CityNames.canonical(for: sorted)
         var seenCities = Set<String>()
         for stay in sorted {
             if let province = Province.containing(countryCode: stay.countryCode, region: stay.region, city: stay.city),
@@ -297,11 +301,6 @@ struct StampBook {
             }
         }
         return merged
-    }
-
-    /// An airport by its name, anywhere else by its town.
-    private static func port(_ stay: Stay) -> String? {
-        stay.category == .airport ? stay.displayName : (stay.city ?? stay.placeName)
     }
 }
 

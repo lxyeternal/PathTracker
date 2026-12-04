@@ -2,7 +2,7 @@
 line under it on the app's own night sky, a soft light of that screen's colour behind them,
 the screen below in a thin bezel.
 
-    python3 AppStore/tools/frame.py <shots dir> <out dir> <zh|en>
+    python3 AppStore/tools/frame.py <shots dir> <out dir> <zh|zh-Hant|en|ja>
 Shots are 1.png ... 8.png in the order below."""
 import random
 import sys
@@ -14,7 +14,7 @@ SRC, OUT, LANG = sys.argv[1], sys.argv[2], sys.argv[3]
 CAPTIONS = {
     "zh": [
         ("全天自动记录", "放在口袋里，走过的路自己连成线"),
-        ("点亮你的地球", "去过的地方，在夜色里一处处亮起来"),
+        ("点亮你的地球", "去过的地方，一处处亮起来"),
         ("走过的每一条路", "一周、一月、一年，叠成一张图"),
         ("入境出境，自动盖章", "一本只属于你的护照"),
         ("集齐省份印", "34 枚印章，到过就盖上"),
@@ -22,9 +22,29 @@ CAPTIONS = {
         ("这一年的足迹", "把这一年去过的地方讲给你听"),
         ("签证夹", "哪张快到期，申根还能待几天"),
     ],
+    "zh-Hant": [
+        ("全天自動記錄", "放在口袋裡，走過的路自己連成線"),
+        ("點亮你的地球", "去過的地方，一處處亮起來"),
+        ("走過的每一條路", "一週、一月、一年，疊成一張圖"),
+        ("入境出境，自動蓋章", "一本只屬於你的護照"),
+        ("集齊省份印", "34 枚印章，到過就蓋上"),
+        ("每段旅程，自成一冊", "路線、照片、去過的地方都在裡面"),
+        ("這一年的足跡", "把這一年去過的地方講給你聽"),
+        ("簽證夾", "哪張快到期，申根還能待幾天"),
+    ],
+    "ja": [
+        ("一日中、自動で記録", "ポケットに入れておくだけで、道が線になる"),
+        ("地球に灯りをともす", "行った場所が、ひとつずつ灯っていく"),
+        ("歩いたすべての道", "一週間、一か月、一年を一枚の地図に"),
+        ("入国も出国も、自動でスタンプ", "あなただけのパスポート"),
+        ("省の印を集めよう", "34 の印、訪れたら押される"),
+        ("旅は、それぞれ一冊に", "ルートも写真も訪れた場所も、ひとまとめ"),
+        ("この一年の足あと", "一年で訪れた場所を、物語にして"),
+        ("ビザホルダー", "期限の近いビザと、シェンゲンの残り日数"),
+    ],
     "en": [
         ("It records itself", "In your pocket, the day draws its own line"),
-        ("Light up your globe", "Everywhere you've been, glowing at night"),
+        ("Light up your globe", "Everywhere you've been, one by one"),
         ("Every road you took", "A week, a month, a year on one map"),
         ("Stamped on arrival", "A passport that fills itself in"),
         ("Collect every province", "34 seals, stamped when you get there"),
@@ -37,8 +57,16 @@ CAPTIONS = {
 GLOWS = [(64, 132, 255), (255, 176, 72), (255, 196, 92), (214, 74, 74),
          (216, 62, 48), (188, 92, 255), (255, 150, 60), (96, 150, 255)]
 
+PINGFANG = "/System/Library/AssetsV2/com_apple_MobileAsset_Font8/86ba2c91f017a3749571a82f2c6d890ac7ffb2fb.asset/AssetData/PingFang.ttc"
+
 def font(size, headline):
-    if LANG == "zh":
+    if LANG == "zh-Hant":
+        paths = ([("/System/Library/Fonts/Supplemental/Songti.ttc", 2)] if headline else []) + [
+            (PINGFANG, 2), ("/System/Library/Fonts/ヒラギノ角ゴシック W3.ttc", 0)]
+    elif LANG == "ja":
+        paths = ([("/System/Library/Fonts/ヒラギノ明朝 ProN.ttc", 2)] if headline else []) + [
+            ("/System/Library/Fonts/ヒラギノ角ゴシック W3.ttc", 0)]
+    elif LANG == "zh":
         paths = ([("/System/Library/Fonts/Supplemental/Songti.ttc", 0), ("/System/Library/Fonts/Songti.ttc", 0)] if headline else []) + [
             ("/System/Library/Fonts/PingFang.ttc", 0), ("/System/Library/Fonts/Hiragino Sans GB.ttc", 0),
             ("/System/Library/Fonts/STHeiti Medium.ttc", 0)]

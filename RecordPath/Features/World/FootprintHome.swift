@@ -394,8 +394,9 @@ struct FootprintCollections: View {
 
     private var passportRow: some View {
         WideRow {
+            // Landscape, spine along the top, as the passport inside is held.
             PassportCover(compact: true)
-                .frame(width: 52, height: 72)
+                .frame(width: 66, height: 46)
                 .shadow(color: .black.opacity(0.5), radius: 6, y: 3)
         } text: {
             Text("护照与印章").font(.headline).foregroundStyle(.white)
@@ -568,7 +569,7 @@ struct CityCard: View {
             }
             .padding(.horizontal, 14)
             // Above the map's own attribution in the corner.
-            .padding(.bottom, 26)
+            .padding(.bottom, 34)
         }
         .frame(width: Self.size.width, height: Self.size.height)
         .clipShape(.rect(cornerRadius: 12, style: .continuous))

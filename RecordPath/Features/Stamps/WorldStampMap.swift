@@ -61,7 +61,7 @@ struct WorldStampMap: View {
                 .frame(height: 340)
                 .clipShape(.rect(cornerRadius: 16, style: .continuous))
                 .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(.white.opacity(0.08), lineWidth: 1))
-                .overlay(alignment: .bottomLeading) { keyLegend.padding(12) }
+                .overlay(alignment: .bottomTrailing) { keyLegend.padding(12) }
                 .overlay(alignment: .topTrailing) {
                     Button { isFullScreen = true } label: {
                         Image(systemName: "arrow.up.left.and.arrow.down.right")
@@ -159,7 +159,7 @@ struct WorldStampMap: View {
                 .padding(.top, 6)
                 .environment(\.colorScheme, .dark)
             }
-            .overlay(alignment: .bottomLeading) { keyLegend.padding(16) }
+            .overlay(alignment: .bottomTrailing) { keyLegend.padding(16) }
             .environment(\.locale, appLocale)
     }
 

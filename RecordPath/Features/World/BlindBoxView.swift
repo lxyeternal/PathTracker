@@ -66,6 +66,7 @@ private struct BlindBoxSky: View {
 /// Chips that wrap onto the next line instead of running off the side.
 struct WrappingLayout: Layout {
     var spacing: CGFloat = 8
+    var centered = false
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         let width = proposal.width ?? .infinity
@@ -85,17 +86,28 @@ struct WrappingLayout: Layout {
     }
 
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        var x = bounds.minX, y = bounds.minY, row: CGFloat = 0
-        for subview in subviews {
+        // Gather the rows first, so each can be centred when asked.
+        var rows: [[(index: Int, size: CGSize)]] = [[]]
+        var x: CGFloat = 0
+        for (index, subview) in subviews.enumerated() {
             let size = subview.sizeThatFits(.unspecified)
-            if x > bounds.minX, x + size.width > bounds.maxX {
-                y += row + spacing
-                x = bounds.minX
-                row = 0
+            if x > 0, x + size.width > bounds.width {
+                rows.append([])
+                x = 0
             }
-            subview.place(at: CGPoint(x: x, y: y), proposal: ProposedViewSize(size))
+            rows[rows.count - 1].append((index, size))
             x += size.width + spacing
-            row = max(row, size.height)
+        }
+        var y = bounds.minY
+        for row in rows where !row.isEmpty {
+            let width = row.reduce(0) { $0 + $1.size.width } + spacing * CGFloat(row.count - 1)
+            var x = bounds.minX + (centered ? max(0, (bounds.width - width) / 2) : 0)
+            let height = row.map(\.size.height).max() ?? 0
+            for item in row {
+                subviews[item.index].place(at: CGPoint(x: x, y: y), proposal: ProposedViewSize(item.size))
+                x += item.size.width + spacing
+            }
+            y += height + spacing
         }
     }
 }
@@ -381,6 +393,9 @@ struct MysteryBox: View {
     /// 0 shut, 1 lid gone.
     var open: Double
     var glow: Double
+    /// What was asked of it, written on the tag. Nothing chosen: a question mark.
+    var span: BlindBox.Span? = nil
+    var mood: BlindBox.Mood? = nil
 
     private static let kraft = Color(red: 0.80, green: 0.64, blue: 0.44)
     private static let kraftDark = Color(red: 0.60, green: 0.45, blue: 0.29)
@@ -462,23 +477,50 @@ struct MysteryBox: View {
         .blendMode(.multiply)
     }
 
-    /// A luggage tag on its own bit of string, with the one thing it can't tell you.
+    /// What's written on the tag: how long, then the feeling if one was asked for.
+    private var label: [String] {
+        guard let span else { return [] }
+        return [span.title] + (mood.flatMap { $0 == .any ? nil : $0.title }.map { [$0] } ?? [])
+    }
+
+    /// A luggage tag on its own bit of string, with what was asked of the box written on it,
+    /// or the one thing it can't tell you. It swings when the writing changes.
     private var tag: some View {
-        ZStack(alignment: .top) {
+        let ink = Color(red: 0.14, green: 0.13, blue: 0.20)
+        return ZStack(alignment: .top) {
             Rectangle().fill(Self.string).frame(width: 1.4, height: 16).offset(y: -12)
-            UnevenRoundedRectangle(cornerRadii: .init(topLeading: 9, bottomLeading: 3, bottomTrailing: 3, topTrailing: 9), style: .continuous)
-                .fill(Color(red: 0.98, green: 0.95, blue: 0.88))
-                .frame(width: 30, height: 42)
-                .overlay(alignment: .top) { Circle().fill(Self.kraftDark).frame(width: 5, height: 5).padding(.top, 5) }
-                .overlay {
-                    Text(verbatim: "?")
-                        .font(.system(size: 20, weight: .bold, design: .serif))
-                        .foregroundStyle(Color(red: 0.14, green: 0.13, blue: 0.20))
-                        .offset(y: 5)
+            Group {
+                if label.isEmpty {
+                    Text(verbatim: "?").font(.system(size: 20, weight: .bold, design: .serif))
+                } else {
+                    VStack(spacing: 1) {
+                        ForEach(label, id: \.self) { line in
+                            Text(verbatim: line)
+                                .font(.system(size: line == label.first ? 10 : 9, weight: .bold, design: .serif))
+                                .opacity(line == label.first ? 1 : 0.7)
+                        }
+                    }
+                    .lineLimit(1).fixedSize()
+                    .contentTransition(.opacity)
                 }
-                .shadow(color: .black.opacity(0.35), radius: 3, y: 2)
+            }
+            .foregroundStyle(ink)
+            .padding(.top, 13).padding(.bottom, 6).padding(.horizontal, 7)
+            .frame(minWidth: 30, minHeight: 42)
+            .background {
+                UnevenRoundedRectangle(cornerRadii: .init(topLeading: 9, bottomLeading: 3, bottomTrailing: 3, topTrailing: 9), style: .continuous)
+                    .fill(Color(red: 0.98, green: 0.95, blue: 0.88))
+                    .overlay(alignment: .top) { Circle().fill(Self.kraftDark).frame(width: 5, height: 5).padding(.top, 5) }
+                    .shadow(color: .black.opacity(0.35), radius: 3, y: 2)
+            }
         }
-        .rotationEffect(.degrees(9), anchor: .top)
+        .keyframeAnimator(initialValue: 9.0, trigger: label) { content, angle in
+            content.rotationEffect(.degrees(angle), anchor: .top)
+        } keyframes: { _ in
+            SpringKeyframe(26, duration: 0.14, spring: .snappy)
+            SpringKeyframe(-4, duration: 0.3, spring: .smooth)
+            SpringKeyframe(9, duration: 0.5, spring: .bouncy)
+        }
     }
 
     private var lid: some View {
@@ -567,10 +609,11 @@ private struct AirmailStripes: View {
 /// A ticket with a notch either side of the tear line.
 private struct BoardingPassShape: Shape {
     let tear: CGFloat
+    var corner: CGFloat = 22
+    var radius: CGFloat = 10
 
     func path(in rect: CGRect) -> Path {
-        var path = Path(roundedRect: rect, cornerRadius: 22, style: .continuous)
-        let radius: CGFloat = 10
+        var path = Path(roundedRect: rect, cornerRadius: corner, style: .continuous)
         path.addEllipse(in: CGRect(x: rect.minX - radius, y: tear - radius, width: radius * 2, height: radius * 2))
         path.addEllipse(in: CGRect(x: rect.maxX - radius, y: tear - radius, width: radius * 2, height: radius * 2))
         return path
@@ -723,17 +766,22 @@ private struct BlindBoxPlanView: View {
     private var portrait: TravellerPortrait { PlaceSummaries.shared.portrait }
 
     var body: some View {
-        VStack(spacing: 12) {
-            card {
-                if draw.span == .day { dayOut } else { daysAway }
-                if let forecast = plan.forecast {
-                    Divider().overlay(.white.opacity(0.12))
-                    weather(forecast)
+        // Straight on the night, parted by hairlines, so the ticket above stays the one thing.
+        // One place for the whole trip is already on the ticket: no itinerary to say it again.
+        let route = draw.span == .day || !draw.stops.isEmpty
+        VStack(alignment: .leading, spacing: 22) {
+            if route || plan.forecast != nil {
+                section {
+                    if draw.span == .day { dayOut } else if route { daysAway }
+                    if let forecast = plan.forecast { weather(forecast) }
                 }
+                hairline
             }
-            card { playIdeas }
+            section { playIdeas }
+            hairline
             mission
         }
+        .padding(.horizontal, 4)
         .foregroundStyle(.white)
         .task(id: draw.id) {
             if draw.span == .day, let here { plan.drive = await BlindBoxPlanner.drive(from: here, to: draw.place) }
@@ -744,12 +792,14 @@ private struct BlindBoxPlanView: View {
         }
     }
 
-    private func card(@ViewBuilder _ content: () -> some View) -> some View {
-        VStack(alignment: .leading, spacing: 14, content: content)
-            .padding(18)
+    private func section(@ViewBuilder _ content: () -> some View) -> some View {
+        VStack(alignment: .leading, spacing: 16, content: content)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(.white.opacity(0.07), in: .rect(cornerRadius: 22, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(.white.opacity(0.08), lineWidth: 1))
+    }
+
+    private var hairline: some View {
+        LinearGradient(colors: [.white.opacity(0), .white.opacity(0.14), .white.opacity(0)], startPoint: .leading, endPoint: .trailing)
+            .frame(height: 1)
     }
 
     private func heading(_ title: LocalizedStringKey, _ symbol: String) -> some View {
@@ -793,9 +843,6 @@ private struct BlindBoxPlanView: View {
             }
             Spacer(minLength: 0)
         }
-        .padding(18)
-        .background(amber.opacity(0.08), in: .rect(cornerRadius: 22, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(amber.opacity(0.55), style: StrokeStyle(lineWidth: 1.2, dash: [6, 5])))
     }
 
     private var dayOut: some View {
@@ -941,6 +988,9 @@ struct BlindBoxView: View {
     @Environment(LocationEngine.self) private var engine
     @State private var burst: Date?
     @State private var floating = false
+    /// Counts each change of choice, so the box can hop when it hears one.
+    @State private var nudge = 0
+    @Namespace private var picking
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private static let holdDuration = 1.2
@@ -1000,103 +1050,94 @@ struct BlindBoxView: View {
             }
             .padding(.top, 4)
             .frame(maxWidth: .infinity)
-            // The box first: it's what the page is for. What to ask of it sits underneath.
+            // What to ask of it first, then the box, which wears the answer on its tag.
+            spanPicker
+            moodPicker
             box
-            VStack(alignment: .leading, spacing: 16) {
-                spanPicker
-                Rectangle().fill(.white.opacity(0.08)).frame(height: 1)
-                moodPicker
-            }
-            .padding(16)
-            .background(.white.opacity(0.05), in: .rect(cornerRadius: 16, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(.white.opacity(0.08), lineWidth: 1))
         }
     }
 
     private func section(_ title: LocalizedStringKey) -> some View {
-        Text(title).font(.footnote.weight(.semibold)).foregroundStyle(.white.opacity(0.6))
+        Text(title).font(.footnote.weight(.semibold)).foregroundStyle(.white.opacity(0.5))
     }
 
-    /// Chosen: the lighter segment, as the system's own pickers show it on a dark page. Gold is
-    /// kept for the icon and for the one thing to press.
-    private func choice(_ selected: Bool, in shape: some InsettableShape) -> some View {
-        shape.fill(selected ? .white.opacity(0.17) : .white.opacity(0.001))
-            .overlay(shape.strokeBorder(.white.opacity(selected ? 0.16 : 0), lineWidth: 1))
-            .shadow(color: .black.opacity(selected ? 0.25 : 0), radius: 4, y: 2)
-    }
-
-    /// Four lengths of time side by side, the chosen one explained in a line underneath.
+    /// One thin capsule, the chosen length lit by a lighter capsule that slides along it.
     private var spanPicker: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(alignment: .firstTextBaseline) {
-                section("你有多少时间")
-                Spacer()
-                Text(verbatim: span.detail)
-                    .font(.footnote).foregroundStyle(.white.opacity(0.6))
-                    .contentTransition(.opacity)
-                    .id(span)
+        VStack(spacing: 10) {
+            section("你有多少时间")
+            // One size for all four: the largest that lets every length fit.
+            ViewThatFits(in: .horizontal) {
+                spanSegments(.footnote, size: 0)
+                spanSegments(.caption, size: 1)
+                spanSegments(.caption2, size: 2)
             }
-            HStack(spacing: 2) {
-                ForEach(BlindBox.Span.allCases) { option in
-                    let selected = option == span
-                    Button {
-                        withAnimation(.snappy) { span = option; nothing = nil }
-                    } label: {
-                        VStack(spacing: 6) {
-                            Image(systemName: option.symbol).font(.title3)
-                                .foregroundStyle(selected ? AnyShapeStyle(gold) : AnyShapeStyle(.white.opacity(0.55)))
-                                .frame(height: 24)
-                            Text(verbatim: option.title).font(.footnote.weight(.semibold))
-                                .foregroundStyle(.white.opacity(selected ? 1 : 0.8))
-                                .lineLimit(1).minimumScaleFactor(0.7)
-                        }
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 11).padding(.horizontal, 4)
-                        .background { choice(selected, in: RoundedRectangle(cornerRadius: 15, style: .continuous)) }
-                        .contentShape(.rect)
-                    }
-                    .buttonStyle(PressableStyle())
-                    .accessibilityLabel(Text(verbatim: "\(option.title)，\(option.detail)"))
-                    .accessibilityAddTraits(selected ? .isSelected : [])
-                }
-            }
-            .padding(4)
-            .background(.white.opacity(0.07), in: .rect(cornerRadius: 19, style: .continuous))
         }
         .sensoryFeedback(.selection, trigger: span)
     }
 
-    private var moodPicker: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            section("想要什么感觉")
-            ScrollView(.horizontal) {
-                HStack(spacing: 8) {
-                    ForEach(BlindBox.Mood.allCases) { option in
-                        let selected = option == mood
-                        Button {
-                            withAnimation(.snappy) { moodRaw = option.rawValue; nothing = nil }
-                        } label: {
-                            Label {
-                                Text(verbatim: option.title).foregroundStyle(.white)
-                            } icon: {
-                                Image(systemName: option.symbol)
-                                    .foregroundStyle(selected ? AnyShapeStyle(gold) : AnyShapeStyle(.white.opacity(0.55)))
+    private func spanSegments(_ font: Font, size: Int) -> some View {
+            HStack(spacing: 0) {
+                ForEach(BlindBox.Span.allCases) { choice in
+                    let selected = choice == span
+                    Button {
+                        withAnimation(.spring(response: 0.38, dampingFraction: 0.8)) { span = choice; nothing = nil }
+                    } label: {
+                        Text(verbatim: choice.title)
+                            .font(font.weight(.semibold))
+                            .foregroundStyle(.white.opacity(selected ? 1 : 0.55))
+                            .lineLimit(1).fixedSize()
+                            .padding(.horizontal, 7)
+                            .frame(maxWidth: .infinity).frame(height: 34)
+                            .background {
+                                if selected {
+                                    Capsule().fill(.white.opacity(0.16))
+                                        .overlay(Capsule().strokeBorder(amber.opacity(0.45), lineWidth: 1))
+                                        .shadow(color: .orange.opacity(0.25), radius: 8)
+                                        .matchedGeometryEffect(id: "span\(size)", in: picking)
+                                }
                             }
-                            .font(.subheadline.weight(.medium))
-                            .padding(.horizontal, 13).padding(.vertical, 9)
-                            .background(.white.opacity(selected ? 0.17 : 0.07), in: .capsule)
-                            .overlay(Capsule().strokeBorder(.white.opacity(selected ? 0.16 : 0), lineWidth: 1))
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityAddTraits(selected ? .isSelected : [])
+                            .contentShape(.capsule)
                     }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(Text(verbatim: "\(choice.title)，\(choice.detail)"))
+                    .accessibilityAddTraits(selected ? .isSelected : [])
                 }
-                .padding(.horizontal, 16)
             }
-            .scrollIndicators(.hidden)
-            .padding(.horizontal, -16)
+            .padding(3)
+            .background(.white.opacity(0.06), in: .capsule)
+    }
+
+    /// Small capsules in one row; a language with longer words lets them wrap.
+    private var moodPicker: some View {
+        VStack(spacing: 10) {
+            section("想要什么感觉")
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 6) { moodChips }
+                WrappingLayout(spacing: 6, centered: true) { moodChips }
+            }
         }
         .sensoryFeedback(.selection, trigger: moodRaw)
+    }
+
+    @ViewBuilder private var moodChips: some View {
+        ForEach(BlindBox.Mood.allCases) { choice in
+            let selected = choice == mood
+            Button {
+                withAnimation(.spring(response: 0.38, dampingFraction: 0.8)) { moodRaw = choice.rawValue; nothing = nil }
+            } label: {
+                Text(verbatim: choice.title)
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(selected ? AnyShapeStyle(amber) : AnyShapeStyle(.white.opacity(0.6)))
+                    .lineLimit(1)
+                    .fixedSize()
+                    .padding(.horizontal, 11).frame(height: 30)
+                    .background(selected ? amber.opacity(0.14) : .white.opacity(0.05), in: .capsule)
+                    .overlay(Capsule().strokeBorder(selected ? amber.opacity(0.55) : .white.opacity(0.08), lineWidth: 1))
+                    .contentShape(.capsule)
+            }
+            .buttonStyle(.plain)
+            .accessibilityAddTraits(selected ? .isSelected : [])
+        }
     }
 
     private var box: some View {
@@ -1104,29 +1145,26 @@ struct BlindBoxView: View {
         return VStack(spacing: 14) {
             ZStack {
                 // How far the hold has got, drawn round the box.
-                Circle().strokeBorder(.white.opacity(0.07), lineWidth: 1).frame(width: 262, height: 262)
-                Circle().strokeBorder(.white.opacity(0.04), lineWidth: 1).frame(width: 310, height: 310)
+                Circle().strokeBorder(.white.opacity(0.07), lineWidth: 1).frame(width: 214, height: 214)
+                Circle().strokeBorder(.white.opacity(0.04), lineWidth: 1).frame(width: 254, height: 254)
                 Circle()
                     .trim(from: 0, to: holdProgress)
                     .stroke(gold, style: StrokeStyle(lineWidth: 3.5, lineCap: .round))
                     .rotationEffect(.degrees(-90))
-                    .frame(width: 259, height: 259)
+                    .frame(width: 211, height: 211)
                     .shadow(color: .orange.opacity(0.7), radius: 6)
                     .opacity(phase == .choosing ? 1 : 0)
                 Ellipse()
                     .fill(.black.opacity(0.5))
-                    .frame(width: floating ? 150 : 176, height: 18)
-                    .blur(radius: 8)
-                    .offset(y: 112)
-                TimelineView(.animation(paused: holdStart == nil && phase != .opening)) { timeline in
-                    let amount = shake(at: timeline.date)
-                    MysteryBox(open: lidOpen, glow: phase == .opening ? 1 : max(amount, 0.25))
-                        .rotationEffect(.degrees(reduceMotion ? 0 : sin(timeline.date.timeIntervalSinceReferenceDate * 48) * amount * 5))
-                        .scaleEffect(1.22 + amount * 0.07)
-                }
-                .offset(y: floating && holdStart == nil && phase == .choosing ? -8 : 0)
+                    .frame(width: floating ? 124 : 144, height: 15)
+                    .blur(radius: 7)
+                    .offset(y: 92)
+                parcel
+                    .offset(y: floating && holdStart == nil && phase == .choosing ? -6 : 0)
             }
-            .frame(height: 272)
+            .frame(height: 226)
+            .onChange(of: span) { nudge += 1 }
+            .onChange(of: moodRaw) { nudge += 1 }
             .onAppear {
                 guard !reduceMotion else { return }
                 withAnimation(.easeInOut(duration: 2.2).repeatForever(autoreverses: true)) { floating = true }
@@ -1136,6 +1174,7 @@ struct BlindBoxView: View {
             .onChange(of: holdProgress) { holdStart = holdProgress > 0 ? (holdStart ?? .now) : nil }
             .accessibilityElement()
             .accessibilityLabel(Text("盲盒"))
+            .accessibilityValue(Text(verbatim: "\(span.title)，\(mood.title)"))
             .accessibilityHint(Text("长按拆开"))
             .accessibilityAddTraits(.isButton)
             .accessibilityAction { if canOpen, phase == .choosing { open() } }
@@ -1169,6 +1208,24 @@ struct BlindBoxView: View {
                     Text("今天的盒子拆完了，明天再来").font(.subheadline).foregroundStyle(.white.opacity(0.75))
                 }
             }
+        }
+    }
+
+    /// The parcel itself: shakes while held, and hops a little each time the choice changes.
+    private var parcel: some View {
+        TimelineView(.animation(paused: holdStart == nil && phase != .opening)) { timeline in
+            let amount = shake(at: timeline.date)
+            let wobble: Double = reduceMotion ? 0 : sin(timeline.date.timeIntervalSinceReferenceDate * 48) * amount * 5
+            let glow: Double = phase == .opening ? 1 : max(amount, 0.25)
+            MysteryBox(open: lidOpen, glow: glow, span: span, mood: mood)
+                .rotationEffect(.degrees(wobble))
+                .scaleEffect(1.0 + amount * 0.07)
+        }
+        .keyframeAnimator(initialValue: CGFloat.zero, trigger: nudge) { content, lift in
+            content.offset(y: lift)
+        } keyframes: { _ in
+            SpringKeyframe(reduceMotion ? 0 : -14, duration: 0.16, spring: .snappy)
+            SpringKeyframe(0, duration: 0.4, spring: .bouncy)
         }
     }
 
@@ -1400,67 +1457,105 @@ struct BlindBoxView: View {
 
     // MARK: Kept tickets
 
+    /// The kept tickets as small boarding passes in a row: the ones still waiting first, then
+    /// the ones already postmarked.
     private var ticketList: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text("你的登机牌").font(.system(.title3, design: .serif, weight: .bold)).foregroundStyle(.white)
-            if !store.waiting.isEmpty { tickets(store.waiting, title: "在等你") }
-            if !store.arrived.isEmpty { tickets(store.arrived, title: "已经到了") }
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Text("你的登机牌").font(.system(.title3, design: .serif, weight: .bold)).foregroundStyle(.white)
+                Text(verbatim: "\(store.tickets.count)").font(.subheadline).foregroundStyle(.white.opacity(0.45)).monospacedDigit()
+            }
+            .padding(.horizontal, 4)
+            ScrollView(.horizontal) {
+                HStack(alignment: .top, spacing: 14) {
+                    ForEach(store.waiting + store.arrived) { ticket in
+                        Button { viewing = ticket } label: { MiniPass(ticket: ticket) }
+                            .buttonStyle(PressableStyle())
+                    }
+                }
+                .padding(.horizontal, 16)
+                .padding(.vertical, 14)
+            }
+            .scrollIndicators(.hidden)
+            .scrollClipDisabled()
+            .padding(.horizontal, -16)
+            .padding(.vertical, -14)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.top, 10)
+        .padding(.top, 18)
     }
+}
 
-    private func tickets(_ list: [BlindBox.Ticket], title: LocalizedStringKey) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 6) {
-                section(title)
-                Text(verbatim: "\(list.count)").font(.caption2.weight(.bold)).foregroundStyle(.white.opacity(0.5))
-                    .padding(.horizontal, 6).padding(.vertical, 1)
-                    .background(.white.opacity(0.1), in: .capsule)
-            }
-            VStack(spacing: 0) {
-                ForEach(list) { ticket in
-                    Button { viewing = ticket } label: { ticketRow(ticket) }
-                        .buttonStyle(.plain)
-                    if ticket.id != list.last?.id { Divider().overlay(.white.opacity(0.06)).padding(.leading, 82) }
-                }
-            }
-            .background(.white.opacity(0.07), in: .rect(cornerRadius: 22, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(.white.opacity(0.08), lineWidth: 1))
-        }
-    }
+/// A kept ticket, small: the picture, the name, how long it has waited or how soon it was used.
+private struct MiniPass: View {
+    let ticket: BlindBox.Ticket
+    @State private var cover: UIImage?
 
-    private func ticketRow(_ ticket: BlindBox.Ticket) -> some View {
-        let place = ticket.draw.place
-        return HStack(spacing: 14) {
-            if let must = place.mustSee {
-                MustSeeThumb(place: must, lit: ticket.arrived != nil)
-            } else {
-                Image(systemName: place.placeKind.symbol)
-                    .foregroundStyle(gold)
-                    .frame(width: 54, height: 54)
-                    .background(.white.opacity(0.1), in: .rect(cornerRadius: 12, style: .continuous))
-            }
+    private let paper = Color(red: 0.98, green: 0.96, blue: 0.91)
+    private let ink = Color(red: 0.14, green: 0.13, blue: 0.20)
+    private let imageHeight: CGFloat = 86
+    private var place: BlindBox.Place { ticket.draw.place }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            picture.frame(width: 138, height: imageHeight).clipped()
             VStack(alignment: .leading, spacing: 3) {
-                Text(verbatim: place.localizedName).font(.body.weight(.semibold)).foregroundStyle(.white)
-                Label(ticket.draw.span.title, systemImage: ticket.draw.span.symbol)
-                    .font(.caption2.weight(.semibold)).foregroundStyle(.white.opacity(0.5))
-                Text(verbatim: status(ticket)).font(.caption).foregroundStyle(ticket.arrived != nil ? AnyShapeStyle(gold) : AnyShapeStyle(.white.opacity(0.65)))
+                Text(verbatim: place.localizedName)
+                    .font(.system(.subheadline, design: .serif, weight: .bold))
+                    .lineLimit(1).minimumScaleFactor(0.75)
+                Text(verbatim: status)
+                    .font(.caption2.weight(.semibold))
+                    .foregroundStyle(ticket.arrived != nil ? Color(red: 0.70, green: 0.15, blue: 0.13) : ink.opacity(0.5))
+                    .lineLimit(1).minimumScaleFactor(0.8)
             }
-            Spacer(minLength: 0)
-            Image(systemName: "chevron.forward").font(.footnote.weight(.semibold)).foregroundStyle(.white.opacity(0.35))
+            .padding(.horizontal, 11).padding(.top, 9).padding(.bottom, 11)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .padding(.horizontal, 14).padding(.vertical, 10)
-        .contentShape(.rect)
+        .frame(width: 138)
+        .foregroundStyle(ink)
+        .background(paper)
+        .clipShape(BoardingPassShape(tear: imageHeight, corner: 14, radius: 6), style: FillStyle(eoFill: true))
+        .overlay(alignment: .topTrailing) {
+            if let arrived = ticket.arrived {
+                BlindBoxPostmark(date: arrived)
+                    .scaleEffect(0.56)
+                    .frame(width: 50, height: 50)
+                    .rotationEffect(.degrees(-14))
+                    .offset(x: -6, y: imageHeight - 40)
+            }
+        }
+        .shadow(color: .black.opacity(0.4), radius: 10, y: 6)
+        .task(id: place.id) {
+            guard let id = place.mustSeeID else { return }
+            let image = await MustSeePhotos.cover(id)
+            withAnimation(.easeOut(duration: 0.3)) { cover = image }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: "\(place.localizedName)，\(status)"))
     }
 
-    private func status(_ ticket: BlindBox.Ticket) -> String {
+    private var picture: some View {
+        ZStack(alignment: .topTrailing) {
+            if let cover {
+                Image(uiImage: cover).resizable().scaledToFill()
+            } else {
+                LinearGradient(colors: [Color(red: 0.10, green: 0.14, blue: 0.30), Color(red: 0.22, green: 0.27, blue: 0.46)], startPoint: .top, endPoint: .bottom)
+                    .overlay { Image(systemName: place.placeKind.symbol).font(.title2).foregroundStyle(.white.opacity(0.5)) }
+            }
+            LinearGradient(colors: [.black.opacity(0.45), .clear], startPoint: .top, endPoint: .center)
+            Image(systemName: ticket.draw.span.symbol)
+                .font(.caption2.weight(.bold)).foregroundStyle(.white)
+                .padding(9)
+        }
+    }
+
+    private var status: String {
         if let arrived = ticket.arrived {
             let days = BlindBoxDays.between(ticket.kept, arrived)
-            return days == 0 ? String(localized: "当天就到了", bundle: .appLanguage) : String(localized: "\(days) 天后，你到了这里", bundle: .appLanguage)
+            return days == 0 ? String(localized: "当天就到了", bundle: .appLanguage) : String(localized: "\(days) 天后到了", bundle: .appLanguage)
         }
         let days = BlindBoxDays.between(ticket.kept, .now)
-        return days == 0 ? String(localized: "今天收下的", bundle: .appLanguage) : String(localized: "还在等你 · 收下 \(days) 天了", bundle: .appLanguage)
+        return days == 0 ? String(localized: "今天收下的", bundle: .appLanguage) : String(localized: "收下 \(days) 天", bundle: .appLanguage)
     }
 }
 
@@ -1483,36 +1578,39 @@ private struct TicketSheet: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(spacing: 18) {
+                VStack(spacing: 26) {
                     BoardingPass(draw: ticket.draw, arrived: ticket.arrived)
-                    if ticket.arrived == nil {
-                        Button { BlindBoxView.directions(to: place) } label: {
-                            Label("导航过去", systemImage: "arrow.triangle.turn.up.right.diamond.fill")
-                                .font(.headline).foregroundStyle(night)
-                                .frame(maxWidth: .infinity).frame(height: 54)
-                                .background(gold, in: .capsule)
-                        }
-                        .buttonStyle(PressableStyle())
-                    }
                     HStack(spacing: 10) {
+                        if ticket.arrived == nil {
+                            Button { BlindBoxView.directions(to: place) } label: {
+                                action("导航过去", "arrow.triangle.turn.up.right.diamond.fill")
+                            }
+                            .buttonStyle(.glassProminent)
+                            .tint(Color(red: 0.93, green: 0.62, blue: 0.24))
+                        }
                         if let must = place.mustSee {
                             NavigationLink { MustSeePlaceView(place: must) } label: { action("看看这里", "info.circle") }
+                                .buttonStyle(.glass)
                         } else if ticket.arrived != nil {
                             Button { BlindBoxView.directions(to: place) } label: { action("在地图里看看", "map") }
-                        }
-                        if ticket.arrived == nil {
-                            Button { confirming = true } label: { action("撕掉这张", "scissors") }
+                                .buttonStyle(.glass)
                         }
                     }
-                    .buttonStyle(PressableStyle())
                     if ticket.arrived == nil { BlindBoxPlanView(draw: ticket.draw, here: here) }
                 }
                 .padding()
+                .padding(.bottom, 20)
             }
+            .scrollIndicators(.hidden)
             .background { BlindBoxSky(glow: 0.2) }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("关闭", systemImage: "xmark") { dismiss() }
+                }
+                if ticket.arrived == nil {
+                    ToolbarItem(placement: .primaryAction) {
+                        Button("撕掉这张", systemImage: "scissors") { confirming = true }
+                    }
                 }
             }
             .confirmationDialog("撕掉这张登机牌？", isPresented: $confirming, titleVisibility: .visible) {
@@ -1529,10 +1627,9 @@ private struct TicketSheet: View {
 
     private func action(_ title: LocalizedStringKey, _ symbol: String) -> some View {
         Label(title, systemImage: symbol)
-            .font(.subheadline.weight(.semibold)).foregroundStyle(.white)
-            .frame(maxWidth: .infinity).frame(height: 48)
-            .background(.white.opacity(0.08), in: .capsule)
-            .overlay(Capsule().strokeBorder(.white.opacity(0.1), lineWidth: 1))
+            .font(.subheadline.weight(.semibold))
+            .lineLimit(1).minimumScaleFactor(0.8)
+            .frame(maxWidth: .infinity).frame(height: 34)
     }
 }
 

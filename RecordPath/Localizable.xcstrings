@@ -5497,7 +5497,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "周"
+            "value": "週"
           }
         }
       }
@@ -8090,6 +8090,40 @@
         }
       }
     },
+    "%lld 天后到了": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "There %lld day later"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "There %lld days later"
+                }
+              }
+            }
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld日後に到着"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 天後到了"
+          }
+        }
+      }
+    },
     "今天收下的": {
       "localizations": {
         "en": {
@@ -8142,6 +8176,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "還在等你 · 收下 %lld 天了"
+          }
+        }
+      }
+    },
+    "收下 %lld 天": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Kept %lld day"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Kept %lld days"
+                }
+              }
+            }
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld日前から"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "收下 %lld 天"
           }
         }
       }
@@ -16399,7 +16467,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "西端"
+            "value": "最西端"
           }
         },
         "zh-Hant": {
@@ -17088,6 +17156,116 @@
           "stringUnit": {
             "state": "translated",
             "value": "跨年"
+          }
+        }
+      }
+    },
+    "赤道": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Equator"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "赤道"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "赤道"
+          }
+        }
+      }
+    },
+    "日期变更线": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "International Date Line"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "日付変更線"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "日期變更線"
+          }
+        }
+      }
+    },
+    "北极圈": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arctic Circle"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "北極圏"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "北極圈"
+          }
+        }
+      }
+    },
+    "南极圈": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Antarctic Circle"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "南極圏"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "南極圈"
+          }
+        }
+      }
+    },
+    "%@ 跨年": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New Year's Eve %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@年の年越し"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 跨年"
           }
         }
       }
@@ -22161,7 +22339,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@を踏破したのと同じ"
+            "value": "%@を走破"
           }
         },
         "zh-Hant": {
@@ -23085,7 +23263,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@まで行ける距離"
+            "value": "%@まで到達"
           }
         },
         "zh-Hant": {
@@ -32042,6 +32220,50 @@
           "stringUnit": {
             "state": "translated",
             "value": "去掉了 %lld 條停留太短的匯入到訪記錄。"
+          }
+        }
+      }
+    },
+    "轻点下页往后翻，轻点上页往回翻": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tap the lower page to turn forward, the upper page to turn back"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下のページをタップで次へ、上のページで前へ"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "輕點下頁往後翻，輕點上頁往回翻"
+          }
+        }
+      }
+    },
+    "轻点封面，翻开护照": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tap the cover to open your passport"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "表紙をタップしてパスポートを開く"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "輕點封面，翻開護照"
           }
         }
       }

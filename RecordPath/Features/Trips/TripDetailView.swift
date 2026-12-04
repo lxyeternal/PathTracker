@@ -187,7 +187,7 @@ struct TripDetailView: View {
                             .padding(.vertical, 8)
                             .glassEffect(.regular, in: .capsule)
                             .padding(12)
-                            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
+                            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
                     }
                 }
         }

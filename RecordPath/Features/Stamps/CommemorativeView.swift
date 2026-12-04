@@ -2,15 +2,22 @@ import SwiftUI
 import SwiftData
 import CoreLocation
 
-/// The stamps that aren't about one place: the four corners of everywhere you've been and the
-/// highest point, lines crossed, where each year began, and sets of cities.
+/// The stamps that aren't about one place, on the night: the four corners of everywhere
+/// you've been drawn on the map with the highest point, then lines crossed, where each year
+/// began, and sets of cities. A stamp opens as a card.
 struct CommemorativeView: View {
     let book: StampBook
+    let onOpen: (Stamp) -> Void
     @Environment(\.modelContext) private var context
     @State private var highest: Stamp?
     @State private var showsOtherSets = false
 
+    private static let directions = ["north", "south", "west", "east"]
+
     private func special(_ code: String) -> Stamp? { book.specials.first { $0.code == code } }
+    private var corners: [(direction: String, stamp: Stamp)] {
+        Self.directions.compactMap { direction in special("record.\(direction)").map { (direction, $0) } }
+    }
     private var newYears: [Stamp] { book.specials.filter { ($0.code ?? "").hasPrefix("newyear") }.reversed() }
     private var started: [StampSet.Progress] {
         book.sets.filter { !$0.visited.isEmpty }
@@ -20,12 +27,13 @@ struct CommemorativeView: View {
     private var notStarted: [StampSet.Progress] { book.sets.filter(\.visited.isEmpty) }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 18) {
-            corners
+        VStack(alignment: .leading, spacing: 34) {
+            if corners.count == 4 || highest != nil { bounds }
             crossings
             if !newYears.isEmpty { newYearRow }
             sets
         }
+        .padding(.top, 4)
         .task(id: book.since) {
             highest = await HighestPoint.find(container: context.container)
         }
@@ -33,79 +41,54 @@ struct CommemorativeView: View {
 
     // MARK: 四至
 
-    /// The four corners laid out as a compass, the way an old deed names a field's bounds:
-    /// 东至、西至、南至、北至. The highest point sits beneath on its own.
-    private var corners: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            header("你的四至", detail: "去过的最北、最南、最东、最西，和最高的地方")
-            VStack(spacing: 0) {
-                ZStack {
-                    CompassRose()
-                        .frame(width: 132, height: 132)
-                    VStack {
-                        corner("north")
-                        Spacer(minLength: 0)
-                        corner("south")
-                    }
-                    HStack {
-                        corner("west")
-                        Spacer(minLength: 0)
-                        corner("east")
-                    }
+    /// The four corners, the way an old deed names a field's bounds: 东至、西至、南至、北至.
+    /// On the map they mark out the box everything you've seen fits in.
+    private var bounds: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            header("你的四至")
+            if corners.count == 4 {
+                CornersMap(corners: corners, visited: book.countries)
+                    .frame(height: 236)
+                    .background(CornersMap.sea, in: .rect(cornerRadius: 16, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(.white.opacity(0.06), lineWidth: 0.5))
+                    .clipShape(.rect(cornerRadius: 16, style: .continuous))
+            }
+            // The corners and the highest point, each set the same way.
+            Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 6) {
+                if corners.count == 4 {
+                    GridRow { figure(Self.reach(corners[0].direction), corners[0].stamp); figure(Self.reach(corners[1].direction), corners[1].stamp) }
+                    GridRow { figure(Self.reach(corners[2].direction), corners[2].stamp); figure(Self.reach(corners[3].direction), corners[3].stamp) }
                 }
-                .frame(height: 372)
-                .padding(.horizontal, 6)
                 if let highest {
-                    Rectangle().fill(StampPaper.line).frame(height: 0.8).padding(.horizontal, 24).padding(.vertical, 12)
-                    HStack(spacing: 16) {
-                        StampArt(stamp: highest)
-                            .frame(width: 104, height: 96)
-                            .stampIn(highest, delay: 0.3, tilt: highest.tilt * 0.4)
-                        VStack(alignment: .leading, spacing: 3) {
-                            Text("最高").font(.caption.weight(.bold)).tracking(2).foregroundStyle(Self.printed.opacity(0.6))
-                            Text(verbatim: highest.value ?? "").font(.system(.title2, design: .serif, weight: .bold)).foregroundStyle(Self.printed)
-                            Text(CityStampStyle.displayName(highest)).font(.subheadline).foregroundStyle(Self.printed.opacity(0.75))
-                        }
-                        Spacer(minLength: 0)
+                    GridRow {
+                        figure("最高", highest)
+                        Color.clear.gridCellUnsizedAxes([.horizontal, .vertical])
                     }
-                    .padding(.horizontal, 20)
                 }
             }
-            .padding(.vertical, 18)
-            .frame(maxWidth: .infinity)
-            .background { StampPaper(style: .book) }
-            .clipShape(.rect(cornerRadius: 14, style: .continuous))
         }
     }
 
-    static let printed = Color(red: 0.25, green: 0.22, blue: 0.2)
-
-    /// A direction's seal with "北至 雷克雅未克" and how far that is.
-    @ViewBuilder
-    private func corner(_ direction: String) -> some View {
-        let stamp = special("record.\(direction)")
-        VStack(spacing: 5) {
-            Group {
-                if let stamp {
-                    StampArt(stamp: stamp).stampIn(stamp, delay: 0.2, tilt: stamp.tilt * 0.3)
-                } else {
-                    StampArt(stamp: Stamp(id: "special.record.\(direction)", kind: .special, date: .distantPast, code: "record.\(direction)"),
-                             inked: false)
-                }
-            }
-            .frame(width: 56, height: 56)
-            VStack(spacing: 1) {
-                Text(Self.reach(direction)).font(.caption2.weight(.bold)).tracking(1.5).foregroundStyle(Self.printed.opacity(0.55))
-                Text(stamp.map(CityStampStyle.displayName) ?? "—")
-                    .font(.system(.footnote, design: .serif, weight: .semibold))
-                    .foregroundStyle(Self.printed)
+    /// "北至 / 雷克雅未克 / 64°08′N", opening its stamp.
+    private func figure(_ label: LocalizedStringKey, _ stamp: Stamp) -> some View {
+        Button { onOpen(stamp) } label: {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(label)
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(CornersMap.light)
+                Text(verbatim: CityStampStyle.displayName(stamp))
+                    .font(.body.weight(.semibold))
                     .lineLimit(1)
-                if let value = stamp?.value {
-                    Text(verbatim: value).font(.system(size: 10, design: .monospaced)).foregroundStyle(Self.printed.opacity(0.6))
-                }
+                Text(verbatim: stamp.value ?? "")
+                    .font(.footnote.monospacedDigit())
+                    .foregroundStyle(.secondary)
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 4)
+            .padding(.vertical, 6)
+            .contentShape(.rect)
         }
-        .frame(width: 104)
+        .buttonStyle(PressableStyle())
     }
 
     private static func reach(_ direction: String) -> LocalizedStringKey {
@@ -120,180 +103,309 @@ struct CommemorativeView: View {
     // MARK: Lines crossed
 
     private var crossings: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            header("跨越", detail: "一生可能只有一次")
-            LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 12) {
-                ForEach(["equator", "dateline", "arctic", "antarctic"], id: \.self) { code in
-                    if let stamp = special(code) {
-                        crossing(stamp, earned: true)
-                    } else if code == "equator" || code == "dateline" {
-                        // Waiting, faintly. The polar ones stay out of sight until they happen.
-                        crossing(Stamp(id: "special.\(code)", kind: .special, date: .distantPast, code: code,
-                                       value: code == "equator" ? "0°00′" : "180°"), earned: false)
+        VStack(alignment: .leading, spacing: 14) {
+            header("跨越")
+            let items = crossingItems
+            VStack(spacing: 22) {
+                ForEach(Array(stride(from: 0, to: items.count, by: 2)), id: \.self) { row in
+                    HStack(spacing: 16) {
+                        ForEach(items[row..<min(row + 2, items.count)], id: \.id) { stamp in
+                            crossing(stamp)
+                        }
                     }
+                    .frame(maxWidth: .infinity)
                 }
             }
-            .padding(14)
-            .background { StampPaper(style: .book) }
-            .clipShape(.rect(cornerRadius: 14, style: .continuous))
         }
     }
 
-    private func crossing(_ stamp: Stamp, earned: Bool) -> some View {
-        VStack(spacing: 6) {
-            Group {
-                if earned {
-                    StampArt(stamp: stamp).stampIn(stamp, delay: 0.3, tilt: stamp.tilt * 0.6)
-                } else {
-                    StampArt(stamp: stamp, inked: false)
-                }
+    /// Lines crossed, then the equator and the date line waiting if not yet. The polar
+    /// circles stay out of sight until they happen.
+    private var crossingItems: [Stamp] {
+        ["equator", "dateline", "arctic", "antarctic"].compactMap { code in
+            special(code) ?? ((code == "equator" || code == "dateline")
+                ? Stamp(id: "waiting.\(code)", kind: .special, date: .distantPast, code: code, value: code == "equator" ? "0°00′" : "180°")
+                : nil)
+        }
+        .sorted { ($0.date == .distantPast ? 1 : 0) < ($1.date == .distantPast ? 1 : 0) }
+    }
+
+    /// Every stamp in the same box, so a round one and a long one weigh about the same.
+    @ViewBuilder
+    private func crossing(_ stamp: Stamp) -> some View {
+        if stamp.date != .distantPast {
+            Button { onOpen(stamp) } label: {
+                GlowingStamp(stamp: stamp)
+                    .frame(width: 140, height: 104)
+                    .stampIn(stamp, delay: 0.3, tilt: stamp.tilt * 0.6)
+                    .contentShape(.rect)
             }
-            .frame(height: 104)
-            Text(earned ? CityStampStyle.displayName(stamp) : (stamp.code == "equator" ? String(localized: "还没跨过赤道", bundle: .appLanguage)
-                                                                         : String(localized: "还没越过日期变更线", bundle: .appLanguage)))
-                .font(.caption.weight(earned ? .semibold : .regular))
-                .foregroundStyle(Color(red: 0.3, green: 0.27, blue: 0.24).opacity(earned ? 1 : 0.55))
-                .lineLimit(1)
+            .buttonStyle(PressableStyle())
+            .frame(maxWidth: .infinity)
+        } else {
+            WaitingStamp(stamp: stamp)
+                .frame(width: 140, height: 104)
+                .frame(maxWidth: .infinity)
+                .accessibilityLabel(stamp.code == "equator" ? String(localized: "还没跨过赤道", bundle: .appLanguage)
+                                                            : String(localized: "还没越过日期变更线", bundle: .appLanguage))
         }
     }
 
     // MARK: New Year's Eves
 
     private var newYearRow: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            header("跨年", detail: "每一年，从哪里开始")
+        VStack(alignment: .leading, spacing: 14) {
+            header("跨年")
             ScrollView(.horizontal) {
-                LazyHStack(spacing: 14) {
+                LazyHStack(spacing: 18) {
                     ForEach(newYears) { stamp in
-                        VStack(spacing: 4) {
-                            StampArt(stamp: stamp)
+                        Button { onOpen(stamp) } label: {
+                            GlowingStamp(stamp: stamp)
                                 .frame(width: 104, height: 104)
                                 .stampIn(stamp, delay: 0.2, tilt: stamp.tilt * 0.6)
-                            Text(CityStampStyle.displayName(stamp))
-                                .font(.caption.weight(.semibold))
-                                .foregroundStyle(Color(red: 0.3, green: 0.27, blue: 0.24))
-                                .lineLimit(1)
-                                .frame(width: 104)
                         }
+                        .buttonStyle(PressableStyle())
                     }
                 }
-                .padding(14)
+                .padding(.horizontal, 4)
             }
             .scrollIndicators(.hidden)
-            .background { StampPaper(style: .book) }
-            .clipShape(.rect(cornerRadius: 14, style: .continuous))
+            .scrollClipDisabled()
         }
     }
 
     // MARK: Sets
 
     private var sets: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            header("套章", detail: "集齐一组城市，盖一枚联合章")
+        VStack(alignment: .leading, spacing: 14) {
+            header("套章")
             if started.isEmpty {
                 Text("去过其中任何一座城市，这一套就会出现在这里。")
                     .font(.subheadline).foregroundStyle(.secondary)
                     .padding(.horizontal, 4)
             }
-            ForEach(started) { progress in SetRow(progress: progress) }
-            if !notStarted.isEmpty {
-                DisclosureGroup(isExpanded: $showsOtherSets.animation(.smooth)) {
-                    VStack(spacing: 10) {
-                        ForEach(notStarted) { progress in SetRow(progress: progress) }
-                    }
-                    .padding(.top, 10)
-                } label: {
-                    Text("还有 \(notStarted.count) 套").font(.subheadline.weight(.medium))
+            VStack(spacing: 22) {
+                ForEach(started) { progress in SetRow(progress: progress, onOpen: onOpen) }
+                if showsOtherSets {
+                    ForEach(notStarted) { progress in SetRow(progress: progress, onOpen: onOpen) }
                 }
-                .padding(.horizontal, 4)
-                .tint(.secondary)
+            }
+            if !notStarted.isEmpty {
+                Button {
+                    withAnimation(.smooth(duration: 0.4)) { showsOtherSets.toggle() }
+                } label: {
+                    HStack(spacing: 5) {
+                        if showsOtherSets { Text("收起") } else { Text("还有 \(notStarted.count) 套") }
+                        Image(systemName: "chevron.down")
+                            .font(.caption.weight(.semibold))
+                            .rotationEffect(.degrees(showsOtherSets ? 180 : 0))
+                    }
+                    .font(.subheadline.weight(.semibold))
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 2)
+                }
+                .buttonStyle(.glass)
+                .frame(maxWidth: .infinity)
+                .padding(.top, 4)
             }
         }
     }
 
-    private func header(_ title: LocalizedStringKey, detail: LocalizedStringKey) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(title).font(.title3.bold())
-            Text(detail).font(.footnote).foregroundStyle(.secondary)
-        }
-        .padding(.horizontal, 4)
-        .padding(.top, 6)
+    private func header(_ title: LocalizedStringKey) -> some View {
+        Text(title).font(.title3.bold()).padding(.horizontal, 4)
     }
 }
 
-/// A compass rose in fine ink: rings, sixteen ticks, and an eight-pointed star.
-private struct CompassRose: View {
+/// Any stamp as light on the dark: pressed in its own colour, lifted towards white, glowing.
+struct GlowingStamp: View {
+    let stamp: Stamp
+    var glow: CGFloat = 9
+
     var body: some View {
-        Canvas { context, size in
-            let c = CGPoint(x: size.width / 2, y: size.height / 2)
-            let r = min(size.width, size.height) / 2
-            let ink = Color(red: 0.32, green: 0.29, blue: 0.26)
-            for (radius, width) in [(r - 1, 0.9), (r - 6, 0.5), (r * 0.36, 0.6)] {
-                context.stroke(Path(ellipseIn: CGRect(x: c.x - radius, y: c.y - radius, width: radius * 2, height: radius * 2)),
-                               with: .color(ink.opacity(0.7)), lineWidth: width)
-            }
-            for i in 0..<32 {
-                let a = Double(i) / 32 * 2 * .pi
-                let inner = r - (i % 4 == 0 ? 12 : 9)
-                var tick = Path()
-                tick.move(to: CGPoint(x: c.x + inner * sin(a), y: c.y - inner * cos(a)))
-                tick.addLine(to: CGPoint(x: c.x + (r - 6) * sin(a), y: c.y - (r - 6) * cos(a)))
-                context.stroke(tick, with: .color(ink.opacity(0.6)), lineWidth: 0.6)
-            }
-            // Each point is two halves, one filled and one open, as compass roses are engraved.
-            func point(angle: Double, length: CGFloat, width: CGFloat) {
-                let tip = CGPoint(x: c.x + length * sin(angle), y: c.y - length * cos(angle))
-                let left = CGPoint(x: c.x + width * sin(angle - .pi / 2), y: c.y - width * cos(angle - .pi / 2))
-                let right = CGPoint(x: c.x + width * sin(angle + .pi / 2), y: c.y - width * cos(angle + .pi / 2))
-                var dark = Path(); dark.addLines([c, tip, right]); dark.closeSubpath()
-                var light = Path(); light.addLines([c, tip, left]); light.closeSubpath()
-                context.fill(dark, with: .color(ink.opacity(0.85)))
-                context.fill(light, with: .color(StampPaper.color))
-                context.stroke(light, with: .color(ink.opacity(0.85)), lineWidth: 0.6)
-            }
-            for i in 0..<4 { point(angle: Double(i) * .pi / 2 + .pi / 4, length: r * 0.5, width: r * 0.09) }
-            for i in 0..<4 { point(angle: Double(i) * .pi / 2, length: r - 14, width: r * 0.12) }
-            context.fill(Path(ellipseIn: CGRect(x: c.x - 2.5, y: c.y - 2.5, width: 5, height: 5)), with: .color(ink))
+        Group {
+            if stamp.kind == .city { StampWithRoute(stamp: stamp, night: true) } else { StampArt(stamp: stamp, night: true) }
         }
+        .shadow(color: StampArt.glow(for: stamp).opacity(0.95), radius: glow)
     }
 }
 
-/// One set: its stamp (faint until complete), the cities in it, and how many are done.
+/// A stamp not earned yet: its outline only, faint on the dark.
+private struct WaitingStamp: View {
+    let stamp: Stamp
+
+    var body: some View {
+        Color.white.opacity(0.12)
+            // The blind impression's shape, so no worn specks show in the outline.
+            .mask { StampArt(stamp: stamp, inked: false, night: true) }
+    }
+}
+
+/// The corners of everywhere you've been on a dark map, framed by the box they make.
+private struct CornersMap: View {
+    let corners: [(direction: String, stamp: Stamp)]
+    let visited: Set<String>
+    @State private var appeared = false
+
+    /// Warm, like a lamp seen from far off.
+    static let light = Color(red: 1.0, green: 0.84, blue: 0.6)
+    /// The sea at night, a shade above the page.
+    static let sea = Color(red: 0.035, green: 0.04, blue: 0.055)
+
+    /// Where the map is centred and how many points a degree is.
+    private struct Frame {
+        var latitude: Double, longitude: Double, scale: Double, squeeze: Double, size: CGSize
+
+        func point(_ latitude: Double, _ longitude: Double) -> CGPoint {
+            CGPoint(x: size.width / 2 + (longitude - self.longitude) * squeeze * scale,
+                    y: size.height / 2 - (latitude - self.latitude) * scale)
+        }
+
+        /// From the atlas's 0…1 square to here.
+        var atlas: CGAffineTransform {
+            let n = AtlasShapes.north, s = AtlasShapes.south
+            return CGAffineTransform(a: 360 * squeeze * scale, b: 0, c: 0, d: (n - s) * scale,
+                                     tx: size.width / 2 - (180 + longitude) * squeeze * scale,
+                                     ty: size.height / 2 - (n - latitude) * scale)
+        }
+    }
+
+    private var points: [CLLocationCoordinate2D] {
+        corners.map(\.stamp.coordinate)
+    }
+
+    private func frame(in size: CGSize) -> Frame {
+        let lats = points.map(\.latitude), lons = points.map(\.longitude)
+        let minLat = lats.min() ?? 0, maxLat = lats.max() ?? 0, minLon = lons.min() ?? 0, maxLon = lons.max() ?? 0
+        let latitude = (minLat + maxLat) / 2, longitude = (minLon + maxLon) / 2
+        let squeeze = max(0.3, cos(latitude * .pi / 180))
+        // Room round the box for the labels and the glow.
+        let width = Double(size.width) - 64, height = Double(size.height) - 64
+        let scale = min(width / max((maxLon - minLon) * squeeze, 2), height / max(maxLat - minLat, 2))
+        return Frame(latitude: latitude, longitude: longitude, scale: scale, squeeze: squeeze, size: size)
+    }
+
+    var body: some View {
+        GeometryReader { proxy in
+            let frame = frame(in: proxy.size)
+            let byDirection = Dictionary(corners.map { ($0.direction, $0.stamp) }, uniquingKeysWith: { a, _ in a })
+            ZStack(alignment: .topLeading) {
+                Canvas { context, size in
+                    // Meridians and parallels, finer the closer in.
+                    let step: Double = frame.scale > 40 ? 1 : frame.scale > 12 ? 5 : frame.scale > 4 ? 10 : 30
+                    var grid = Path()
+                    for lon in stride(from: -180.0, through: 180, by: step) {
+                        let x = frame.point(0, lon).x
+                        guard x > -1, x < size.width + 1 else { continue }
+                        grid.move(to: CGPoint(x: x, y: 0)); grid.addLine(to: CGPoint(x: x, y: size.height))
+                    }
+                    for lat in stride(from: -90.0, through: 90, by: step) {
+                        let y = frame.point(lat, 0).y
+                        guard y > -1, y < size.height + 1 else { continue }
+                        grid.move(to: CGPoint(x: 0, y: y)); grid.addLine(to: CGPoint(x: size.width, y: y))
+                    }
+                    context.stroke(grid, with: .color(.white.opacity(0.05)), style: StrokeStyle(lineWidth: 0.5, dash: [1.5, 2.5]))
+
+                    let atlas = frame.atlas
+                    context.fill(AtlasShapes.land().applying(atlas), with: .color(.white.opacity(0.05)))
+                    // Countries you've been to give off a little light of their own.
+                    var lit = context
+                    lit.addFilter(.shadow(color: Self.light.opacity(0.35), radius: 8))
+                    for code in visited {
+                        lit.fill(AtlasShapes.country(code).applying(atlas), with: .color(Self.light.opacity(0.11)))
+                    }
+
+                    // The box the four corners make.
+                    if let north = byDirection["north"]?.latitude, let south = byDirection["south"]?.latitude,
+                       let west = byDirection["west"]?.longitude, let east = byDirection["east"]?.longitude {
+                        let a = frame.point(north, west), b = frame.point(south, east)
+                        let box = Path(CGRect(x: a.x, y: a.y, width: b.x - a.x, height: b.y - a.y))
+                        context.fill(box, with: .color(Self.light.opacity(0.03)))
+                        context.stroke(box, with: .color(Self.light.opacity(0.5)), style: StrokeStyle(lineWidth: 0.8, dash: [3, 3]))
+                    }
+                }
+
+                ForEach(Array(corners.enumerated()), id: \.element.direction) { index, corner in
+                    marker(at: frame.point(corner.stamp.latitude, corner.stamp.longitude), direction: corner.direction)
+                        .opacity(appeared ? 1 : 0)
+                        .scaleEffect(appeared ? 1 : 0.4)
+                        .animation(.spring(response: 0.5, dampingFraction: 0.7).delay(0.15 + Double(index) * 0.12), value: appeared)
+                }
+            }
+        }
+        .onAppear { appeared = true }
+        .accessibilityHidden(true)
+    }
+
+    /// A point of light, its direction's character set outside the box.
+    private func marker(at point: CGPoint, direction: String) -> some View {
+        let offset: CGSize = switch direction {
+        case "north": CGSize(width: 0, height: -15)
+        case "south": CGSize(width: 0, height: 15)
+        case "east": CGSize(width: 15, height: 0)
+        default: CGSize(width: -15, height: 0)
+        }
+        return ZStack {
+            Circle().fill(Self.light.opacity(0.45)).frame(width: 30, height: 30).blur(radius: 8)
+            Circle().fill(.white).frame(width: 7, height: 7).shadow(color: Self.light, radius: 5)
+            Text(verbatim: DirectionSeal.character(direction))
+                .font(.caption2.weight(.bold))
+                .foregroundStyle(Self.light)
+                .offset(offset)
+        }
+        .position(point)
+    }
+}
+
+/// One set: its stamp (faint until complete), the cities in it, and how far along.
 private struct SetRow: View {
     let progress: StampSet.Progress
+    let onOpen: (Stamp) -> Void
 
     private var ghost: Stamp {
         Stamp(id: "set.\(progress.group.id)", kind: .set, date: .distantPast, code: progress.group.id)
     }
 
     var body: some View {
-        HStack(spacing: 14) {
+        let light = progress.group.ink.lit(true)
+        HStack(spacing: 16) {
             Group {
                 if let stamp = progress.stamp {
-                    StampArt(stamp: stamp).stampIn(stamp, delay: 0.3, tilt: stamp.tilt * 0.4)
+                    Button { onOpen(stamp) } label: {
+                        GlowingStamp(stamp: stamp).stampIn(stamp, delay: 0.3, tilt: stamp.tilt * 0.4)
+                    }
+                    .buttonStyle(PressableStyle())
                 } else {
-                    StampArt(stamp: ghost, inked: false)
+                    WaitingStamp(stamp: ghost)
                 }
             }
-            .frame(width: 88, height: 88)
-            VStack(alignment: .leading, spacing: 6) {
+            .frame(width: 76, height: 76)
+
+            VStack(alignment: .leading, spacing: 7) {
                 HStack(alignment: .firstTextBaseline) {
-                    Text(verbatim: progress.group.localizedName).font(.headline)
+                    Text(verbatim: progress.group.localizedName).font(.headline).lineLimit(1)
                     Spacer()
                     Text(verbatim: "\(progress.visited.count) / \(progress.group.members.count)")
                         .font(.subheadline.weight(.semibold)).monospacedDigit()
-                        .foregroundStyle(progress.isComplete ? progress.group.ink.color : .secondary)
+                        .foregroundStyle(progress.isComplete ? light : .secondary)
                 }
-                ProgressView(value: Double(progress.visited.count), total: Double(progress.group.members.count))
-                    .tint(progress.group.ink.color)
+                // How far along, as a line of light.
+                GeometryReader { proxy in
+                    let share = Double(progress.visited.count) / Double(max(progress.group.members.count, 1))
+                    ZStack(alignment: .leading) {
+                        Capsule().fill(.white.opacity(0.08))
+                        Capsule().fill(light)
+                            .frame(width: max(3, proxy.size.width * share))
+                            .shadow(color: light.opacity(0.8), radius: 4)
+                    }
+                }
+                .frame(height: 3)
                 members
             }
         }
-        .padding(14)
-        .background(.background.secondary, in: .rect(cornerRadius: 22, style: .continuous))
+        .padding(.horizontal, 4)
     }
 
-    /// The cities, the ones visited in full colour.
+    /// The cities, the ones visited lit.
     private var members: some View {
         progress.group.members.enumerated().reduce(Text(verbatim: "")) { text, item in
             let visited = progress.visited[item.element] != nil

@@ -34,6 +34,22 @@ struct CountryStampStyle {
     let ink: Ink
     let shape: StampShape
 
+    /// The shape of one stamp: leaving is pressed with a different stamp from arriving, the
+    /// way a round entry stamp sits next to a boxy exit one in a real passport.
+    func shape(for kind: Stamp.Kind) -> StampShape {
+        guard kind == .exit else { return shape }
+        return switch shape {
+        case .circle: .rectangle
+        case .octagon: .oval
+        case .scalloped: .rounded
+        case .rectangle: .circle
+        case .rounded: .octagon
+        case .oval: .circle
+        case .hexagon: .rounded
+        case .ticket: .octagon
+        }
+    }
+
     static func of(_ code: String) -> CountryStampStyle {
         let seed = StampSeed.of(code)
         let fallbackShapes: [StampShape] = [.rectangle, .rounded, .circle, .oval, .octagon, .hexagon, .ticket]
@@ -80,9 +96,15 @@ struct CountryStampStyle {
     ]
 }
 
-/// China's provinces by their one-character name, the way they're carved on seals.
+/// China's provinces by their one-character name, the way they're carved on seals: in
+/// Traditional characters when the app reads Traditional Chinese or Japanese.
 enum ProvinceSeal {
     static func character(for id: String) -> String {
+        let simplified = simplifiedCharacter(for: id)
+        return appLocalization == "zh-Hant" || appLocalization == "ja" ? simplified.traditional : simplified
+    }
+
+    private static func simplifiedCharacter(for id: String) -> String {
         switch id {
         case "beijing": "京"; case "tianjin": "津"; case "hebei": "冀"; case "shanxi": "晋"; case "neimenggu": "蒙"
         case "liaoning": "辽"; case "jilin": "吉"; case "heilongjiang": "黑"; case "shanghai": "沪"; case "jiangsu": "苏"
@@ -99,6 +121,14 @@ enum ProvinceSeal {
     /// characters standing out of the stone.
     static func isCarved(_ id: String) -> Bool {
         (Province.all.firstIndex { $0.id == id } ?? 0) % 3 != 1
+    }
+
+    /// The stone's face: a page of seals mixes square, round, oval and softened square ones.
+    enum Outline { case square, rounded, circle, oval }
+
+    static func outline(for id: String) -> Outline {
+        let pattern: [Outline] = [.square, .circle, .rounded, .oval, .square, .rounded, .circle, .square, .oval]
+        return pattern[(Province.all.firstIndex { $0.id == id } ?? 0) % pattern.count]
     }
 }
 
@@ -130,12 +160,15 @@ struct CityStampStyle {
 
     static func of(city: String, countryCode: String?, coordinate: CLLocationCoordinate2D) -> CityStampStyle {
         if let entry = match(city: city, countryCode: countryCode, coordinate: coordinate) {
-            return CityStampStyle(title: entry.title, motto: entry.motto, symbol: entry.symbol, ink: entry.ink, shape: entry.shape)
+            return CityStampStyle(title: stampCase(entry.localizedName),
+                                  motto: motto(entry.motto, title: entry.localizedName, countryCode: countryCode),
+                                  symbol: entry.symbol, ink: entry.ink, shape: entry.shape)
         }
         let seed = StampSeed.of("\(countryCode ?? "")|\(city)")
         let shapes: [StampShape] = [.circle, .scalloped, .octagon, .rounded, .hexagon]
         let symbols = ["building.2.fill", "house.fill", "tree.fill", "signpost.right.fill", "map.fill", "leaf.fill"]
-        return CityStampStyle(title: city, motto: nil, symbol: symbols[Int((seed >> 4) % UInt64(symbols.count))],
+        return CityStampStyle(title: stampCase(inAppLanguage(city, countryCode: countryCode)), motto: countryLine(countryCode),
+                              symbol: symbols[Int((seed >> 4) % UInt64(symbols.count))],
                               ink: Ink.everyday[Int(seed % UInt64(Ink.everyday.count))],
                               shape: shapes[Int((seed >> 12) % UInt64(shapes.count))])
     }
@@ -176,8 +209,48 @@ struct CityStampStyle {
               zh: zh, en: en)
     }
 
-    /// A city's name under its stamp: the stamp itself is printed the way the place writes its
-    /// name (東京, PARIS), the label follows the app's language (东京 / Tokyo).
+    /// Latin names are cut in capitals, the way stamps print them.
+    private static func stampCase(_ name: String) -> String {
+        name.unicodeScalars.allSatisfy { $0.value < 0x0250 } ? name.uppercased() : name
+    }
+
+    /// The line under a stamp's name in a script the app's language reads: Traditional where
+    /// that's the script, and in English the country instead of a Chinese nickname.
+    /// A motto that only repeats the name ("TOKYO" under TOKYO) gives way to the country.
+    private static func motto(_ motto: String?, title: String, countryCode: String?) -> String? {
+        guard let motto else { return countryLine(countryCode) }
+        guard CityNames.hasHan(motto) else {
+            return motto.caseInsensitiveCompare(title) == .orderedSame ? countryLine(countryCode) : motto
+        }
+        switch appLocalization {
+        case "zh-Hans": return motto
+        case "zh-Hant", "ja": return motto.traditional
+        default: return countryLine(countryCode)
+        }
+    }
+
+    /// The country under a stamp's name, so the date isn't printed on it twice.
+    private static func countryLine(_ countryCode: String?) -> String? {
+        let country = WorldInsights.countryName(code: countryCode ?? "", fallback: nil)
+        return country.isEmpty ? nil : stampCase(country)
+    }
+
+    /// A recorded name with no stamp of its own, in the app's script; romanised in English.
+    private static func inAppLanguage(_ city: String, countryCode: String?) -> String {
+        if let converted = CityNames.inAppScript(city, countryCode: countryCode) { return converted }
+        guard !appLocalization.hasPrefix("zh"), appLocalization != "ja", !CityNames.fitsAppLanguage(city) else { return city }
+        // Pinyin only reads right for Chinese places; Japanese kanji would come out as Mandarin.
+        let chinese = ["CN", "HK", "MO", "TW"].contains(countryCode ?? "")
+        guard chinese || !CityNames.hasHan(city) else { return city }
+        var name = city
+        for suffix in ["市", "区", "县"] where chinese && name.count > 2 && name.hasSuffix(suffix) { name.removeLast() }
+        guard let latin = name.applyingTransform(.toLatin, reverse: false)?
+            .applyingTransform(.stripDiacritics, reverse: false) else { return city }
+        let joined = latin.replacingOccurrences(of: " ", with: "")
+        return joined.prefix(1).uppercased() + joined.dropFirst()
+    }
+
+    /// A city's name beside its stamp, in the app's language (东京 / 東京 / Tokyo).
     static func displayName(_ stamp: Stamp) -> String {
         guard let city = stamp.city else { return "" }
         return match(city: city, countryCode: stamp.countryCode, coordinate: stamp.coordinate)?.localizedName ?? city

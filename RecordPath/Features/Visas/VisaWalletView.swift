@@ -38,6 +38,12 @@ struct VisaWalletView: View {
                     .transition(.asymmetric(insertion: .opacity.combined(with: .offset(y: 40)).animation(Self.spring.delay(0.12)),
                                             removal: .opacity.animation(.easeOut(duration: 0.15))))
                     Color.clear.frame(height: pileHeight)
+                } else if documents.all.count == 1, let only = documents.all.first {
+                    // One card: nothing to choose between, so its details sit right under it.
+                    card(only)
+                    VisaDetails(document: only) { editing = EditorRequest(document: only) } onDelete: {
+                        documents.delete(only)
+                    }
                 } else {
                     WalletSummary(documents: documents.sorted)
                         .transition(.opacity)
@@ -45,10 +51,6 @@ struct VisaWalletView: View {
                     if let schengen = documents.sorted.first(where: { $0.isSchengen && !$0.isExpired }) {
                         SchengenCard(visa: schengen).transition(.opacity)
                     }
-                    Text("签证信息只保存在你的 iCloud 里。识别在手机上完成，画面和照片不会保存或上传。")
-                        .font(.footnote).foregroundStyle(.secondary)
-                        .padding(.horizontal, 4)
-                        .transition(.opacity)
                 }
             }
             .padding(.horizontal)
@@ -118,13 +120,15 @@ struct VisaWalletView: View {
     }
 
     private func card(_ document: TravelDocument) -> some View {
-        VisaCard(document: document)
-            .cardSheen(selected == document.id)
+        let alone = documents.all.count == 1
+        return VisaCard(document: document)
+            .cardSheen(selected == document.id || alone)
             .matchedGeometryEffect(id: document.id, in: namespace)
             .shadow(color: .black.opacity(0.08), radius: 1.5, y: -1)
             .shadow(color: .black.opacity(0.12), radius: 14, y: selected == document.id ? 10 : -2)
             .contentShape(.rect(cornerRadius: 16))
             .onTapGesture {
+                guard !alone else { return }
                 withAnimation(Self.spring) {
                     selected = selected == document.id ? nil : document.id
                     scroll.scrollTo(edge: .top)
@@ -232,20 +236,21 @@ struct EditorRequest: Identifiable {
 
 // MARK: - Summary
 
-/// One quiet line over the cards: how many are good, and the next to run out.
+/// One quiet line over the cards: how many are good, and, when one is running out, which.
+/// Each card carries its own countdown, so the rest go unsaid.
 private struct WalletSummary: View {
     let documents: [TravelDocument]
 
     var body: some View {
         let valid = documents.filter { !$0.isExpired && $0.kind != .passport }
-        let next = documents.filter { !$0.isExpired }.min { $0.expires < $1.expires }
+        let next = documents.filter { !$0.isExpired && $0.isExpiringSoon }.min { $0.expires < $1.expires }
         VStack(alignment: .leading, spacing: 4) {
             Text(String(localized: "\(valid.count) 张有效签证", bundle: .appLanguage))
                 .font(.title2.weight(.bold))
                 .contentTransition(.numericText())
             if let next {
                 HStack(spacing: 6) {
-                    Circle().fill(next.isExpiringSoon ? Color.orange : .green).frame(width: 7, height: 7)
+                    Circle().fill(Color.orange).frame(width: 7, height: 7)
                     Text(String(localized: "\(next.kind == .passport ? String(localized: "护照", bundle: .appLanguage) : next.countryName) \(next.daysLeft()) 天后到期", bundle: .appLanguage))
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
@@ -316,6 +321,9 @@ private struct WalletEmptyState: View {
                 .buttonStyle(.glass)
                 .controlSize(.large)
             }
+            Text("签证信息只保存在你的 iCloud 里。识别在手机上完成，画面和照片不会保存或上传。")
+                .font(.footnote).foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
         }
         .padding(.top, 24)
     }
@@ -529,8 +537,7 @@ struct VisaDetails: View {
         }
         if let post = document.post, !post.isEmpty { items.append(("签发地", post.capitalized)) }
         if !document.holder.isEmpty { items.append(("持有人", document.holder)) }
-        if let issued = document.issued { items.append(("签发日期", issued.formatted(Date.FormatStyle(date: .abbreviated, time: .omitted, locale: appLocale)))) }
-        items.append(("到期日期", document.expires.formatted(Date.FormatStyle(date: .abbreviated, time: .omitted, locale: appLocale))))
+        // The issue and expiry dates already head the countdown above.
         return VStack(alignment: .leading, spacing: 16) {
             LazyVGrid(columns: [GridItem(.flexible(), alignment: .topLeading), GridItem(.flexible(), alignment: .topLeading)],
                       alignment: .leading, spacing: 16) {
@@ -602,6 +609,8 @@ struct VisaEditor: View {
                         .cardRowInsets(EdgeInsets())
                         .cardSectionClear()
                         .animation(.smooth, value: preview)
+                } footer: {
+                    Text("签证信息只保存在你的 iCloud 里。识别在手机上完成，画面和照片不会保存或上传。")
                 }
                 if let reading { readingNote(reading) }
                 CardSection {
@@ -696,56 +705,5 @@ struct VisaEditor: View {
                     .foregroundStyle(reading.verified ? .green : .blue)
             }
         }
-    }
-}
-
-// MARK: - Shelf
-
-/// The way into the wallet from the passport: the cards fanned, and what needs attention.
-struct VisaShelf: View {
-    private var documents = TravelDocuments.shared
-
-    var body: some View {
-        let sorted = documents.sorted
-        NavigationLink(value: VisaWalletRoute()) {
-            HStack(spacing: 16) {
-                ZStack {
-                    if sorted.isEmpty {
-                        RoundedRectangle(cornerRadius: 10, style: .continuous)
-                            .strokeBorder(.tertiary, style: StrokeStyle(lineWidth: 1.2, dash: [4, 3]))
-                            .frame(width: 84, height: 54)
-                            .overlay(Image(systemName: "plus").font(.title3.weight(.semibold)).foregroundStyle(.secondary))
-                    } else {
-                        ForEach(Array(sorted.prefix(3).enumerated().reversed()), id: \.element.id) { index, document in
-                            VisaCard(document: document)
-                                .frame(width: 84)
-                                .shadow(color: .black.opacity(0.14), radius: 4, y: 2)
-                                .rotationEffect(.degrees(Double(index) * -6), anchor: .bottomLeading)
-                                .offset(x: CGFloat(index) * 4, y: CGFloat(index) * -3)
-                        }
-                    }
-                }
-                .frame(width: 96, height: 70)
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("签证夹").font(.headline)
-                    Text(subtitle(sorted)).font(.subheadline).foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                Spacer(minLength: 0)
-                Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(.tertiary)
-            }
-            .padding(14)
-            .background(.background.secondary, in: .rect(cornerRadius: 14, style: .continuous))
-        }
-        .buttonStyle(PressableStyle())
-    }
-
-    private func subtitle(_ sorted: [TravelDocument]) -> String {
-        guard !sorted.isEmpty else { return String(localized: "拍下护照上的签证，记住每张什么时候到期", bundle: .appLanguage) }
-        if let soon = sorted.first(where: \.isExpiringSoon) {
-            return String(localized: "\(soon.kind == .passport ? String(localized: "护照", bundle: .appLanguage) : soon.countryName) 还剩 \(soon.daysLeft()) 天到期", bundle: .appLanguage)
-        }
-        let valid = sorted.filter { !$0.isExpired && $0.kind != .passport }.count
-        return String(localized: "\(valid) 张有效签证", bundle: .appLanguage)
     }
 }

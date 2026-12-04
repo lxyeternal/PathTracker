@@ -6,11 +6,65 @@ struct StampBookRoute: Hashable {}
 /// and a stamp for every city, each pressed the first time it's seen.
 struct StampBookView: View {
     private var summaries = PlaceSummaries.shared
-    private var insights: LightUpInsights { summaries.lightUp }
-    private var book: StampBook { summaries.stamps }
+    private var insights: LightUpInsights {
+        var insights = summaries.lightUp
+        #if DEBUG
+        // With -passportSample, a well-travelled album as well, so busy pages can be checked.
+        if ProcessInfo.processInfo.arguments.contains("-passportSample") {
+            let sample: [(String, [String], Int)] = [
+                ("sichuan", ["成都", "乐山"], 6), ("yunnan", ["大理", "丽江"], 8), ("guangdong", ["广州", "深圳"], 4),
+                ("shaanxi", ["西安"], 3), ("xinjiang", ["乌鲁木齐", "喀什"], 9), ("hainan", ["三亚"], 5),
+                ("chongqing", ["重庆"], 3), ("fujian", ["厦门", "泉州"], 4), ("gansu", ["敦煌"], 3),
+            ]
+            for (index, (id, cities, days)) in sample.enumerated() where insights.provinces[id] == nil {
+                var visit = LightUpInsights.Visit()
+                let start = Calendar.current.date(from: DateComponents(year: 2024, month: 1 + index, day: 6)) ?? .now
+                visit.firstVisit = start
+                visit.days = Set((0..<days).compactMap { Calendar.current.date(byAdding: .day, value: $0, to: start) })
+                for (rank, city) in cities.enumerated() { visit.cities[city] = 10 - rank }
+                insights.provinces[id] = visit
+            }
+        }
+        #endif
+        return insights
+    }
+    private var book: StampBook {
+        var book = summaries.stamps
+        #if DEBUG
+        // With -passportSample, enough cities that a country folds past two rows.
+        if ProcessInfo.processInfo.arguments.contains("-passportSample") {
+            let sample: [(String, Double, Double)] = [
+                ("成都", 30.573, 104.066), ("西安", 34.341, 108.940), ("大理", 25.606, 100.267), ("厦门", 24.480, 118.089),
+                ("三亚", 18.253, 109.512), ("重庆", 29.563, 106.551), ("苏州", 31.299, 120.585), ("敦煌", 40.142, 94.662),
+            ]
+            for (index, (city, lat, lon)) in sample.enumerated() where !book.cities.contains(where: { $0.city == city }) {
+                let date = Calendar.current.date(from: DateComponents(year: 2024, month: 1 + index, day: 6)) ?? .now
+                book.cities.append(Stamp(id: "sample.city.\(city)", kind: .city, date: date, countryCode: "CN",
+                                         city: city, latitude: lat, longitude: lon))
+            }
+            // And lines crossed and New Years seen in, so the keepsakes show lit.
+            let specials: [Stamp] = [
+                Stamp(id: "sample.equator", kind: .special, date: Calendar.current.date(from: DateComponents(year: 2025, month: 3, day: 2)) ?? .now,
+                      countryCode: "SG", city: "新加坡", latitude: 1.35, longitude: 103.82, code: "equator", value: "0°00′"),
+                Stamp(id: "sample.arctic", kind: .special, date: Calendar.current.date(from: DateComponents(year: 2025, month: 12, day: 20)) ?? .now,
+                      countryCode: "NO", city: "特罗姆瑟", latitude: 69.65, longitude: 18.96, code: "arctic", value: "66°33′"),
+                Stamp(id: "sample.newyear.2025", kind: .special, date: Calendar.current.date(from: DateComponents(year: 2025, month: 1, day: 1)) ?? .now,
+                      countryCode: "AU", city: "悉尼", latitude: -33.87, longitude: 151.21, code: "newyear.2025", value: "2025"),
+                Stamp(id: "sample.newyear.2026", kind: .special, date: Calendar.current.date(from: DateComponents(year: 2026, month: 1, day: 1)) ?? .now,
+                      countryCode: "CN", city: "杭州", latitude: 30.27, longitude: 120.16, code: "newyear.2026", value: "2026"),
+            ]
+            for stamp in specials where !book.specials.contains(where: { $0.code == stamp.code }) { book.specials.append(stamp) }
+        }
+        #endif
+        return book
+    }
     @State private var scope = Scope.passport
     @State private var openProvince: Province?
+    @State private var showProvince: Province?
     @State private var openCountry: CountrySummary?
+    @State private var openStamp: Stamp?
+    @State private var showCity: CityRoute?
+    @State private var showDay: DayRoute?
     @State private var shareImage: Image?
 
     enum Scope: Hashable { case passport, provinces, cities, keepsakes }
@@ -30,7 +84,7 @@ struct StampBookView: View {
                 case .passport: world
                 case .provinces: china
                 case .cities: cities
-                case .keepsakes: CommemorativeView(book: book)
+                case .keepsakes: CommemorativeView(book: book) { openStamp = $0 }
                 }
             }
             .padding(.horizontal)
@@ -48,28 +102,36 @@ struct StampBookView: View {
                 }
             }
         }
-        // Unlit provinces have nothing to open yet: a gentle note instead of an empty page.
+        // A seal on the map opens as a card: pressed again if it's been earned, waiting if not.
         .sheet(item: $openProvince) { province in
-            ContentUnavailableView {
-                Label {
-                    Text("还没盖上“\(ProvinceSeal.character(for: province.id))”")
-                } icon: {
-                    ProvinceSealArt(id: province.id)
-                        .frame(width: 64, height: 64)
-                        .inkWorn(seed: StampSeed.of(province.id), inked: false)
+            SealCard(province: province, visit: insights.provinces[province.id]) {
+                openProvince = nil
+                Task {
+                    try? await Task.sleep(for: .milliseconds(350))
+                    showProvince = province
                 }
-            } description: {
-                Text("去过\(province.name)之后，这枚印会盖上。")
+            } onClose: {
+                openProvince = nil
             }
-            .overlay(alignment: .topTrailing) {
-                Button("关闭", systemImage: "xmark") { openProvince = nil }
-                    .labelStyle(.iconOnly)
-                    .buttonStyle(.glass)
-                    .buttonBorderShape(.circle)
-                    .padding()
-            }
-            .presentationDetents([.height(300)])
+            .presentationDetents([.height(insights.provinces[province.id] == nil ? 296 : 384)])
         }
+        .navigationDestination(item: $showProvince) { ProvinceDetailView(province: $0) }
+        .sheet(item: $openStamp) { stamp in
+            let city = stamp.kind == .city ? citySummary(for: stamp) : nil
+            StampCard(stamp: stamp, days: city?.days) {
+                openStamp = nil
+                Task {
+                    try? await Task.sleep(for: .milliseconds(350))
+                    // A city's page if its stays are known; otherwise the day the stamp was pressed.
+                    if let city { showCity = CityRoute(key: city.key, name: city.name) } else { showDay = DayRoute(day: stamp.date) }
+                }
+            } onClose: {
+                openStamp = nil
+            }
+            .presentationDetents([.height(388)])
+        }
+        .navigationDestination(item: $showCity) { CityDetailView(route: $0) }
+        .navigationDestination(item: $showDay) { DayPage(day: $0.day) }
         .task(id: insights.provinces.count + insights.countries.count) { renderShareImage() }
     }
 
@@ -81,9 +143,21 @@ struct StampBookView: View {
             ContentUnavailableView("还没有城市章", systemImage: "seal",
                                    description: Text("每到一座新城市，就会得到一枚它的纪念章，中间印着你那天走过的路。"))
         } else {
-            ProgressHeader(lit: book.cities.count, total: nil, title: "收集的城市章", tint: .indigo,
-                           detail: String(localized: "中间的线条，是你第一天在那里走过的路", bundle: .appLanguage))
-            CityStampBook(book: book)
+            StampTally(count: book.cities.count, title: "收集的城市章",
+                       detail: String(localized: "\(Set(book.cities.compactMap(\.countryCode)).count) 个国家和地区", bundle: .appLanguage))
+            CityStampWall(book: book) { openStamp = $0 }
+                .padding(.top, 6)
+        }
+    }
+
+    /// The city a stamp was pressed for, matched by country and name ("杭州" or "杭州市").
+    private func citySummary(for stamp: Stamp) -> CitySummary? {
+        guard let name = stamp.city else { return nil }
+        let bare = name.hasSuffix("市") ? String(name.dropLast()) : name
+        let names: Set<String> = [name, bare, bare + "市"]
+        return summaries.world.cities.first { city in
+            city.countryCode == stamp.countryCode
+                && (names.contains(city.name) || names.contains(String(city.key.split(separator: "|").last ?? "")))
         }
     }
 
@@ -91,44 +165,21 @@ struct StampBookView: View {
 
     private var china: some View {
         VStack(alignment: .leading, spacing: 18) {
-            ProgressHeader(lit: insights.provinces.count, total: Province.all.count,
-                           title: "盖上的省份印", tint: Ink.cinnabar.color)
-            ProvinceTileMap(insights: insights, linksLitTiles: true, animates: true) { openProvince = $0 }
-                .padding(14)
-                .background { StampPaper(style: .seals) }
-                .clipShape(.rect(cornerRadius: 14, style: .continuous))
+            ProvinceSealHeader(count: insights.provinces.count, total: Province.all.count,
+                               cities: Set(insights.provinces.values.flatMap { $0.cities.keys }).count)
+            ProvinceTileMap(insights: insights, animates: true, night: true) { openProvince = $0 }
+                .padding(16)
+                .background(.background.secondary, in: .rect(cornerRadius: 16, style: .continuous))
             if !litProvinces.isEmpty {
-                VStack(spacing: 0) {
-                    ForEach(litProvinces, id: \.province.id) { item in
-                        NavigationLink(value: item.province) {
-                            HStack(spacing: 12) {
-                                StampArt(stamp: Stamp(id: "province.\(item.province.id)", kind: .province, date: item.visit.firstVisit,
-                                                      provinceID: item.province.id))
-                                    .frame(width: 30, height: 30)
-                                Text(item.province.name).font(.body.weight(.semibold))
-                                // Municipalities are their own city; don't say "上海 上海".
-                                Text(item.visit.topCities.filter { $0 != item.province.name && $0 != item.province.chineseName }
-                                        .prefix(3).listed)
-                                    .font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
-                                Spacer()
-                                Text("\(item.visit.days.count) 天").font(.subheadline).foregroundStyle(.secondary).monospacedDigit()
-                                Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(.tertiary)
-                            }
-                            .padding(.horizontal, 16).padding(.vertical, 12)
-                            .contentShape(.rect)
-                        }
-                        .buttonStyle(.plain)
-                        if item.province.id != litProvinces.last?.province.id { Divider().padding(.leading, 16) }
-                    }
-                }
-                .background(.background.secondary, in: .rect(cornerRadius: 12, style: .continuous))
+                ProvinceTimeline(items: litProvinces.reversed())
+                    .padding(.top, 6)
             }
         }
     }
 
     private var litProvinces: [(province: Province, visit: LightUpInsights.Visit)] {
         Province.all.compactMap { p in insights.provinces[p.id].map { (p, $0) } }
-            .sorted { $0.visit.days.count > $1.visit.days.count }
+            .sorted { $0.visit.firstVisit < $1.visit.firstVisit }
     }
 
     // MARK: World
@@ -144,12 +195,36 @@ struct StampBookView: View {
         return insights.countries
     }
 
+    /// Launched with -passportSample: a well-travelled passport, so busy pages can be checked.
+    private var passportBook: StampBook {
+        #if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("-passportSample") {
+            var sample = book
+            let trips: [(String, String, Int)] = [
+                ("TH", "SUVARNABHUMI", 6), ("SG", "CHANGI", 3), ("FR", "CHARLES DE GAULLE", 9), ("IT", "FIUMICINO", 5),
+                ("US", "SAN FRANCISCO", 12), ("KR", "INCHEON", 4), ("AU", "SYDNEY", 10), ("IS", "KEFLAVÍK", 7),
+            ]
+            var date = Calendar.current.date(from: DateComponents(year: 2025, month: 2, day: 8)) ?? .now
+            var stamps: [Stamp] = []
+            for (code, port, days) in trips {
+                let out = date.addingTimeInterval(Double(days) * 86_400)
+                stamps.append(Stamp(id: "sample.in.\(code)", kind: .entry, date: date, countryCode: code, port: port, byAir: true))
+                stamps.append(Stamp(id: "sample.out.\(code)", kind: .exit, date: out, countryCode: code, port: port, byAir: true, days: days))
+                date = out.addingTimeInterval(41 * 86_400)
+            }
+            sample.passport = stamps + book.passport
+            sample.countries.formUnion(trips.map(\.0))
+            return sample
+        }
+        #endif
+        return book
+    }
+
     private var world: some View {
         VStack(alignment: .leading, spacing: 18) {
-            PassportBook(book: book) { stamp in
+            PassportBook(book: passportBook) { stamp in
                 openCountry = summaries.world.countries.first { $0.code == stamp.countryCode }
             }
-            VisaShelf()
             WorldStampMap(visited: mapCountries, countries: summaries.world.countries,
                           cities: mapCountries == insights.countries ? book.cities : [], continentsVisited: insights.continentsVisited) { openCountry = $0 }
                 .padding(.top, 6)
@@ -169,43 +244,6 @@ struct StampBookView: View {
     }
 }
 
-private struct ProgressHeader: View {
-    let lit: Int
-    /// Nil when there's no whole to count towards, like cities.
-    let total: Int?
-    let title: LocalizedStringKey
-    let tint: Color
-    var detail: String?
-
-    var body: some View {
-        HStack(spacing: 16) {
-            if let total {
-                ZStack {
-                    Circle().stroke(tint.opacity(0.15), lineWidth: 8)
-                    Circle()
-                        .trim(from: 0, to: total > 0 ? CGFloat(lit) / CGFloat(total) : 0)
-                        .stroke(tint.gradient, style: StrokeStyle(lineWidth: 8, lineCap: .round))
-                        .rotationEffect(.degrees(-90))
-                    Text("\(Int((Double(lit) / Double(max(total, 1)) * 100).rounded()))%")
-                        .font(.system(.subheadline, design: .rounded, weight: .semibold))
-                }
-                .frame(width: 64, height: 64)
-            }
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(.subheadline).foregroundStyle(.secondary)
-                HStack(alignment: .firstTextBaseline, spacing: 4) {
-                    Text("\(lit)").font(.system(size: 34, weight: .bold, design: .rounded)).contentTransition(.numericText())
-                    if let total { Text("/ \(total)").font(.title3).foregroundStyle(.secondary) }
-                }
-                if let detail { Text(detail).font(.footnote).foregroundStyle(.secondary) }
-            }
-            Spacer()
-        }
-        .padding(16)
-        .background(.background.secondary, in: .rect(cornerRadius: 14, style: .continuous))
-    }
-}
-
 /// The 34 divisions as seals placed roughly where they are: pressed in red where you've been,
 /// a faint outline waiting where you haven't. Drawn on its own paper.
 struct ProvinceTileMap: View {
@@ -216,6 +254,8 @@ struct ProvinceTileMap: View {
     var linksLitTiles = false
     /// Seals not seen before are pressed in one by one. Off where the map is rendered to an image.
     var animates = false
+    /// On the dark: pressed seals glow, the rest are faint, and the country shows as a soft light.
+    var night = false
     var onSelect: (Province) -> Void = { _ in }
 
     var body: some View {
@@ -223,6 +263,21 @@ struct ProvinceTileMap: View {
             let spacing: CGFloat = showsLabels ? 6 : 3
             let side = (proxy.size.width - spacing * CGFloat(Province.columns - 1)) / CGFloat(Province.columns)
             ZStack(alignment: .topLeading) {
+                if night {
+                    // Drawn past the edges so the blur fades out instead of stopping at a line.
+                    Canvas { context, _ in
+                        context.addFilter(.blur(radius: side * 0.45))
+                        for province in Province.all {
+                            let center = CGPoint(x: CGFloat(province.column) * (side + spacing) + side * 1.5,
+                                                 y: CGFloat(province.row) * (side + spacing) + side * 1.5)
+                            let r = side * 0.78
+                            context.fill(Path(ellipseIn: CGRect(x: center.x - r, y: center.y - r, width: 2 * r, height: 2 * r)),
+                                         with: .color(.white.opacity(0.045)))
+                        }
+                    }
+                    .padding(-side)
+                    .allowsHitTesting(false)
+                }
                 ForEach(Province.all) { province in
                     let visit = insights.provinces[province.id]
                     Group {
@@ -248,22 +303,33 @@ struct ProvinceTileMap: View {
         if let visit {
             let stamp = Stamp(id: "province.\(province.id)", kind: .province, date: visit.firstVisit, provinceID: province.id)
             let seal = StampArt(stamp: stamp).frame(width: side, height: side)
+                .shadow(color: night ? SealGlow.light.opacity(0.5) : .clear, radius: side * 0.22)
             if animates {
                 seal.stampIn(stamp, delay: 0.25 + Double(province.row + province.column) * 0.07, tilt: stamp.tilt * 0.35)
             } else {
                 seal.rotationEffect(.degrees(stamp.tilt * 0.35))
             }
         } else {
-            RoundedRectangle(cornerRadius: side * 0.16, style: .continuous)
-                .stroke(StampPaper.line, style: StrokeStyle(lineWidth: 1, dash: [3, 2.5]))
-                .overlay {
-                    if showsLabels {
-                        Text(ProvinceSeal.character(for: province.id))
-                            .font(.system(size: side * 0.5, weight: .heavy))
-                            .foregroundStyle(StampPaper.line)
-                    }
+            // Not yet pressed: only the character, faint, waiting for the ink.
+            Group {
+                if night {
+                    Text(ProvinceSeal.character(for: province.id))
+                        .font(.system(size: side * 0.4, weight: .semibold))
+                        .foregroundStyle(.white.opacity(0.2))
+                } else {
+                    RoundedRectangle(cornerRadius: side * 0.16, style: .continuous)
+                        .stroke(StampPaper.line, style: StrokeStyle(lineWidth: 1, dash: [3, 2.5]))
+                        .overlay {
+                            if showsLabels {
+                                Text(ProvinceSeal.character(for: province.id))
+                                    .font(.system(size: side * 0.5, weight: .heavy))
+                                    .foregroundStyle(StampPaper.line)
+                            }
+                        }
                 }
-                .frame(width: side, height: side)
+            }
+            .frame(width: side, height: side)
+            .contentShape(.rect)
         }
     }
 }

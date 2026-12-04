@@ -150,23 +150,98 @@ private struct Field: View {
     }
 }
 
-/// Where a photo is glued on a real one; here an outline of a person, never a face.
+/// Where a photo is glued on a real one; here the traveller's mark instead of a face: a sun
+/// over two ridges and a dotted road winding up to a pin, engraved in the card's own ink.
 private struct PhotoSlot: View {
     let u: CGFloat
     var tint: Color = .black
 
     var body: some View {
-        ZStack(alignment: .bottom) {
-            RoundedRectangle(cornerRadius: 3 * u).fill(tint.opacity(0.07))
-            Image(systemName: "person.fill")
-                .resizable().scaledToFit()
-                .padding(.horizontal, 10 * u)
-                .padding(.top, 14 * u)
-                .offset(y: 6 * u)
-                .foregroundStyle(tint.opacity(0.16))
+        ZStack {
+            RoundedRectangle(cornerRadius: 3 * u).fill(tint.opacity(0.06))
+            TravellerMark(tint: tint, u: u)
             RoundedRectangle(cornerRadius: 3 * u).stroke(tint.opacity(0.18), lineWidth: 0.6)
         }
         .clipShape(.rect(cornerRadius: 3 * u))
+    }
+}
+
+/// The scene in the photo slot, drawn line by line like security printing.
+struct TravellerMark: View {
+    var tint: Color = .black
+    var u: CGFloat = 1
+
+    var body: some View {
+        Canvas { context, size in
+            let w = size.width, h = size.height
+            let horizon = h * 0.60
+            let sun = CGPoint(x: w * 0.62, y: h * 0.40)
+
+            // Rays fanning up from behind the ridges.
+            var rays = Path()
+            for i in 0...14 {
+                let angle = Double.pi * (1 + Double(i) / 14)
+                rays.move(to: sun)
+                rays.addLine(to: CGPoint(x: sun.x + cos(angle) * h, y: sun.y + sin(angle) * h))
+            }
+            context.stroke(rays, with: .color(tint.opacity(0.10)), lineWidth: 0.5 * u)
+
+            // The sun, ringed twice.
+            let r = w * 0.15
+            context.fill(Path(ellipseIn: CGRect(x: sun.x - r, y: sun.y - r, width: 2 * r, height: 2 * r)), with: .color(tint.opacity(0.16)))
+            let ring = r * 1.35
+            context.stroke(Path(ellipseIn: CGRect(x: sun.x - ring, y: sun.y - ring, width: 2 * ring, height: 2 * ring)),
+                           with: .color(tint.opacity(0.22)), lineWidth: 0.5 * u)
+
+            // The far ridge, then the near one in front of it.
+            var far = Path()
+            far.move(to: CGPoint(x: 0, y: horizon))
+            far.addLine(to: CGPoint(x: w * 0.22, y: h * 0.42))
+            far.addLine(to: CGPoint(x: w * 0.36, y: h * 0.50))
+            far.addLine(to: CGPoint(x: w * 0.58, y: h * 0.30))
+            far.addLine(to: CGPoint(x: w * 0.82, y: h * 0.52))
+            far.addLine(to: CGPoint(x: w, y: h * 0.46))
+            far.addLine(to: CGPoint(x: w, y: h)); far.addLine(to: CGPoint(x: 0, y: h)); far.closeSubpath()
+            context.fill(far, with: .color(tint.opacity(0.14)))
+
+            var near = Path()
+            near.move(to: CGPoint(x: 0, y: h * 0.70))
+            near.addQuadCurve(to: CGPoint(x: w * 0.46, y: h * 0.58), control: CGPoint(x: w * 0.22, y: h * 0.56))
+            near.addQuadCurve(to: CGPoint(x: w, y: h * 0.74), control: CGPoint(x: w * 0.76, y: h * 0.60))
+            near.addLine(to: CGPoint(x: w, y: h)); near.addLine(to: CGPoint(x: 0, y: h)); near.closeSubpath()
+            context.fill(near, with: .color(tint.opacity(0.12)))
+
+            // Fine contour lines over the near hill.
+            var contours = Path()
+            for step in 1...4 {
+                let y = h * (0.70 + Double(step) * 0.065)
+                contours.move(to: CGPoint(x: 0, y: y))
+                contours.addQuadCurve(to: CGPoint(x: w, y: y + h * 0.03), control: CGPoint(x: w * 0.5, y: y - h * 0.06))
+            }
+            context.stroke(contours, with: .color(tint.opacity(0.14)), lineWidth: 0.5 * u)
+
+            // The road, dotted, winding up to the pin.
+            let pin = CGPoint(x: w * 0.44, y: h * 0.55)
+            var road = Path()
+            road.move(to: CGPoint(x: w * 0.20, y: h * 1.02))
+            road.addCurve(to: pin, control1: CGPoint(x: w * 0.85, y: h * 0.90), control2: CGPoint(x: w * 0.05, y: h * 0.72))
+            context.stroke(road, with: .color(tint.opacity(0.55)),
+                           style: StrokeStyle(lineWidth: 1.3 * u, lineCap: .round, dash: [0.1, 3.2 * u]))
+
+            // The pin: a drop with a hole, standing where the road ends.
+            let s = w * 0.085
+            var drop = Path()
+            drop.move(to: pin)
+            drop.addCurve(to: CGPoint(x: pin.x - s, y: pin.y - s * 1.6),
+                          control1: CGPoint(x: pin.x - s * 0.35, y: pin.y - s * 0.6), control2: CGPoint(x: pin.x - s, y: pin.y - s * 1.0))
+            drop.addArc(center: CGPoint(x: pin.x, y: pin.y - s * 1.6), radius: s, startAngle: .degrees(180), endAngle: .degrees(0), clockwise: false)
+            drop.addCurve(to: pin, control1: CGPoint(x: pin.x + s, y: pin.y - s * 1.0), control2: CGPoint(x: pin.x + s * 0.35, y: pin.y - s * 0.6))
+            context.fill(drop, with: .color(tint.opacity(0.72)))
+            let hole = s * 0.38
+            context.blendMode = .destinationOut
+            context.fill(Path(ellipseIn: CGRect(x: pin.x - hole, y: pin.y - s * 1.6 - hole, width: 2 * hole, height: 2 * hole)), with: .color(.black))
+        }
+        .accessibilityHidden(true)
     }
 }
 
@@ -202,9 +277,15 @@ private struct ExpiredStamp: View {
 
     var body: some View {
         let red = Color(red: 0.75, green: 0.12, blue: 0.14)
+        // In the app's language over EXPIRED; in English, EXPIRED once and large.
+        let word = String(localized: "已过期", bundle: .appLanguage)
+        let english = word.uppercased() == "EXPIRED"
         VStack(spacing: 0) {
-            Text(verbatim: "已过期").font(.system(size: 20 * u, weight: .black)).tracking(4 * u)
-            Text(verbatim: "EXPIRED").font(.system(size: 9 * u, weight: .heavy)).tracking(3 * u)
+            Text(verbatim: english ? "EXPIRED" : word)
+                .font(.system(size: (english ? 16 : 20) * u, weight: .black)).tracking((english ? 3 : 4) * u)
+            if !english {
+                Text(verbatim: "EXPIRED").font(.system(size: 9 * u, weight: .heavy)).tracking(3 * u)
+            }
         }
         .foregroundStyle(red)
         .padding(.horizontal, 14 * u).padding(.vertical, 6 * u)
@@ -243,7 +324,8 @@ private struct Watermark: View {
     var color: Color = .black
 
     var body: some View {
-        Text(verbatim: "WAYTRACE · 漫迹")
+        // The app's Chinese name only where the app goes by it, in the script it's read in.
+        Text(verbatim: PassportPrint.latinName ? "WAYTRACE" : "WAYTRACE · " + PassportPrint.text("漫迹", ja: "漫跡"))
             .font(.system(size: 7 * u, weight: .heavy))
             .tracking(2.5 * u)
             .foregroundStyle(color.opacity(0.22))
@@ -314,8 +396,11 @@ private struct UnitedStatesFace: View {
             VStack(alignment: .leading, spacing: 0) {
                 Header(u: u) {
                     Text(verbatim: "UNITED STATES OF AMERICA").font(.custom("Georgia-Bold", fixedSize: 12.5 * u)).tracking(0.8 * u)
+                        .lineLimit(1).minimumScaleFactor(0.8)
                     Text(document.flag).font(.system(size: 11 * u))
                 }
+                // Clear of the countdown, which runs longer in English ("Left 2,691 days").
+                .padding(.trailing, 116 * u)
                 .foregroundStyle(ink)
                 StickerLayout(document: document, u: u, ink: ink) {
                     HStack(alignment: .top) {

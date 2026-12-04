@@ -170,7 +170,7 @@ struct StatsView: View {
                 .sensoryFeedback(.selection, trigger: snapped(selectedDay))
                 .chartYAxis { yAxis }
                 .chartXAxis { xAxis }
-                .frame(height: 128)
+                .frame(height: 100)
                 .overlay { if daily.allSatisfy({ $0.steps == 0 }) && !isLoading { activityProvider.isAuthorizationRequested
                     ? noData("还没有步数记录", detail: "步数来自“健康”App，带着 iPhone 或 Apple Watch 走动后就会出现。")
                     : noData("没有步数数据", detail: "在“设置”中允许读取“健康”数据。") } }
@@ -213,7 +213,7 @@ struct StatsView: View {
                 }
                 .chartXScale(domain: chartStart...rangeEnd)
                 .chartXAxis { xAxis }
-                .frame(height: 128)
+                .frame(height: 100)
                 .overlay { if movement.isEmpty && !isLoading { noData("还没有轨迹", detail: "开启自动记录后，这里会显示每天的移动距离。") } }
                 if !parts.isEmpty {
                     modeShares(parts).padding(.top, 6)
@@ -297,7 +297,7 @@ struct StatsView: View {
                     StoryTile(title: String(localized: "年度足迹", bundle: .appLanguage),
                               detail: String(localized: "这一年的回顾", bundle: .appLanguage)) {
                         Text(verbatim: String(Calendar.current.component(.year, from: Date())))
-                            .font(.system(size: 40, weight: .heavy, design: .rounded))
+                            .font(.system(size: 32, weight: .heavy, design: .rounded))
                             .foregroundStyle(TrackMap.light)
                     }
                 }
@@ -307,14 +307,14 @@ struct StatsView: View {
                         StoryTile(title: summaries.portrait.archetype.title,
                                   detail: String(localized: "旅人画像", bundle: .appLanguage)) {
                             HourDial(hours: summaries.portrait.hours, symbol: summaries.portrait.archetype.symbol, tint: TrackMap.light)
-                                .frame(width: 100, height: 100)
+                                .frame(width: 100, height: 100).scaleEffect(0.56).frame(width: 56, height: 56)
                         }
                     }
                 } else {
                     StoryTile(title: String(localized: "旅人画像", bundle: .appLanguage),
                               detail: String(localized: "再走一阵子，画像就会出现。", bundle: .appLanguage)) {
                         HourDial(hours: [], symbol: TravellerPortrait.Archetype.explorer.symbol, tint: .white.opacity(0.5))
-                            .frame(width: 100, height: 100)
+                            .frame(width: 100, height: 100).scaleEffect(0.56).frame(width: 56, height: 56)
                     }
                 }
             }
@@ -329,9 +329,9 @@ struct StatsView: View {
                     StoryTile(title: String(localized: "里程碑", bundle: .appLanguage),
                               detail: "\(milestones.reached.count) / \(milestones.all.count)") {
                         if let item = milestones.reached.first {
-                            MilestoneBadge(milestone: item.milestone, size: 68)
+                            MilestoneBadge(milestone: item.milestone, size: 50)
                         } else if let next = milestones.next.first {
-                            MilestoneBadge(milestone: next.milestone, isReached: false, progress: next.fraction, size: 68)
+                            MilestoneBadge(milestone: next.milestone, isReached: false, progress: next.fraction, size: 50)
                         }
                     }
                 }
@@ -347,7 +347,7 @@ struct StatsView: View {
         return StoryTile(title: String(localized: "平行足迹", bundle: .appLanguage),
                          detail: mutual.isEmpty ? String(localized: "邀请一个朋友", bundle: .appLanguage)
                                                 : ListFormatter.localizedString(byJoining: mutual.prefix(3).map(\.name))) {
-            CrossingPaths(framed: false).frame(width: 78, height: 78)
+            CrossingPaths(framed: false).frame(width: 52, height: 52)
         }
     }
 
@@ -515,7 +515,7 @@ private struct RoutesPanel: View {
             .frame(maxHeight: .infinity, alignment: .bottom)
         }
         .foregroundStyle(.white)
-        .frame(height: 340)
+        .frame(height: 284)
         .clipShape(.rect(cornerRadius: 16, style: .continuous))
         .environment(\.colorScheme, .dark)
         .animation(.smooth(duration: 0.35), value: shown.isEmpty)

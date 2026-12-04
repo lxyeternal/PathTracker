@@ -106,8 +106,8 @@ struct FirstsCard: View {
 
     var body: some View {
         NavigationLink(value: FirstsRoute()) {
-            StoryCard(label: String(localized: "第一次", bundle: .appLanguage), tint: firsts.last?.kind.tint ?? .orange) {
-                Text("\(firsts.count) 个第一次").font(.system(.title2, design: .serif, weight: .bold)).foregroundStyle(.primary)
+            // The count goes in the label: a title saying it again was the card's biggest line.
+            StoryCard(label: String(localized: "\(firsts.count) 个第一次", bundle: .appLanguage), tint: firsts.last?.kind.tint ?? .orange) {
                 if let latest = firsts.last {
                     FirstTicket(first: latest)
                 }
