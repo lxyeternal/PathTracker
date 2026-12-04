@@ -1,0 +1,165 @@
+<!doctype html>
+<!-- Built from CHANGELOG.md by changelog.py; edit the Markdown, not this file. -->
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>更新日志 · 漫迹 Waytrace</title>
+<meta name="description" content="漫迹 Waytrace 每个版本新增、调整和修复了什么。">
+<meta name="theme-color" content="#0b0d1a">
+<link rel="canonical" href="https://waytrace.cn/changelog.html">
+<link rel="icon" href="images/icon.png">
+<link rel="apple-touch-icon" href="images/icon.png">
+<style>
+  :root {
+    --night: #0b0d1a; --ink: #f5f5f7; --muted: #a3a6bf; --line: rgba(255,255,255,.08);
+    --warm: #ff9f0a; --gold: #ffd60a; --teal: #30d5c8; --rose: #ff6b8b;
+    --serif: "Songti SC", "STSong", "Noto Serif SC", "Source Han Serif SC", serif;
+    --sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Helvetica Neue", sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; color: var(--ink); font: 16px/1.75 var(--sans);
+    background: radial-gradient(1000px 600px at 80% -10%, #1d2550 0%, transparent 60%), var(--night); background-attachment: fixed; }
+  a { color: inherit; }
+  :focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; border-radius: 6px; }
+  .top { max-width: 780px; margin: 0 auto; padding: 22px 24px 0; display: flex; align-items: center; justify-content: space-between; }
+  .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; font-weight: 600; letter-spacing: .5px; }
+  .brand img { width: 30px; height: 30px; border-radius: 8px; }
+  .switch { font-size: 14px; color: var(--muted); text-decoration: none; padding: 6px 14px; border: 1px solid rgba(255,255,255,.2); border-radius: 999px; }
+  .switch:hover { color: var(--ink); background: rgba(255,255,255,.06); }
+  main { max-width: 780px; margin: 0 auto; padding: 56px 24px 40px; }
+  h1 { font: 700 clamp(40px, 7vw, 60px)/1.1 var(--serif); letter-spacing: 2px; margin: 0 0 14px; }
+  .lead { color: var(--muted); font-size: 18px; margin: 0 0 44px; text-wrap: pretty; }
+  .version { border-top: 1px solid var(--line); padding: 30px 0 18px; }
+  h2 { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; margin: 0 0 6px; }
+  h2 .v { font: 700 28px/1.2 var(--serif); letter-spacing: 1px; }
+  h2 .when { font: 500 14px/1 var(--sans); color: var(--muted); }
+  section.version:first-of-type h2 .when { color: var(--gold); }
+  h3 { display: flex; align-items: center; gap: 9px; font-size: 13px; letter-spacing: 2px; color: var(--muted); margin: 22px 0 6px; font-weight: 600; }
+  h3::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--muted); }
+  h3.added::before { background: var(--warm); box-shadow: 0 0 10px var(--warm); }
+  h3.changed::before { background: var(--teal); box-shadow: 0 0 10px var(--teal); }
+  h3.fixed::before { background: var(--rose); box-shadow: 0 0 10px var(--rose); }
+  ul { margin: 0; padding: 0 0 0 1.1em; }
+  li { margin: 0 0 12px; color: #dcdde9; text-wrap: pretty; }
+  li::marker { color: rgba(255,255,255,.3); }
+  p { color: #dcdde9; margin: 10px 0; }
+  b { color: var(--ink); }
+  li a, p a { color: var(--gold); text-decoration: none; }
+  li a:hover, p a:hover { text-decoration: underline; }
+  code { font: 14px ui-monospace, SFMono-Regular, Menlo, monospace; background: rgba(255,255,255,.08); padding: 1px 6px; border-radius: 6px; }
+  .earlier { margin: 40px 0 0; font-size: 13px; letter-spacing: 2px; color: var(--muted); }
+  details.version { padding: 0; }
+  details.version summary { list-style: none; cursor: pointer; padding: 20px 0; display: flex; align-items: center; justify-content: space-between; }
+  details.version summary::-webkit-details-marker { display: none; }
+  details.version summary h2 { margin: 0; }
+  details.version summary h2 .v { font-size: 22px; }
+  details.version summary::after { content: ""; width: 9px; height: 9px; border-right: 1.6px solid var(--muted); border-bottom: 1.6px solid var(--muted); transform: rotate(45deg); transition: transform .3s; margin: 0 6px 6px 0; }
+  details.version[open] summary::after { transform: rotate(-135deg); margin-bottom: 0; }
+  details.version[open] { padding-bottom: 18px; }
+  details.version[open] > h3:first-of-type { margin-top: 4px; }
+  footer { max-width: 780px; margin: 0 auto; border-top: 1px solid var(--line); padding: 30px 24px calc(30px + env(safe-area-inset-bottom)); font-size: 14px; color: var(--muted); }
+  footer a { text-decoration: none; margin-right: 22px; }
+  footer a:hover { color: var(--ink); }
+</style>
+</head>
+<body>
+<div class="top">
+  <a class="brand" href="index.html"><img src="images/icon.png" alt="">漫迹 Waytrace</a>
+  <a class="switch" href="changelog-en.html">English</a>
+</div>
+<main>
+  <h1>更新日志</h1>
+  <p class="lead">每个版本新增、调整和修复了什么，最新的在最上面。</p>
+
+<section class="version" id="v1-1-0"><h2><span class="v">1.1.0</span><span class="when">审核中</span></h2>
+<h3 class="added">新增</h3>
+<ul><li>新增繁体中文和日语：界面、权限说明、小组件和手表都有，景点、省份、城市的名字和“此生必去”的介绍也跟着语言走。在“设置 › 语言”里选，或跟随系统。</li><li>灵敢足迹等应用导出的 CSV 可以直接导入，不用先转成 GPX。读取的是未偏移的坐标，记录时误差超过 100 米的点不导入。</li><li>“走过的路”可以自选起止时间，精确到分钟，只看那一段时间的路线。</li><li>“走过的路”可以选一个国家、省份或城市，只看在那里走过的路线；旁边列出每一次到访的日期、天数和里程，点一次到访就只看那一次。</li><li>设置里可以调“多久算一次到访”（5 到 30 分钟）。从现在起的记录和导入按它来算，已经导入的轨迹点一次“整理轨迹”按新的时间重新整理。</li><li>足迹页地球下面可以在“世界”和“中国”之间切换，数字跟着变：世界看国家和地区、城市、景点、天数，中国看省份、城市、景点、天数。下面多了探索进度（世界按 243 个国家和地区算，中国按 361 个地级以上城市算）和走过的里程，相当于绕地球几圈、横穿中国几次。原来那行“自某年某月起记录”去掉了。</li><li>设置的“通知”里新增“记录中断或暂停太久”：在路上记录时漫迹被系统关掉，或被你从后台划掉，约 15 分钟内会收到通知，点开就接着记录；暂停记录超过两小时也会提醒一次。默认关闭，需要定位权限为“始终”。</li><li>桌面小组件，三种：“足迹”（小号）是一颗转向你足迹的夜色地球，旁边是去过的国家和城市数；“足迹地图”（中号、大号）把去过的国家点亮、每个到过的地方一盏灯，长按可以换成中国或只看去过的地方，大号还带探索进度和里程；“今天的足迹”（小号、中号）是今天走了多远、此刻在哪，路线画成一条光。打开漫迹时数字和地图会更新。</li><li>设置的“数据”里新增“添加去过的地方”：装漫迹之前去过、又没留下带位置照片的地方，搜城市、景点或地名，选去的那一天，就成为一次到访，和自己记录的一样点亮城市、省份和国家。</li><li>旅程页的“记录”改叫“运动”，徒步、步行、跑步和骑行都归在这里：顶上是次数、里程和用时，可以按类型和年份筛选；每张卡片只留一行，左边是什么运动、在哪，右边是日期和起止时间，里程和用时标在地图上。从“健康”导入的体能训练现在也会成为一条条运动，和自己记录的排在一起；以前导入过的，再点一次“从‘健康’导入运动路线”就会补上。</li><li>地点的类型多了九种可选：咖啡、夜生活、公园、博物馆、娱乐、运动、住宿、医疗和交通，各有自己的图标；类型仍然自动识别，也可以在地点详情里改，改过之后附近同一处的停留跟着变。</li></ul>
+<h3 class="fixed">修复</h3>
+<ul><li>定位在几座远处基站之间来回跳的偏移点，现在连续几个也能认出来去掉；“整理轨迹”对已经导入的轨迹同样生效。</li><li>英文界面下，足迹页“城市”标题旁的数量不再带着中文的“座”字。</li><li>久停之后或应用被系统关掉又拉起时，中间没记到的那一段不再一律标成“地铁”，改按手机当时感知到的出行方式标注。</li><li>统计页“走过的路”点开完整地图后，里程和天数有时和卡片上的不一致。</li><li>英文界面的几处文字：签证夹和旅行盲盒的说明、沉浸地球里国家的天数和城市数有几处没有翻译；签证夹里护照卡片的标题和“已过期”印章重复出现两遍；数字下面的标签大小写不统一；并列的地名之间用的是中文顿号。</li><li>足迹页上名字较长的国家不再被压成一行小字，改成两行。</li><li>同一座城市有时被拆成两座（比如“上海”和“上海市”），多见于城市边缘的机场或手动添加的地方；现在合成一座。</li><li>繁体中文和日语里还留着的简体字和中文：签证夹里“已过期”的印章跟着语言走（英文只印一个 EXPIRED），签证上的水印名也一样；省份印用繁体字；繁体中文的“周”写作“週”。</li><li>护照出境章上的城市名跟着语言走，英文界面不再印着中文的“京都市”。</li><li>英文界面的签证夹里，美国签证的标题不再碰到右边的剩余天数。</li><li>护照足迹地图的图例和旅程详情的“查看地图”按钮不再挡住地图角落的“地图”标识；国家页下方的城市卡片也不再贴着它。</li><li>城市章底部的小字不再重复城市名（TOKYO 下面又是 TOKYO）或日期，改写国家。</li><li>签证详情页不再把签发和到期日期写两遍。</li><li>旅程卡片和国家地图上的城市顺序每次打开都一样，不再来回变；国家地图上靠得近的城市（如东京旁的京都）也能显示名字。</li></ul>
+<h3 class="changed">调整</h3>
+<ul><li>护照重新设计，改为横着拿的一本：书脊在上，皮面封面带压印烫金，随手机倾斜泛光；轻点封面翻开，封面翻上去成为上页，之后只翻下页，轻点上页往回翻，左右滑动也可以，下方有页码点和翻页提示。上页是“足迹”：世界地图点亮去过的国家，从家出发到每个国家画一条航线，下面一排国旗按到达的先后排列，最底下五大洲去过的印出来。下页先是持照人资料页，照片一角压着一枚镭射徽章，倾斜手机时颜色流转，整页覆膜上也有一道光随之滑过；之后是签证页，每页最多盖 8 枚章；同一个国家入境和出境用不同形状的章，圆的、方的、椭圆、八角混在一起，大小和角度各不相同，像真正盖过的护照。护照上的字跟着语言走。</li><li>“护照与印章”的省份页换成夜色：上面写着盖了几个省、走过几座城市；省份图铺在暗处，盖过的印泛着红光，没去过的只留一个淡淡的字，各省的印有方、圆、圆角、椭圆几种；下面一条光线按时间串起每个省，最近的在最上面，写着天数和城市，点一行进入那个省。点地图上的印会弹出卡片，印重新盖一次，写着首次到访和去过的天数，可以进详情。</li><li>“护照与印章”的城市页也换成夜色：上面写着收集了几枚城市章、跨了几个国家和地区；城市章按国家排开，不再放在纸上，每一枚用自己的颜色在暗处发光，章下面不再重复写城市名和日期；城市多的国家先显示两排，点“全部”展开，再点“收起”折叠。城市章上的名字和小字跟着语言走：英文界面印 HANGZHOU、TOKYO，繁体和日文用繁体字，中文的别称在英文里换成国家名。点一枚章会弹出卡片，章重新盖一次，写着首次到访、去过几天和国家，点“详情”进入那座城市。</li><li>“护照与印章”的纪念页也换成夜色，不再放在纸上：“你的四至”画在一张暗色地图上，最北、最南、最东、最西四个点亮起，虚线框出你去过的范围，下面写着每个方向到了哪座城市和经纬度，到过的最高海拔也照这样写在一起；跨越赤道、日期变更线、极圈的章和每年跨年的章在暗处发光，大小一致，还没跨过的只留淡淡的轮廓；套章的进度是一条光线，没开始的几套点“还有 N 套”展开。各段标题下的说明文字去掉了。点任何一枚章会弹出卡片，章重新盖一次，标题是这枚章的名字（如“赤道”“2026 跨年”“最北”），下面是日期和地点，点“详情”进入那一天。</li><li>“旅程”页的旅程卡片收得更紧凑：地图矮了一些，日历小卡、照片和下面的名字与天数都小一号，一屏能看到更多旅程；日历小卡不再重复写年份，年份已经写在上面的标题里。</li><li>旅行盲盒重新排了顺序：先选“你有多少时间”和“想要什么感觉”，再拆盒子。时间换成一条胶囊滑块，感觉换成一排小胶囊，不再套灰色框；盒子小了一些，下面的登机牌一屏就能看到；选好的写在盒子的吊牌上，每换一次，盒子轻轻跳一下，吊牌晃一晃。“你的登机牌”换成一排小登机牌，左右滑动，已经到过的盖着到达邮戳。点开一张登机牌，票面是主角，下面只留“导航过去”和“看看这里”，“撕掉”移到右上角；行程、天气、玩法和小任务直接写在夜色里，只去一个地方时不再重复列一遍行程。</li><li>“统计”页更紧凑：故事卡片矮了一截，标题一行写完；地图和图表也缩小了；“第一次”卡片不再把数量写两遍，一天的作息表盘、里程碑徽章和“平行足迹”的图案都小了一些，同一屏能看到更多。</li><li>签证夹：只有一张签证时直接展开详情，不用再点进去；证件照的位置换成一枚山与路的小徽记，不再是灰色人像；隐私说明移到添加证件和空白页里，列表更干净。</li><li>统计页“你的里程能走多远”卡片重新设计：标题一行写走到了哪，下面是沿着哪条路；一段发光的路线标出前后几站，光点停在你走到的位置，下一站高亮；底部一行是已走和全程的里程、离下一站还有多远。</li><li>“今天”页围绕当天的地图重新设计：夜色地图铺满顶部，一直延伸到标题下面，走过的路是一道光，停留的地方是一颗颗光点，地图向下渐渐融进页面。当天的里程用大字写在渐隐处，下面是步数和地点数，旁边的按钮可以直接回放路线。地图在原处就能看细节：双指捏合放大缩小、双指拖动，单指仍然滚动页面；放大后旁边多出一个按钮，点一下回到整条路线。原来单独的地图卡片和那一排数字不再出现。</li><li>“今天”页的时间线不再是一张张卡片，而是一条光线：和地图上的路线同一种光，每个地点是线上的一枚图标，景点、学校、商场、咖啡各有各的图案和颜色，还没有类型的是一颗光点，此刻所在的那个会呼吸；地名一行，下面一行是起止时间和城市，两地之间的路程只留一行字，走过的那一段线最亮。</li><li>一段路程的详情页重新设计：地图铺满上方，路线是一条光，可以双指放大；下面是这段路的方式和距离，用时、平均速度和最高速度排成一行，步行、跑步和骑行还有爬升，再是从哪到哪和各自的时间。同一条路走过多次时，“这条路线”是一张月历：走过的日子亮着，下面写当天用时，最快的那天颜色最亮，点一天就去那一天。</li><li>地点详情页重新设计：地图铺满上方，这个地点是图上的一颗光，可以双指放大；下面是类型、地名、日期和城市，到达、离开和停留排成一行。在这里拍的照片直接排在页面上，“查看这一天的轨迹”和“在地图中打开”收在底部；原来的“时间”和“位置”两张表不再重复同样的内容。改名、类型、隐藏和删除仍在“编辑”里。</li><li>“足迹”页地球下面的四个数字直接写在夜空上，不再装在带边框和竖线的盒子里；“国家和地区”“城市”“景点”标题旁不再重复数量；“常去的地方”下面的说明文字去掉了。常去的地方和景点没有照片时的小地图换成夜色地图，上面是和时间线一样的标记：类型图标，或者一颗光点。景点卡片上城市和日期放不下时只留城市，不再被截断。</li><li>旅程卡片地图下面的文字从三四行收成两行：左边是旅程名和去过的城市，右边用数字写天数、城市数和照片数。</li><li>统计页重新整理：周、月、年只在顶部地图上选一次；移动距离和出行方式并成一张卡片，柱状图下面是各出行方式的占比和里程；国家、城市、记录天数和到访次数四个数字挪到页面最上面，直接写在页面上；年度足迹、旅人画像、平行足迹和里程碑变成四块一样大小的方格，里程和第一次仍是横向的大卡片。整页只用夜色和路线的琥珀色。</li><li>足迹里点开一座城市，是这座城市自己的一页：整座城市的夜色地图上亮着你去过的每个地方，下面是停留天数、地点和到访次数，这里的景点、去过的地方，以及每一次来的日子。</li><li>常去的地方和景点点进去的地点页重新设计：这个地点是夜色地图上的一颗光（此生必去的地方是它的照片），下面是到访次数、累计停留和第一次来的月份，每一次到访按年份排开，点一次就去那一天；长按可以看那次到访的详情。“常去的地方”“去过的景点”两个全部列表也换成同样的夜色。</li><li>国家页和省份页重新设计：夜色地图铺满上方，国家的轮廓和去过的每座城市亮在上面，点一座城市的光就进那座城市，双指可以放大；下面是停留天数、城市和地点，城市是一排夜色小地图，景点是一排图片，护照上的印章仍在纸上，再是每一次到访。原来的四格数字卡和城市章网格不再出现，城市章仍在“护照与印章”里。</li><li>一次到访的页面（某座城市的某几天）重新设计：夜色地图上亮着那几天去过的地方，点一颗看那次停留；下面是天数、地点和到访次数，照片，再按天列出去过的地方，每行是起止时间和停留多久，“当天轨迹”去那一天。</li><li>国家和地区的完整列表换成夜色：国家直接排在页面上，不再装在灰底卡片里。这里、“此生必去”和“每一次到访”里的筛选胶囊，选中的那个改成白色，和足迹页景点上方的一致。</li><li>设置页变短：常用的留在首页（记录、权限与同步、通知、语言、护照样式、添加足迹），隐私和数据管理各进一页；说明文字精简，“多久算一次到访”和整理轨迹放在一起。</li><li>足迹地球上的亮点会随着放大变大：从太空看还是一个小光点，放大到国家、省份、城市时变成带白圈的圆点，越近越大，在白天的卫星图上也看得清。</li><li>诊断日志多记了几样：应用每次是怎么退出的（内存、超时还是崩溃）、占用的内存、定位中断了多久、启动花了多久，方便查“后台没记上”的原因。日志仍只在自己导出时才离开手机。</li></ul>
+</section>
+
+<section class="version" id="v1-0-10"><h2><span class="v">1.0.10</span><span class="when">2026-12-04</span></h2>
+<h3 class="added">新增</h3>
+<ul><li>路线回放：在某一天的地图卡片上点“回放”，或在全屏地图底部点播放，路线会按当时走的顺序一笔一笔画出来，停留过的地方依次出现，到达时有一下轻触反馈。静止不动的时间会跳过；可以暂停，也可以拖动进度条。旅程的地图同样可以回放。</li><li>导入的 GPX 轨迹会点亮护照和印章：轨迹里停留过的地方成为到访记录，和自己记录的一样点亮城市、省份和国家。</li><li>整理轨迹：在“设置 › 数据”里，给已有的轨迹去掉偏移点；早先导入的 GPX 还会补上停留过的地方。可以重复运行，自己记录的轨迹不会被改动。</li></ul>
+<h3 class="changed">调整</h3>
+<ul><li>设置、地点详情、路段详情、新旅程、编辑旅程、开始记录、个人资料、签证编辑、平行足迹这些页面换成了和其他页面一样的卡片：圆角一致。几处原来靠左滑的操作换了位置：隐私区域点右边的按钮移除；“找到的旅行”里每行多了一个“不是旅行”按钮；平行足迹里长按朋友可以停止共享。</li><li>整体界面收紧了一些：卡片和地图的圆角改小，步数、移动距离和出行方式的卡片不再那么高，卡片之间的间距也调匀了。</li><li>统计页的“走过的路”不用再点进去：地图直接铺在页面上，切换周、月、年就能看到路线跟着变，还多了“总览”显示全部路线。两根手指可以直接放大、缩小和移动地图，一根手指照常滚动页面；右下角打开完整地图，按步行、骑行、乘车、飞行筛选。</li><li>旅人画像重新设计：换成用你自己这一年画出来的一圈 24 小时光线，哪个钟点出门多，哪里就亮；下面是这一年的里程、城市和国家数。第一次看到时光线会沿着钟面依次亮起。</li><li>“你的故事”里的四张卡片（旅人画像、里程能走多远、第一次、平行足迹）换成了同一套样式：同样的深色底、各自颜色的一角光、同样的小标题和字体。</li><li>旅程和城市详情里，照片移到了统计数字下面、备注上面。收起时是一排可以左右滑动的照片，展开后竖着往下排，底部可以收起。</li></ul>
+<h3 class="fixed">修复</h3>
+<ul><li>中国大陆的 iCloud 账户邀请朋友加入平行足迹时报错“Cannot perform action due to region”：这些账户不能生成可转发的邀请链接，现在会自动改用“信息”或“邮件”按手机号或邮箱邀请，并说明原因。</li><li>导入 GPX 后地图上多出很多长直线：定位漂移留下的偏移点（忽然跳到很远又跳回来的点）现在会在导入时去掉。</li><li>把多天的记录合成一个文件导入时，前一天的终点和后一天的起点之间不再连一条直线；中间隔着一趟航班的，画成航线。</li><li>GPX 里带有精度的，误差超过 100 米的点不再导入。</li></ul>
+</section>
+
+<p class="earlier">更早的版本</p>
+
+<details class="version" id="v1-0-9"><summary><h2><span class="v">1.0.9</span><span class="when">2026-11-30</span></h2></summary>
+<h3 class="added">新增</h3>
+<ul><li>从“健康”导入运动路线：Apple Watch 或其他应用存进“健康”的户外步行、跑步、骑行等体能训练，连同路线一起变成漫迹里的轨迹，补上安装漫迹之前的里程。统计里的移动距离、出行方式、走过的路和年度足迹都会算上。在“设置 › 数据”里。已经有记录的时间段会跳过，可以重复导入。</li></ul>
+<h3 class="fixed">修复</h3>
+<ul><li>定位权限为“始终”时，后台记录的路线断断续续，地图上只剩几个点之间的直线。现在后台也会连续记录完整的路线。</li><li>平行足迹：点“邀请朋友”要等很久才出现分享面板。</li><li>平行足迹：早期版本建立的共享，邀请发不到微信等应用，点了没有反应。现在会先说明，并可以换成能转发的链接。</li><li>平行足迹：系统共享页面上的图标是一张空白文档，现在是漫迹的图标。</li><li>英文界面下，“足迹”页有几处文字被截断或没有翻译。</li></ul>
+</details>
+
+<details class="version" id="v1-0-8"><summary><h2><span class="v">1.0.8</span><span class="when">2026-11-27</span></h2></summary>
+<h3 class="changed">调整</h3>
+<ul><li>沉浸地球按远近分三层：远看是灯光和国旗；近一些出现城市名和走过的路线，点城市名直接飞进去；再近就是一个个地点，有照片的显示照片，点开能看这个地点。</li><li>沉浸地球里去过的国家改用白色描边，在黄土和沙漠上也看得清；放大后轮廓自动隐去，不再压在海岸线上。</li><li>“足迹”页顶部的地球缩小了，第一屏就能看到数字和去过的国家。</li></ul>
+<h3 class="fixed">修复</h3>
+<ul><li>时间线上一段路中途停了几分钟，会被拆成两段“步行”。现在两次停留之间的路按一段行程算，用时只算在走的时间。</li><li>沉浸地球里往下拖地图会把整个页面关掉。</li><li>从照片导入的国外地点，查不到名字时在时间线和地图上显示成“未知地点”。现在附近有知名城市就显示城市名，没有就显示国家名。</li></ul>
+</details>
+
+<details class="version" id="v1-0-7"><summary><h2><span class="v">1.0.7</span><span class="when">2026-11-26</span></h2></summary>
+<h3 class="added">新增</h3>
+<ul><li>添加签证、选择国籍时可以搜索国家：中文、英文、拼音、拼音首字母和国家代码都能找到。</li><li>设置里新增“只显示带位置信息的照片”。打开后，下载或保存的图片不会再出现在时间线、地点和旅程里。（<a href="https://github.com/lxyeternal/PathTracker/issues/8" target="_blank" rel="noopener">#8</a>）</li><li>旅行盲盒的“周边一天”候选更多：城里、近郊、远郊分三圈在地图上找，景点、博物馆、古镇、公园、步道都算，不再只从“此生必去”里抽。</li><li>沉浸地球：在“足迹”顶部下拉或点地球，进入全屏的夜晚地球。去过的国家勾出轮廓、插上国旗，点国旗飞到那个国家，越放大越能看清走过的每一条路。</li><li>“足迹”里的景点可以按“此生必去”或国家筛选。</li></ul>
+<h3 class="changed">调整</h3>
+<ul><li>定位权限为“始终”时，全天记录不再让定位图标一直占着灵动岛，后台照常记录。（<a href="https://github.com/lxyeternal/PathTracker/issues/6" target="_blank" rel="noopener">#6</a>）</li><li>同一个地点里换了位置（比如校园里从一栋楼到另一栋），时间线上合并成一次到访。</li><li>在别处拍的照片（带位置，离这个地点超过 2 公里）不再算作这个地点的照片。</li><li>“足迹”页重新设计：整页是夜空，最上面是地球，下面直接写着去过的国家、城市、景点和天数，国家按国旗排列，城市用卫星俯瞰图；护照与印章、签证夹、此生必去、旅行盲盒各占一行；此生必去分开显示中国和世界各 100 处，各点亮了多少一目了然。</li><li>时间线的地点卡片收成两行，城市只在换了城市时出现；时间、圆点、竖线和卡片之间不再挤在一起。</li><li>整个 App 统一成深色，和“足迹”的夜空一致。旅行盲盒页也换成黑底暖金，和地球同一种光。</li><li>“足迹”里的相册只收你发布过的照片，没发布过时不再显示一块空的相册。</li></ul>
+<h3 class="fixed">修复</h3>
+<ul><li>设置里“导入 GPX 文件”选不了 .gpx 文件。（<a href="https://github.com/lxyeternal/PathTracker/issues/5" target="_blank" rel="noopener">#5</a>）</li><li>在中国大陆从照片导入时，国外的地点认不出国家，“国家和地区”数量不增加。现在查不到时会用 App 自带的国界数据判断国家。（<a href="https://github.com/lxyeternal/PathTracker/issues/7" target="_blank" rel="noopener">#7</a>）</li></ul>
+</details>
+
+<details class="version" id="v1-0-6"><summary><h2><span class="v">1.0.6</span><span class="when">2026-11-22</span></h2></summary>
+<h3 class="fixed">修复</h3>
+<ul><li>以前和朋友共享过平行足迹的人，点“邀请朋友”会出现一段英文报错、发不出邀请。</li></ul>
+</details>
+
+<details class="version" id="v1-0-5"><summary><h2><span class="v">1.0.5</span><span class="when">2026-11-22</span></h2></summary>
+<h3 class="added">新增</h3>
+<ul><li>护照里去过的国家变成一张地图：每个去过的国家勾出轮廓、插上国旗，可以按大洲切换，去过的城市也会亮起来。</li><li>“此生必去”的地方可以自己点亮，并附上当时的照片和日期。</li><li>地点可以标记为商场或餐厅。</li><li>平行足迹的邀请链接在哪里点开都能直接进入 App。</li></ul>
+<h3 class="changed">调整</h3>
+<ul><li>旅行盲盒重新设计成一个牛皮纸包裹，和“此生必去”同一片夜色。</li><li>旅程页的照片合并到一处，不再重复出现两遍。</li></ul>
+</details>
+
+<details class="version" id="v1-0-4"><summary><h2><span class="v">1.0.4</span><span class="when">2026-11-17</span></h2></summary>
+<h3 class="added">新增</h3>
+<ul><li>可以把自己想去的地方加进“此生必去”。</li></ul>
+<h3 class="changed">调整</h3>
+<ul><li>周末盲盒只抽离你近的地方。</li><li>时间线默认最新的在最上面。</li><li>刚记录的地点优先识别名称，不用等照片导入的地点排完队。</li><li>国外城市显示 App 语言下的名字。</li></ul>
+</details>
+
+<details class="version" id="v1-0-3"><summary><h2><span class="v">1.0.3</span><span class="when">2026-11-13</span></h2></summary>
+<h3 class="fixed">修复</h3>
+<ul><li>在 iOS 27.2 早期测试版上一打开就闪退。</li></ul>
+<h3 class="changed">调整</h3>
+<ul><li>诊断日志会记下 App 上一次是怎么关闭的，方便排查问题。</li></ul>
+</details>
+
+<details class="version" id="v1-0-2"><summary><h2><span class="v">1.0.2</span><span class="when">2026-11-11</span></h2></summary>
+<h3 class="added">新增</h3>
+<ul><li>“每一条路”可以按今天、本周、本月、今年来看。</li><li>暂停记录可以一直暂停，直到你自己恢复。</li><li>“第一次”只算地点，并配上图片。</li></ul>
+<h3 class="changed">调整</h3>
+<ul><li>旅行盲盒重新设计。</li><li>后台整理地点时更省电。</li></ul>
+</details>
+
+<details class="version" id="v1-0-1"><summary><h2><span class="v">1.0.1</span><span class="when">2026-11-07</span></h2></summary>
+<h3 class="added">新增</h3>
+<ul><li>旅行盲盒：抽一张登机牌，去一个没去过的地方。</li><li>时间线上一个地点的多张照片可以折叠。</li></ul>
+<h3 class="changed">调整</h3>
+<ul><li>虚拟旅程会明确标出它是虚拟的。</li></ul>
+</details>
+
+<details class="version" id="v1-0"><summary><h2><span class="v">1.0</span><span class="when">2026-11-06</span></h2></summary>
+<ul><li>漫迹在 App Store 上架：全天自动记录、旅程、足迹地图、护照与印章、签证夹、平行足迹、此生必去和 Apple Watch 版。</li></ul>
+</details>
+</main>
+<footer><a href="index.html">首页</a><a href="privacy.html">隐私政策</a><a href="https://github.com/lxyeternal/PathTracker/issues" target="_blank" rel="noopener">问题反馈</a></footer>
+</body>
+</html>
