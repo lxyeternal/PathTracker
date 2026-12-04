@@ -1,10 +1,19 @@
 import SwiftUI
 import SwiftData
 
+/// A country opened from Places: the country at night with each city you went to lit on it,
+/// how much of your time it holds, its cities and sights, the stamps in your passport, and
+/// every visit.
 struct CountryDetailView: View {
     let country: CountrySummary
     @Query private var stays: [Stay]
-    @State private var selected: Stay?
+    private var summaries = PlaceSummaries.shared
+    @State private var stints: [CityStint] = []
+    @State private var places = 0
+    @State private var moved = false
+    @State private var recentre = 0
+    @State private var openedPlace: PlaceVisits?
+    @State private var openedCity: CityRoute?
 
     init(country: CountrySummary) {
         self.country = country
@@ -12,28 +21,10 @@ struct CountryDetailView: View {
         _stays = Query(filter: #Predicate<Stay> { $0.countryCode == code }, sort: \Stay.arrival, order: .reverse)
     }
 
-    @State private var cities: [(name: String, visits: Int, days: Int)] = []
-    @State private var stints: [CityStint] = []
+    /// Most days first.
+    private var cities: [CitySummary] { summaries.world.cities.filter { $0.countryCode == country.code } }
 
-    /// Counted once per change, not on every redraw: a country can hold thousands of visits.
-    /// Grouped by the names the stamps use, so "杭州市" and "Hangzhou" are one city.
-    private func countCities() -> [(name: String, visits: Int, days: Int)] {
-        let names = CityNames.canonical(for: stays)
-        return Dictionary(grouping: stays.filter { $0.city != nil }, by: { CityNames.key($0).flatMap { names[$0] } ?? $0.city! })
-            .map { name, stays in
-                let days = Set(stays.flatMap { Calendar.current.days(in: DateInterval(start: $0.arrival, end: max($0.departure ?? Date(), $0.arrival))) })
-                return (name, stays.count, days.count)
-            }
-            .sorted { $0.days > $1.days }
-    }
-
-    private var borderStamps: [Stamp] { PlaceSummaries.shared.stamps.passport(for: country.code) }
-
-    /// Most days first, like the list it replaces.
-    private var cityStamps: [Stamp] {
-        let order = Dictionary(uniqueKeysWithValues: cities.enumerated().map { ($1.name, $0) })
-        return PlaceSummaries.shared.stamps.cities(in: country.code).sorted { (order[$0.city ?? ""] ?? .max) < (order[$1.city ?? ""] ?? .max) }
-    }
+    private var borderStamps: [Stamp] { summaries.stamps.passport(for: country.code) }
 
     private var landmarks: [Stay] {
         var names = Set<String>()
@@ -41,75 +32,79 @@ struct CountryDetailView: View {
     }
 
     var body: some View {
-        content
-            .task(id: stays.count) {
-                cities = countCities()
-                stints = CityStint.group(stays)
-            }
-    }
-
-    private var content: some View {
+        let cities = cities
         ScrollView {
-            VStack(alignment: .leading, spacing: 14) {
-                CountryMap(code: country.code, stays: stays, onSelect: { selected = $0 })
-                    .frame(height: 320)
-                    .clipShape(.rect(cornerRadius: 16, style: .continuous))
-
-                MetricGrid {
-                    MetricTile(title: "停留天数", value: "\(country.days.count)", symbol: "calendar", tint: .teal)
-                    MetricTile(title: "城市", value: "\(cities.count)", symbol: "building.2.fill", tint: .indigo)
-                    MetricTile(title: "首次到访", value: country.firstVisit.formatted(.dateTime.year().month().day().locale(appLocale)),
-                               symbol: "airplane.arrival", tint: .blue)
-                    MetricTile(title: "最近一次", value: country.lastVisit.formatted(.dateTime.year().month().day().locale(appLocale)),
-                               symbol: "clock.fill", tint: .orange)
+            VStack(alignment: .leading, spacing: 30) {
+                NightHero(title: country.name, subtitle: NightSpan.text(from: country.firstVisit, to: country.lastVisit),
+                          recentreLabel: "回到这个国家", moved: moved, onRecentre: { recentre += 1 }) {
+                    CountryMap(code: country.code, stays: stays,
+                               onSelect: { openedPlace = PlaceVisits.around($0, in: stays) },
+                               onSelectCity: { openedCity = $0.city(among: cities) },
+                               moved: $moved, recentre: recentre)
+                } eyebrow: {
+                    Text(verbatim: country.flag).font(.system(size: 40))
                 }
-
-                if !borderStamps.isEmpty {
-                    SectionHeader(title: "护照上的印章", trailing: "\(borderStamps.filter { $0.kind == .entry }.count) 次入境")
-                    ScrollView(.horizontal) {
-                        // Lazy: someone who crosses a border every week has hundreds of these.
-                        LazyHStack(spacing: 4) {
-                            ForEach(borderStamps.reversed()) { stamp in
-                                StampArt(stamp: stamp)
-                                    .frame(width: 128, height: 104)
-                                    .stampIn(stamp, delay: 0.2)
-                                    .padding(.vertical, 14)
-                            }
-                        }
-                        .padding(.horizontal, 12)
+                Group {
+                    HStack(alignment: .top, spacing: 10) {
+                        DetailFigure(text: "\(country.days.count)", label: String(localized: "停留天数", bundle: .appLanguage))
+                        DetailFigure(text: "\(cities.count)", label: String(localized: "城市", bundle: .appLanguage))
+                        DetailFigure(text: "\(places)", label: String(localized: "地点", bundle: .appLanguage))
                     }
-                    .scrollIndicators(.hidden)
-                    .background { StampPaper(style: .passport) }
-                    .clipShape(.rect(cornerRadius: 14, style: .continuous))
-                }
+                    .padding(.horizontal, 4)
+                    .padding(.top, -8)
 
-                if !cityStamps.isEmpty {
-                    SectionHeader(title: "城市", trailing: "\(cityStamps.count) 枚城市章")
-                    CityStampGrid(stamps: cityStamps) { stamp in
-                        cities.first { $0.name == stamp.city }.map { String(localized: "\($0.days) 天", bundle: .appLanguage) }
-                    }
-                }
+                    if !cities.isEmpty { NightCitiesRow(cities: cities) }
+                    if !landmarks.isEmpty { NightSightsRow(sights: landmarks) }
+                    if !borderStamps.isEmpty { passport }
 
-                if !landmarks.isEmpty {
-                    SectionHeader(title: "景点")
-                    VStack(spacing: 0) {
-                        ForEach(landmarks) { stay in
-                            Button { selected = stay } label: { PlaceRow(stay: stay) }.buttonStyle(.plain)
-                        }
-                    }
-                    .padding(.vertical, 6)
-                    .background(.background.secondary, in: .rect(cornerRadius: 14, style: .continuous))
+                    // Every visit, as runs of days in one city, year by year.
+                    VStack(alignment: .leading, spacing: 14) { StintsByYear(stints: stints) }
                 }
-
-                // Every visit, as runs of days in one city, year by year.
-                StintsByYear(stints: stints)
+                .padding(.horizontal)
             }
-            .padding(.horizontal)
             .padding(.bottom, 24)
         }
-        .navigationTitle("\(country.flag) \(country.name)")
-        .navigationBarTitleDisplayMode(.large)
-        .sheet(item: $selected) { StayDetailView(stay: $0) }
+        .nightDetailPage(title: country.name)
+        .navigationDestination(item: $openedPlace) { PlaceVisitsView(place: $0) }
+        .navigationDestination(item: $openedCity) { CityDetailView(route: $0) }
+        .task(id: stays.count) {
+            stints = CityStint.group(stays)
+            places = Set(stays.map(\.displayName)).count
+        }
+    }
+
+    /// The stamps this country put in the passport, on the passport's own paper.
+    private var passport: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            NightHeader(title: "护照上的印章") { Text("\(borderStamps.filter { $0.kind == .entry }.count) 次入境") }
+            ScrollView(.horizontal) {
+                // Lazy: someone who crosses a border every week has hundreds of these.
+                LazyHStack(spacing: 4) {
+                    ForEach(borderStamps.reversed()) { stamp in
+                        StampArt(stamp: stamp)
+                            .frame(width: 128, height: 104)
+                            .stampIn(stamp, delay: 0.2)
+                            .padding(.vertical, 14)
+                    }
+                }
+                .padding(.horizontal, 12)
+            }
+            .scrollIndicators(.hidden)
+            .background { StampPaper(style: .passport) }
+            .clipShape(.rect(cornerRadius: 14, style: .continuous))
+            .environment(\.colorScheme, .light)
+        }
+    }
+}
+
+/// The days a place was in your life, first to latest; one day when that is all there was.
+enum NightSpan {
+    static func text(from first: Date, to last: Date) -> String {
+        guard first <= last else { return "" }
+        if Calendar.current.isDate(first, inSameDayAs: last) {
+            return first.formatted(Date.FormatStyle(date: .abbreviated, time: .omitted, locale: appLocale))
+        }
+        return (first..<last).formatted(Date.IntervalFormatStyle(date: .abbreviated, time: .omitted, locale: appLocale))
     }
 }
 
@@ -127,21 +122,22 @@ struct PlacesListView: View {
         Group {
             switch list {
             case .frequent:
-                CardForm {
-                    CardSection(inset: 16 + 44) {
-                        ForEach(insights.frequentPlaces.filter { matches($0.representative) }) { place in
-                            CardValueLink(value: PlaceAround(place.representative)) {
-                                HStack(spacing: 14) {
-                                    PlaceIcon(category: place.representative.category)
-                                    VStack(alignment: .leading) {
-                                        Text(place.representative.displayName).font(.body.weight(.semibold))
-                                        Text("\(place.visits) 次 · 共 \(Format.duration(place.totalTime))")
-                                            .font(.subheadline).foregroundStyle(.secondary)
-                                    }
-                                }
+                ScrollView {
+                    let places = insights.frequentPlaces.filter { matches($0.representative) }
+                    LazyVStack(spacing: 0) {
+                        ForEach(Array(places.enumerated()), id: \.element.id) { index, place in
+                            if index > 0 { FootprintNight.hairline.frame(height: 1).padding(.leading, 58) }
+                            NavigationLink(value: PlaceAround(place.representative)) {
+                                NightPlaceRow(stay: place.representative, name: place.representative.displayName,
+                                              detail: [place.representative.city,
+                                                       String(localized: "\(place.visits) 次 · 共 \(Format.duration(place.totalTime))", bundle: .appLanguage)]
+                                                  .compactMap { $0 }.joined(separator: " · "))
                             }
+                            .buttonStyle(.plain)
                         }
                     }
+                    .padding(.horizontal)
+                    .padding(.bottom, 24)
                 }
             case .landmarks:
                 ScrollView {
@@ -164,6 +160,8 @@ struct PlacesListView: View {
         }
         .searchable(text: $search, prompt: "搜索地点")
         .navigationTitle(list == .frequent ? "常去的地方" : "去过的景点")
+        .background { FootprintNight.background }
+        .environment(\.colorScheme, .dark)
         .sheet(item: $selected) { StayDetailView(stay: $0) }
     }
 

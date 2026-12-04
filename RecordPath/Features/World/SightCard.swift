@@ -7,6 +7,8 @@ struct PlacePicture: View {
     let stay: Stay
     /// A place worth a lifetime with no photo of yours shows its own photograph, not a map.
     var coverID: String? = nil
+    /// Moves the place's mark off the middle of the map, clear of words laid over it.
+    var markOffset: CGFloat = 0
     @State private var asset: PHAsset?
     @State private var snapshot: UIImage?
     @State private var cover: UIImage?
@@ -17,10 +19,8 @@ struct PlacePicture: View {
     var body: some View {
         GeometryReader { proxy in
             ZStack {
-                // While the picture loads: the place's icon on its colour.
-                LinearGradient(colors: [stay.category.tint.opacity(0.10), stay.category.tint.opacity(0.22)],
-                               startPoint: .topLeading, endPoint: .bottomTrailing)
-                PlaceIcon(category: stay.category, isLandmark: stay.isLandmark, size: 30).opacity(0.5)
+                // While the picture loads: the night it will be drawn in.
+                Color(red: 0.05, green: 0.08, blue: 0.14)
                 if let photo = (stay.photos ?? []).min(by: { $0.takenAt < $1.takenAt }) {
                     PhotoThumbnail(photo: photo, square: false)
                 } else if let asset {
@@ -31,11 +31,9 @@ struct PlacePicture: View {
                     Image(uiImage: cover).resizable().scaledToFill().transition(.opacity)
                 } else if let snapshot {
                     Image(uiImage: snapshot).resizable().scaledToFill()
-                        .overlay {
-                            PlaceIcon(category: stay.category, isLandmark: stay.isLandmark, size: 30)
-                                .overlay(Circle().stroke(.white, lineWidth: 2))
-                                .shadow(color: .black.opacity(0.2), radius: 3, y: 1)
-                        }
+                        // Quietened, so the roads are a ground for the mark and not a map to read.
+                        .overlay(Color.black.opacity(0.28))
+                        .overlay { PlaceMark(category: stay.category, isLandmark: stay.isLandmark).offset(y: markOffset) }
                         .transition(.opacity)
                 }
             }
@@ -64,7 +62,7 @@ struct PlacePicture: View {
         options.region = MKCoordinateRegion(center: stay.coordinate.onMap, latitudinalMeters: 700, longitudinalMeters: 700)
         options.size = size
         options.traitCollection = UITraitCollection(userInterfaceStyle: dark ? .dark : .light)
-        let configuration = MKStandardMapConfiguration(elevationStyle: .realistic, emphasisStyle: .muted)
+        let configuration = MKStandardMapConfiguration(elevationStyle: .flat, emphasisStyle: .muted)
         // Other places' names would read as this one's.
         configuration.pointOfInterestFilter = .excludingAll
         options.preferredConfiguration = configuration

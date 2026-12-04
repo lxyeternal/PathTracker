@@ -24,9 +24,12 @@ struct FilterChips<Value: Hashable>: View {
                             Text(verbatim: option.title).font(.subheadline.weight(.semibold))
                             Text(verbatim: "\(option.count)").font(.caption.weight(.bold)).opacity(0.7).monospacedDigit()
                         }
-                        .padding(.horizontal, 14).padding(.vertical, 8)
-                        .foregroundStyle(selected ? Color.white : Color.primary)
-                        .background(selected ? AnyShapeStyle(Color.accentColor) : AnyShapeStyle(.quaternary.opacity(0.6)), in: .capsule)
+                        .padding(.horizontal, 14).padding(.vertical, 7)
+                        // The same capsules as on the footprints page: the chosen one white.
+                        .foregroundStyle(selected ? Color.black : Color.white)
+                        .background {
+                            if selected { Capsule().fill(.white) } else { Capsule().strokeBorder(FootprintNight.hairline, lineWidth: 1) }
+                        }
                         .contentShape(.capsule)
                     }
                     .buttonStyle(.plain)
@@ -69,15 +72,15 @@ struct CountryRow: View {
 
     var body: some View {
         HStack(spacing: 14) {
-            Text(country.flag).font(.system(size: 34))
+            Text(country.flag).font(.system(size: 34)).frame(width: 40)
             VStack(alignment: .leading, spacing: 2) {
-                Text(country.name).font(.body.weight(.semibold)).lineLimit(1)
-                Text(detail).font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
+                Text(country.name).font(.body.weight(.semibold)).foregroundStyle(.white).lineLimit(1)
+                Text(detail).font(.subheadline).foregroundStyle(FootprintNight.secondary).lineLimit(1)
             }
-            Spacer(minLength: 0)
-            Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(.tertiary)
+            Spacer(minLength: 8)
+            Image(systemName: "chevron.forward").font(.caption.weight(.semibold)).foregroundStyle(FootprintNight.tertiary)
         }
-        .padding(.horizontal, 16)
+        .padding(.horizontal, 4)
         .padding(.vertical, 10)
         .contentShape(.rect)
     }
@@ -136,31 +139,27 @@ struct CountriesListView: View {
                         ContentUnavailableView.search(text: search).padding(.top, 40)
                     }
                     ForEach(groups, id: \.continent?.id) { group in
-                        VStack(alignment: .leading, spacing: 8) {
+                        VStack(alignment: .leading, spacing: 6) {
                             if let place = group.continent {
-                                HStack(alignment: .firstTextBaseline) {
-                                    Text(place.name).font(.headline)
-                                    Spacer()
-                                    Text(verbatim: "\(group.countries.count) / \(place.regions.count)")
-                                        .font(.subheadline).foregroundStyle(.secondary).monospacedDigit()
+                                NightHeader(title: LocalizedStringKey(place.name)) {
+                                    Text(verbatim: "\(group.countries.count) / \(place.regions.count)").monospacedDigit()
                                 }
-                                .padding(.horizontal, 4)
+                                .padding(.top, 10)
                             }
                             VStack(spacing: 0) {
                                 ForEach(group.countries) { country in
                                     NavigationLink(value: country) { CountryRow(country: country) }.buttonStyle(.plain)
-                                    if country.id != group.countries.last?.id { Divider().padding(.leading, 64) }
+                                    if country.id != group.countries.last?.id { FootprintNight.hairline.frame(height: 1).padding(.leading, 58) }
                                 }
                             }
-                            .padding(.vertical, 6)
-                            .background(.background.secondary, in: .rect(cornerRadius: 14, style: .continuous))
                         }
                         .transition(.opacity)
                     }
                 } header: {
                     FilterChips(options: Continent.options(for: countries), selection: $continent)
                         .padding(.vertical, 8)
-                        .background(.background)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(.black)
                 }
             }
             .padding(.horizontal)
@@ -170,6 +169,8 @@ struct CountriesListView: View {
         }
         .navigationTitle("国家和地区")
         .navigationBarTitleDisplayMode(.inline)
+        .background { FootprintNight.background }
+        .environment(\.colorScheme, .dark)
         .searchable(text: $search, prompt: "搜索国家或地区")
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {

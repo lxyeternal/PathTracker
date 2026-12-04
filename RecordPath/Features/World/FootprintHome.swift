@@ -124,26 +124,18 @@ struct FootprintFigures: View {
     var body: some View {
         VStack(spacing: 14) {
             scopePicker
-            // A faint plate under the four, ruled between them: one group, set apart from the
-            // sky, without a solid box competing with the globe.
+            // Written straight across the sky under the globe, with no plate or rules: four
+            // numbers read in one go need nothing around them.
             HStack(alignment: .center, spacing: 0) {
                 // Its own, shorter English: "Countries & Regions" doesn't fit a quarter of the row.
                 figure(progress.regions, scope == .world
                        ? Text(String(localized: "figure.countries", defaultValue: "国家和地区", bundle: .appLanguage))
                        : Text("省份"))
-                rule
                 figure(progress.cities, Text("城市"))
-                rule
                 figure(progress.sights, Text("景点"))
-                rule
                 figure(progress.days, Text(verbatim: daysHeading))
             }
-            .padding(.vertical, 16)
-            .background {
-                RoundedRectangle(cornerRadius: 12, style: .continuous)
-                    .fill(LinearGradient(colors: [.white.opacity(0.08), .white.opacity(0.03)], startPoint: .top, endPoint: .bottom))
-                    .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(.white.opacity(0.12), lineWidth: 0.5))
-            }
+            .padding(.vertical, 6)
             explored
         }
         .animation(.snappy, value: scope)
@@ -206,10 +198,6 @@ struct FootprintFigures: View {
         }
         .padding(.horizontal, 4)
         .accessibilityElement(children: .combine)
-    }
-
-    private var rule: some View {
-        Rectangle().fill(.white.opacity(0.12)).frame(width: 0.5, height: 40)
     }
 
     private func figure(_ value: Int, _ label: Text) -> some View {
@@ -620,12 +608,15 @@ struct CityCard: View {
 /// A sight as a picture, its name over it.
 struct SightPoster: View {
     let stay: Stay
+    /// Off on a city's own page, where every sight is in that city.
+    var showsCity = true
 
     var body: some View {
         let must = MustSee.place(for: stay)
         ZStack(alignment: .bottomLeading) {
-            // Without a photo it's a map, drawn at night so the name over it reads.
-            PlacePicture(stay: stay, coverID: must?.id)
+            // Without a photo it's a map, drawn at night so the name over it reads; its mark
+            // sits above the words.
+            PlacePicture(stay: stay, coverID: must?.id, markOffset: -30)
                 .environment(\.colorScheme, .dark)
             LinearGradient(colors: [.clear, .black.opacity(0.35), .black.opacity(0.8)], startPoint: .top, endPoint: .bottom)
             VStack(alignment: .leading, spacing: 2) {
@@ -633,17 +624,29 @@ struct SightPoster: View {
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(.white)
                     .lineLimit(2)
-                Text([stay.city, stay.arrival.formatted(.dateTime.year().month().locale(appLocale))].compactMap { $0 }.joined(separator: " · "))
-                    .font(.caption)
-                    .foregroundStyle(.white.opacity(0.75))
-                    .lineLimit(1)
+                // The city and the month; a city too long to share the line keeps it to itself.
+                let month = stay.arrival.formatted(.dateTime.year().month(.twoDigits).locale(appLocale))
+                ViewThatFits(in: .horizontal) {
+                    Text([showsCity ? stay.city : nil, month].compactMap { $0 }.joined(separator: " · "))
+                    Text(showsCity ? stay.city ?? month : month)
+                }
+                .font(.caption)
+                .foregroundStyle(.white.opacity(0.75))
+                .lineLimit(1)
             }
             .padding(.horizontal, 12)
             .padding(.top, 12)
             .padding(.bottom, 26)
         }
         .overlay(alignment: .topLeading) {
-            if must != nil { MustSeeTag(compact: true).padding(10) }
+            if must != nil {
+                // "Places for a Lifetime" is wider than the picture: the star then stands for it.
+                ViewThatFits(in: .horizontal) {
+                    MustSeeTag(compact: true)
+                    MustSeeTag(compact: true, iconOnly: true)
+                }
+                .padding(10)
+            }
         }
         .frame(width: 150, height: 200)
         .clipShape(.rect(cornerRadius: 12, style: .continuous))

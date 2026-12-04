@@ -91,7 +91,7 @@ struct TrackingStatusCard: View {
             .confirmationDialog("结束“\(trip.title)”？", isPresented: $confirmingEnd, titleVisibility: .visible) {
                 Button("结束记录") { withAnimation { engine.endTrip(trip) } }
             } message: {
-                Text(engine.isEnabled ? "之后仍会继续全天自动记录。" : "结束后不再记录位置。记录会保存在“旅程”页的“记录”里。")
+                Text(engine.isEnabled ? "之后仍会继续全天自动记录。" : "结束后不再记录位置。记录会保存在“旅程”页的“运动”里。")
             }
     }
 

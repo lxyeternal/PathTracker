@@ -17,6 +17,14 @@ struct TrackMap: View {
     /// While the route is being played back: the moment it has reached. The line is drawn up
     /// to then, places appear as they are arrived at, and a dot marks where the person was.
     var replay: Date?
+    /// Draws the route as one line of warm light, for a dark map looked at rather than read.
+    var glow = false
+    /// On a page that scrolls: two fingers pinch and move the map, one is left to the page.
+    var twoFingers = false
+    /// Set while the map shows somewhere the user took it, rather than the whole route.
+    var moved: Binding<Bool>?
+    /// Changes to put the whole route back in view.
+    var recentre = 0
 
     @State private var position: MapCameraPosition = .automatic
     @State private var lines: [Line] = []
@@ -65,33 +73,57 @@ struct TrackMap: View {
 
     var body: some View {
         let drawn = drawn
-        return Map(position: $position, interactionModes: interactive ? .all : []) {
+        return Map(position: $position, interactionModes: interactive ? .all : twoFingers ? [.pan, .zoom] : []) {
             ForEach(pastLines.indices, id: \.self) { index in
                 MapPolyline(coordinates: pastLines[index].coordinates(.city))
                     .stroke(Color.primary.opacity(0.22), style: StrokeStyle(lineWidth: 3, lineCap: .round, lineJoin: .round))
             }
             ForEach(drawn.lines) { line in
-                MapPolyline(coordinates: line.coordinates)
-                    .stroke(.white.opacity(0.9), style: StrokeStyle(lineWidth: 7, lineCap: .round, lineJoin: .round))
-                MapPolyline(coordinates: line.coordinates)
-                    .stroke(line.color.gradient, style: StrokeStyle(lineWidth: 4.5, lineCap: .round, lineJoin: .round,
-                                                                    dash: line.inferred ? [6, 8] : []))
+                if glow {
+                    MapPolyline(coordinates: line.coordinates)
+                        .stroke(Self.light.opacity(0.16), style: StrokeStyle(lineWidth: 14, lineCap: .round, lineJoin: .round))
+                    MapPolyline(coordinates: line.coordinates)
+                        .stroke(Self.light.opacity(0.32), style: StrokeStyle(lineWidth: 7, lineCap: .round, lineJoin: .round))
+                    MapPolyline(coordinates: line.coordinates)
+                        // A stretch with no signal is a string of fine dots, not fat dashes.
+                        .stroke(Self.light, style: StrokeStyle(lineWidth: line.inferred ? 2.4 : 3.2, lineCap: .round, lineJoin: .round,
+                                                               dash: line.inferred ? [0.5, 6] : []))
+                } else {
+                    MapPolyline(coordinates: line.coordinates)
+                        .stroke(.white.opacity(0.9), style: StrokeStyle(lineWidth: 7, lineCap: .round, lineJoin: .round))
+                    MapPolyline(coordinates: line.coordinates)
+                        .stroke(line.color.gradient, style: StrokeStyle(lineWidth: 4.5, lineCap: .round, lineJoin: .round,
+                                                                        dash: line.inferred ? [6, 8] : []))
+                }
             }
             if livePoints.count > 1, replay == nil {
                 MapPolyline(coordinates: livePoints.map(\.coordinate.onMap))
-                    .stroke(.green, style: StrokeStyle(lineWidth: 4.5, lineCap: .round, lineJoin: .round, dash: [1, 7]))
+                    .stroke(glow ? Self.light : .green,
+                            style: StrokeStyle(lineWidth: glow ? 2.6 : 4.5, lineCap: .round, lineJoin: .round, dash: [1, 7]))
             }
             ForEach(drawn.stays) { stay in
                 Annotation(stay.displayName, coordinate: stay.coordinate.onMap, anchor: .center) {
                     Button {
                         onSelectStay?(stay)
                     } label: {
-                        PlaceIcon(category: stay.category, isLandmark: stay.isLandmark, size: interactive ? 30 : 22)
-                            .overlay(Circle().stroke(.white, lineWidth: 2))
-                            .shadow(color: .black.opacity(0.2), radius: 3, y: 1)
+                        if glow {
+                            // A place on the line of light: a bead of the same light, ringed.
+                            // A place shown on its own, with no way to or from it, is larger.
+                            let alone = chunks.isEmpty && stays.count == 1
+                            Circle().fill(Self.light)
+                                .frame(width: alone ? 13 : 9, height: alone ? 13 : 9)
+                                .overlay(Circle().stroke(.white.opacity(0.9), lineWidth: alone ? 2 : 1.5))
+                                .background(Circle().fill(Self.light.opacity(0.28)).frame(width: alone ? 40 : 24, height: alone ? 40 : 24))
+                                .background(Circle().fill(Self.light.opacity(alone ? 0.12 : 0)).frame(width: 76, height: 76))
+                        } else {
+                            PlaceIcon(category: stay.category, isLandmark: stay.isLandmark, size: interactive ? 30 : 22)
+                                .overlay(Circle().stroke(.white, lineWidth: 2))
+                                .shadow(color: .black.opacity(0.2), radius: 3, y: 1)
+                        }
                     }
                     .buttonStyle(.plain)
-                    .disabled(onSelectStay == nil)
+                    // Not `disabled`, which would draw the bead dimmed where it can't be tapped.
+                    .allowsHitTesting(onSelectStay != nil)
                 }
                 .annotationTitles(interactive ? .automatic : .hidden)
             }
@@ -108,6 +140,14 @@ struct TrackMap: View {
             if showsUser, replay == nil { UserAnnotation() }
         }
         .mapStyle(mapStyle)
+        .background { if twoFingers { OneFingerToThePage() } }
+        .onMapCameraChange(frequency: .onEnd) { _ in
+            if let moved, moved.wrappedValue != position.positionedByUser { moved.wrappedValue = position.positionedByUser }
+        }
+        .onChange(of: recentre) {
+            withAnimation(.smooth(duration: 0.6)) { position = framing }
+            moved?.wrappedValue = false
+        }
         .mapControls {
             if interactive {
                 MapUserLocationButton()
@@ -118,6 +158,7 @@ struct TrackMap: View {
         .task(id: chunks.map(\.persistentModelID) + stays.map(\.persistentModelID)) {
             lines = Self.makeLines(chunks)
             position = framing
+            moved?.wrappedValue = false
         }
         .onChange(of: replay != nil) { _, playing in
             // The replay is about the way travelled: it closes in on the route, leaving out a
@@ -126,10 +167,13 @@ struct TrackMap: View {
         }
         .onChange(of: livePoints.count / 15) {
             // Keep a live recording in view as it grows, unless the user is exploring the map.
-            guard !interactive else { return }
+            guard !interactive, !position.positionedByUser else { return }
             withAnimation(.smooth(duration: 0.8)) { position = framing }
         }
     }
+
+    /// The amber of the globe's lights and the widgets' routes.
+    static let light = Color(red: 1.0, green: 0.76, blue: 0.36)
 
     /// Frames everything with some breathing room, never zooming in closer than a few
     /// streets; with nothing to show it follows the user.
@@ -278,6 +322,46 @@ enum MapStyleChoice: String, CaseIterable, Identifiable {
         case .standard: "标准"
         case .hybrid: "混合"
         case .imagery: "卫星"
+        }
+    }
+}
+
+/// Finds the map view this sits behind and gives its drag to two fingers, so a thumb passing
+/// over the map scrolls the page it is on.
+struct OneFingerToThePage: UIViewRepresentable {
+    func makeUIView(context: Context) -> Probe { Probe() }
+    func updateUIView(_ view: Probe, context: Context) { view.apply() }
+
+    final class Probe: UIView {
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            isUserInteractionEnabled = false
+            apply()
+            // The map may be put in place a moment after this is.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { [weak self] in self?.apply() }
+        }
+
+        func apply() {
+            guard window != nil else { return }
+            var ancestor = superview
+            for _ in 0..<6 {
+                guard let view = ancestor else { return }
+                if let map = Self.map(in: view) { Self.twoFingers(map); return }
+                ancestor = view.superview
+            }
+        }
+
+        private static func map(in view: UIView) -> MKMapView? {
+            if let map = view as? MKMapView { return map }
+            for child in view.subviews { if let map = map(in: child) { return map } }
+            return nil
+        }
+
+        private static func twoFingers(_ view: UIView) {
+            for recognizer in view.gestureRecognizers ?? [] {
+                if let pan = recognizer as? UIPanGestureRecognizer { pan.minimumNumberOfTouches = 2 }
+            }
+            view.subviews.forEach(twoFingers)
         }
     }
 }

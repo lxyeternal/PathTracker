@@ -97,12 +97,7 @@ struct WorldView: View {
                 CountryDetailView(country: country)
             }
             .navigationDestination(for: CountriesRoute.self) { CountriesListView(route: $0) }
-            .navigationDestination(for: CityRoute.self) { route in
-                let names = CityNames.canonical(for: summaries.stays)
-                let visits = summaries.stays.filter { stay in CityNames.key(stay).flatMap { names[$0] } == route.name
-                    && route.key.hasPrefix("\(stay.countryCode ?? "")|") }
-                if !visits.isEmpty { PlaceVisitsView(place: PlaceVisits(name: route.name, visits: visits)) }
-            }
+            .navigationDestination(for: CityRoute.self) { CityDetailView(route: $0) }
             .navigationDestination(for: PlacesList.self) { list in
                 PlacesListView(list: list)
             }
@@ -159,7 +154,8 @@ struct WorldView: View {
             NightHeader(title: "国家和地区") {
                 NavigationLink(value: CountriesRoute(continent: "")) {
                     HStack(spacing: 3) {
-                        Text("全部 \(all.count)")
+                        // How many is already written under the globe.
+                        Text("全部")
                         Image(systemName: "chevron.forward").font(.caption.weight(.semibold))
                     }
                 }
@@ -184,7 +180,7 @@ struct WorldView: View {
     /// Cities as small night maps, most days first.
     private var cities: some View {
         VStack(alignment: .leading, spacing: 12) {
-            NightHeader(title: "城市") { Text("\(insights.cityCount) 座") }
+            NightHeader(title: "城市") { EmptyView() }
             ScrollView(.horizontal) {
                 LazyHStack(spacing: 12) {
                     ForEach(insights.cities.prefix(30)) { city in
@@ -227,8 +223,6 @@ struct WorldView: View {
             .scrollIndicators(.hidden)
             .scrollTargetBehavior(.viewAligned)
             .scrollClipDisabled()
-            Text("给常去的地方起个名字，比如“家”或“学校”，以后每次到访都会自动用上。")
-                .font(.footnote).foregroundStyle(.secondary).padding(.horizontal, 4)
         }
     }
 
@@ -263,7 +257,7 @@ struct WorldView: View {
             NightHeader(title: "景点") {
                 NavigationLink(value: PlacesList.landmarks) {
                     HStack(spacing: 3) {
-                        Text("全部 \(insights.landmarks.count)")
+                        Text("全部")
                         Image(systemName: "chevron.forward").font(.caption.weight(.semibold))
                     }
                 }

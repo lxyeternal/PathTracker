@@ -219,9 +219,18 @@ struct MetroLine: View {
                 }
                 .frame(width: width, height: 84, alignment: .topLeading)
                 .padding(.horizontal, spacing / 2)
+                // Room for the walker's ring and shadow, which the scroll view would clip.
+                .padding(.top, 6)
             }
             .scrollIndicators(.hidden)
-            .onAppear { proxy.scrollTo(progress.lastStopIndex, anchor: .center) }
+            // The line runs on past both edges: it fades out there, so a station half out of
+            // sight reads as more road and not as something cut off.
+            .mask(LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.1),
+                                         .init(color: .black, location: 0.9), .init(color: .clear, location: 1)],
+                                 startPoint: .leading, endPoint: .trailing))
+            // Opens on where you are. The stations are placed by offset, so none of them is
+            // somewhere a scroll-to could find; the line is opened that share of the way along.
+            .defaultScrollAnchor(UnitPoint(x: width > 0 ? min(1, max(0, here / width)) : 0, y: 0.5))
         }
     }
 
@@ -385,7 +394,7 @@ struct JourneyCard: View {
                     }
                 }
                 MetroLine(progress: progress)
-                    .frame(height: 84)
+                    .frame(height: 90)
                     .padding(.horizontal, -20)
                 HStack {
                     Text("\(Format.distance(progress.shown)) / \(Format.distance(progress.route.length))").monospacedDigit()

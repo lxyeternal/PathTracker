@@ -5,6 +5,7 @@ import CoreLocation
 
 /// Brings the routes of past workouts in Health (an Apple Watch's, or any app that saves its
 /// routes there) in as tracks, so the years before the app was installed have distance too.
+/// A hike, walk, run or ride also becomes a recording, listed with the ones made in the app.
 enum WorkoutImporter {
     struct Result: Equatable {
         /// Workouts whose route became tracks.
@@ -13,9 +14,11 @@ enum WorkoutImporter {
         var alreadyRecorded = 0
         /// Workouts with no route in Health: indoor ones, or saved by an app that keeps its route.
         var withoutRoute = 0
+        /// Workouts whose track was here already and are now listed as recordings.
+        var filed = 0
         var distance: Double = 0
 
-        var total: Int { imported + alreadyRecorded + withoutRoute }
+        var total: Int { imported + alreadyRecorded + withoutRoute + filed }
     }
 
     static var isAvailable: Bool { HKHealthStore.isHealthDataAvailable() }
@@ -29,6 +32,48 @@ enum WorkoutImporter {
         case .cycling, .handCycling: .cycling
         default: .unknown
         }
+    }
+
+    /// The kind of recording a workout is; nil for the ones the app has no kind for (skiing,
+    /// rowing…), which stay tracks only.
+    static func activity(for type: HKWorkoutActivityType) -> ActivityType? {
+        switch type {
+        case .hiking: .hiking
+        case .walking: .walking
+        case .running: .running
+        case .cycling, .handCycling: .cycling
+        default: nil
+        }
+    }
+
+    /// Lists a workout as a finished recording, named like one from the Watch ("骑行 · 10月25日").
+    @MainActor
+    @discardableResult
+    static func file(_ activity: ActivityType, over span: DateInterval, in context: ModelContext) -> Trip {
+        let trip = Trip(title: "\(activity.title) · \(span.start.formatted(.dateTime.month().day().locale(appLocale)))",
+                        startDate: span.start)
+        trip.endDate = span.end
+        trip.activityRaw = activity.rawValue
+        trip.coverEmoji = activity.emoji
+        context.insert(trip)
+        return trip
+    }
+
+    /// Lists a workout whose track is already kept: one brought in before workouts were listed,
+    /// or one the phone recorded along the way. The tracks wholly inside it become the
+    /// recording's. Nothing is listed when there are none, or when a recording already covers it.
+    @MainActor
+    @discardableResult
+    static func adopt(_ activity: ActivityType, over span: DateInterval, chunks: [TrackChunk], recordings: [DateInterval],
+                      in context: ModelContext) -> Trip? {
+        guard !recordings.contains(where: { $0.intersects(span) }) else { return nil }
+        let inside = chunks.filter {
+            $0.tripID == nil && $0.startDate >= span.start.addingTimeInterval(-60) && $0.endDate <= span.end.addingTimeInterval(60)
+        }
+        guard !inside.isEmpty else { return nil }
+        let trip = file(activity, over: span, in: context)
+        for chunk in inside { chunk.tripID = trip.id }
+        return trip
     }
 
     /// A route as the app stores one: oldest first, a point about every five metres rather than
@@ -67,8 +112,10 @@ enum WorkoutImporter {
 
         let query = HKSampleQueryDescriptor(predicates: [.workout()], sortDescriptors: [SortDescriptor(\.startDate)])
         let workouts = (try? await query.result(for: store)) ?? []
-        var recorded = ((try? context.fetch(FetchDescriptor<TrackChunk>())) ?? [])
-            .map { DateInterval(start: $0.startDate, end: max($0.endDate, $0.startDate)) }
+        let chunks = (try? context.fetch(FetchDescriptor<TrackChunk>())) ?? []
+        var recorded = chunks.map { DateInterval(start: $0.startDate, end: max($0.endDate, $0.startDate)) }
+        var recordings = ((try? context.fetch(FetchDescriptor<Trip>(predicate: #Predicate { $0.activityRaw != nil }))) ?? [])
+            .map(\.interval)
 
         var result = Result()
         for (index, workout) in workouts.enumerated() {
@@ -77,8 +124,14 @@ enum WorkoutImporter {
             let span = DateInterval(start: workout.startDate, end: max(workout.endDate, workout.startDate))
             // The same hour can't be travelled twice: the phone was along, the Watch app already
             // sent this recording, or two apps saved the same workout.
+            let kind = activity(for: workout.workoutActivityType)
             if GPXImporter.isAlreadyRecorded(span, in: recorded) {
-                result.alreadyRecorded += 1
+                if let kind, adopt(kind, over: span, chunks: chunks, recordings: recordings, in: context) != nil {
+                    recordings.append(span)
+                    result.filed += 1
+                } else {
+                    result.alreadyRecorded += 1
+                }
                 continue
             }
             let parts = segments(of: await route(of: workout, in: store))
@@ -87,11 +140,13 @@ enum WorkoutImporter {
                 continue
             }
             let mode = mode(for: workout.workoutActivityType)
+            let trip = kind.map { file($0, over: span, in: context) }
+            if trip != nil { recordings.append(span) }
             for part in parts {
                 for start in stride(from: 0, to: part.count, by: 400) {
                     let slice = Array(part[max(0, start - 1)..<min(start + 400, part.count)])
                     guard slice.count > 1 else { continue }
-                    let chunk = TrackChunk(points: slice, mode: mode, tripID: nil)
+                    let chunk = TrackChunk(points: slice, mode: mode, tripID: trip?.id)
                     context.insert(chunk)
                     result.distance += chunk.distance
                 }

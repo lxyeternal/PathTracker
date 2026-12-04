@@ -472,10 +472,11 @@ enum KnownPlaces {
             stay.customName = match.customName
             if let raw = match.categoryRaw, PlaceCategory.chosenRawValues.contains(raw) { stay.categoryRaw = raw }
         }
-        // A mall or restaurant keeps its own name, so it's found by its type alone.
+        // A mall, a café or a park keeps its own name, so it's found by its type alone.
         guard stay.categoryRaw == nil else { return }
-        let mall = "mall", restaurant = "restaurant"
-        let typed = (try? context.fetch(FetchDescriptor<Stay>(predicate: #Predicate { $0.categoryRaw == mall || $0.categoryRaw == restaurant }))) ?? []
+        let typed = PlaceCategory.keptByTypeRawValues.flatMap { raw in
+            (try? context.fetch(FetchDescriptor<Stay>(predicate: #Predicate { $0.categoryRaw == raw }))) ?? []
+        }
         if let match = nearest(typed.filter { $0.persistentModelID != stay.persistentModelID }) { stay.categoryRaw = match.categoryRaw }
     }
 

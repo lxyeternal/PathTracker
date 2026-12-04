@@ -25,9 +25,11 @@ struct StayDetailView: View {
     @State private var photos: [PHAsset] = []
     @State private var isEditing = false
     @State private var viewingAsset: AssetPagerStart?
+    @State private var mapMoved = false
+    @State private var mapRecentre = 0
 
     enum PlaceKind: String, CaseIterable, Identifiable {
-        case none, home, school, work, sight, mall, restaurant
+        case none, home, school, work, sight, mall, restaurant, cafe, bar, park, museum, fun, gym, hotel, hospital, station
         var id: String { rawValue }
         var title: String {
             switch self {
@@ -38,17 +40,17 @@ struct StayDetailView: View {
             case .work: String(localized: "公司", bundle: .appLanguage)
             case .mall: String(localized: "place.kind.mall", defaultValue: "商场", bundle: .appLanguage)
             case .restaurant: String(localized: "place.kind.restaurant", defaultValue: "餐厅", bundle: .appLanguage)
+            default: PlaceCategory(rawValue: rawValue).label ?? ""
             }
         }
         /// What the place is called when it has no name of its own. A sight, a mall or a
         /// restaurant keeps the name it has.
         var name: String {
             switch self {
-            case .none, .mall, .restaurant: ""
             case .home: String(localized: "家", bundle: .appLanguage)
             case .school: String(localized: "学校", bundle: .appLanguage)
             case .work: String(localized: "公司", bundle: .appLanguage)
-            case .sight: ""
+            default: ""
             }
         }
         var symbol: String {
@@ -60,6 +62,7 @@ struct StayDetailView: View {
             case .work: "briefcase.fill"
             case .mall: "bag.fill"
             case .restaurant: "fork.knife"
+            default: PlaceCategory(rawValue: rawValue).symbol
             }
         }
     }
@@ -74,10 +77,10 @@ struct StayDetailView: View {
                 Button { composing = true } label: {
                     HStack(spacing: 14) {
                         Image(systemName: "photo.badge.plus")
-                            .font(.title2)
-                            .foregroundStyle(.white)
-                            .frame(width: 48, height: 48)
-                            .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color.accentColor.gradient))
+                            .font(.title3)
+                            .foregroundStyle(TrackMap.light)
+                            .frame(width: 44, height: 44)
+                            .background(RoundedRectangle(cornerRadius: 11, style: .continuous).fill(TrackMap.light.opacity(0.16)))
                         VStack(alignment: .leading, spacing: 2) {
                             Text("发布照片和心情").font(.headline).foregroundStyle(.primary)
                             Text(photos.isEmpty ? String(localized: "留下这一刻", bundle: .appLanguage)
@@ -108,104 +111,33 @@ struct StayDetailView: View {
         }
     }
 
+    private var ground: Color { Color(uiColor: .systemGroupedBackground) }
+
     var body: some View {
         NavigationStack {
-            CardForm {
-                CardSection {
-                    Map(initialPosition: .camera(MapCamera(centerCoordinate: stay.coordinate.onMap, distance: 900))) {
-                        Annotation(stay.displayName, coordinate: stay.coordinate.onMap) {
-                            PlaceIcon(category: stay.category, isLandmark: stay.isLandmark, size: 34)
-                                .overlay(Circle().stroke(.white, lineWidth: 2))
-                        }
+            ScrollView {
+                VStack(spacing: 0) {
+                    hero
+                    VStack(alignment: .leading, spacing: 30) {
+                        if isEditing { editing } else { reading }
                     }
-                    .frame(height: 200)
-                    .cardRowInsets(EdgeInsets())
-                }
-
-                if !isEditing { overview }
-
-                if isEditing {
-                CardSection {
-                    TextField(stay.placeName ?? stay.street ?? String(localized: "给这个地方起个名字", bundle: .appLanguage), text: $name)
-                        .submitLabel(.done)
-                    CardPickerRow("类型", selection: $kind) {
-                        ForEach(PlaceKind.allCases) { kind in
-                            Label(kind.title, systemImage: kind.symbol).tag(kind)
-                        }
-                    }
-                } header: {
-                    Text("名称")
-                } footer: {
-                    Text(kindFooter)
-                }
-                }
-
-                if !isEditing && posted.isEmpty && !photos.isEmpty { takenHere }
-
-                postSection
-
-                CardSection {
-                    let style = Date.FormatStyle(date: .abbreviated, time: .shortened, locale: appLocale, timeZone: stay.localTimeZone ?? .current)
-                    CardValueRow("到达", value: stay.arrival.formatted(style))
-                    CardValueRow("离开", value: stay.departure?.formatted(style)
-                                   ?? String(localized: "仍在这里", bundle: .appLanguage))
-                    CardValueRow("停留", value: Format.duration(stay.duration))
-                } header: {
-                    Text("时间")
-                } footer: {
-                    if let zone = stay.localTimeZone {
-                        Text("当地时间（\(zone.localizedName(for: .generic, locale: appLocale) ?? zone.identifier)）")
-                    }
-                }
-
-                if !isEditing { SkySection(stay: stay) }
-
-                CardSection("位置") {
-                    if let placeName = stay.placeName { CardValueRow("地点名称", value: placeName) }
-                    if let street = stay.street { CardValueRow("街道", value: street) }
-                    if let city = stay.city { CardValueRow("所在城市", value: city) }
-                    if let country = stay.country {
-                        CardValueRow("国家/地区", value: "\(String.flag(for: stay.countryCode)) \(country)")
-                    }
-                    if stay.tagState != .tagged {
-                        Button("重新识别地点", systemImage: "arrow.clockwise") {
-                            stay.tagState = .pending
-                            try? context.save()
-                            tagger?.enqueue()
-                        }
-                    }
-                    Button("在“地图”中打开", systemImage: "map") { openInMaps() }
-                }
-
-                if isEditing {
-                CardSection {
-                    let hidden = zones.isHidden(stay.coordinate)
-                    Toggle(isOn: Binding(
-                        get: { hidden },
-                        set: { hide in
-                            if hide {
-                                zones.add(name: stay.displayName, at: stay.coordinate)
-                            } else if let zone = zones.zone(near: stay.coordinate) {
-                                zones.remove(zone)
-                            }
-                        })) {
-                        Label("分享和导出时隐藏这里", systemImage: "eye.slash")
-                    }
-                } footer: {
-                    Text("周围 300 米内的轨迹和地点不会出现在分享图片和 GPX 文件里，你自己仍然能看到。适合家和其他私人地点。")
-                }
-
-                CardSection {
-                    Button("删除这条记录", systemImage: "trash", role: .destructive) { confirmingDelete = true }
-                }
+                    .padding(.horizontal)
+                    .padding(.top, isEditing ? 26 : 14)
+                    .padding(.bottom, 32)
                 }
             }
+            .scrollIndicators(.hidden)
+            .scrollDismissesKeyboard(.interactively)
+            // The map runs up under the bar, as on the Today page.
+            .ignoresSafeArea(.container, edges: .top)
+            .background(ground)
+            .labelStyle(CardLabelStyle())
+            .buttonStyle(CardRowButtonStyle())
             .animation(.smooth, value: isEditing)
             .fullScreenCover(item: $viewingAsset) { AssetPager(assets: photos, selection: $0.id) }
             .task { photos = DayPhotos.assets(in: DayPhotos.interval(of: stay), near: stay.location) }
             .sheet(isPresented: $composing) { PostComposer(stay: stay) }
             .fullScreenCover(item: $pagerStart) { PhotoPager(photos: posted, selection: $0.id) }
-            .navigationTitle(stay.displayName)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 if isEditing {
@@ -244,46 +176,187 @@ struct StayDetailView: View {
         .presentationDetents([.large])
     }
 
-    /// What you see first: the place, when you were there, and a way to that day's route.
-    @ViewBuilder
-    private var overview: some View {
-        CardSection {
-            HStack(spacing: 14) {
-                PlaceThumb(stay: stay, size: 52)
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(stay.displayName).font(.title3.bold()).lineLimit(2)
-                    Text([stay.city, stay.country].compactMap { $0 }.joined(separator: " · "))
-                        .font(.subheadline).foregroundStyle(.secondary)
-                    Text(timeLine).font(.subheadline).foregroundStyle(.secondary)
+    /// The place itself, as on the Today page: the map from edge to edge in the dark with the
+    /// place a bead of light, fading into the page, and what it is and its name over the fade.
+    private var hero: some View {
+        ZStack(alignment: .bottomLeading) {
+            TrackMap(chunks: [], stays: [stay], interactive: false,
+                     mapStyle: .standard(elevation: .flat, emphasis: .muted, pointsOfInterest: .excludingAll), glow: true,
+                     twoFingers: true, moved: $mapMoved, recentre: mapRecentre)
+                .safeAreaPadding(.top, 70)
+                .safeAreaPadding(.bottom, 120)
+                .overlay(Color.black.opacity(0.16).allowsHitTesting(false))
+
+            VStack(spacing: 0) {
+                LinearGradient(colors: [ground.opacity(0.8), .clear], startPoint: .top, endPoint: .bottom).frame(height: 90)
+                Spacer(minLength: 0)
+                LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: ground.opacity(0.9), location: 0.4),
+                                       .init(color: ground, location: 0.62)], startPoint: .top, endPoint: .bottom)
+                    .frame(height: 190)
+            }
+            .allowsHitTesting(false)
+
+            HStack(alignment: .bottom, spacing: 12) {
+                VStack(alignment: .leading, spacing: 4) {
+                    if let kind = kindMark {
+                        Label(kind.title, systemImage: kind.symbol)
+                            .labelStyle(.titleAndIcon)
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(kind.tint)
+                    }
+                    Text(stay.displayName)
+                        .font(.system(size: 30, weight: .bold))
+                        .lineLimit(2)
+                        .minimumScaleFactor(0.75)
+                    if !address.isEmpty {
+                        Text(address).font(.subheadline).foregroundStyle(.secondary).lineLimit(2)
+                    }
+                }
+                .accessibilityElement(children: .combine)
+                Spacer(minLength: 0)
+                if mapMoved {
+                    Button {
+                        mapRecentre += 1
+                    } label: {
+                        Image(systemName: "arrow.down.right.and.arrow.up.left")
+                            .font(.subheadline.weight(.semibold))
+                            .frame(width: 44, height: 44)
+                            .contentShape(.circle)
+                    }
+                    .buttonStyle(.plain)
+                    .glassEffect(.regular.interactive(), in: .circle)
+                    .transition(.scale.combined(with: .opacity))
+                    .accessibilityLabel("回到这个地点")
                 }
             }
-            .padding(.vertical, 4)
+            .padding(.horizontal, 20)
+        }
+        .frame(height: 380)
+        .clipped()
+        .animation(.smooth(duration: 0.25), value: mapMoved)
+    }
+
+    /// What kind of place it is, in its own colour; nothing when that isn't known.
+    private var kindMark: (title: String, symbol: String, tint: Color)? {
+        if stay.isLandmark {
+            return (String(localized: "place.kind.sight", defaultValue: "景点", bundle: .appLanguage), "star.fill", .yellow)
+        }
+        guard stay.category != .other, let label = stay.category.label else { return nil }
+        return (label, stay.category.symbol, stay.category.tint)
+    }
+
+    /// The day, then the city and country (the street where no city is known), without
+    /// whichever of them the place is already called.
+    private var address: String {
+        let zone = stay.localTimeZone ?? .current
+        var calendar = Calendar.current
+        calendar.timeZone = zone
+        let style = Date.FormatStyle(locale: appLocale, timeZone: zone).month().day().weekday(.abbreviated)
+        let thisYear = calendar.component(.year, from: stay.arrival) == calendar.component(.year, from: .now)
+        var seen = Set([stay.displayName])
+        let place = [stay.city ?? stay.street, stay.country].compactMap { $0 }.filter { seen.insert($0).inserted }
+        return ([stay.arrival.formatted(thisYear ? style : style.year())] + place).joined(separator: " · ")
+    }
+
+    /// Looking: when, then what was photographed and written there, the sky, and where to go next.
+    @ViewBuilder
+    private var reading: some View {
+        when
+        if posted.isEmpty && !photos.isEmpty { takenHere }
+        postSection
+        SkySection(stay: stay)
+        CardSection {
             if showsDayLink {
-                Button {
+                Button("查看这一天的轨迹", systemImage: "point.topright.arrow.triangle.backward.to.point.bottomleft.scurvepath") {
                     dismiss()
                     navigator.show(day: stay.arrival)
-                } label: {
-                    Label("查看这一天的轨迹", systemImage: "point.topright.arrow.triangle.backward.to.point.bottomleft.scurvepath")
-                        .font(.body.weight(.semibold))
+                }
+            }
+            Button("在“地图”中打开", systemImage: "map") { openInMaps() }
+            if stay.tagState != .tagged {
+                Button("重新识别地点", systemImage: "arrow.clockwise") {
+                    stay.tagState = .pending
+                    try? context.save()
+                    tagger?.enqueue()
                 }
             }
         }
     }
 
-    private var timeLine: String {
-        let day = stay.arrival.formatted(.dateTime.month().day().weekday(.abbreviated).locale(appLocale))
-        let zone = stay.localTimeZone
-        let end = stay.departure.map { Format.time($0, in: zone) } ?? String(localized: "现在", bundle: .appLanguage)
-        return "\(day) \(Format.time(stay.arrival, in: zone)) – \(end) · \(Format.duration(stay.duration))"
+    /// Changing: its name and kind, whether it is hidden when sharing, and deleting it.
+    @ViewBuilder
+    private var editing: some View {
+        CardSection {
+            TextField(stay.placeName ?? stay.street ?? String(localized: "给这个地方起个名字", bundle: .appLanguage), text: $name)
+                .submitLabel(.done)
+            CardPickerRow("类型", selection: $kind) {
+                ForEach(PlaceKind.allCases) { kind in
+                    Label(kind.title, systemImage: kind.symbol).tag(kind)
+                }
+            }
+        } header: {
+            Text("名称")
+        } footer: {
+            Text(kindFooter)
+        }
+
+        CardSection {
+            let hidden = zones.isHidden(stay.coordinate)
+            Toggle(isOn: Binding(
+                get: { hidden },
+                set: { hide in
+                    if hide {
+                        zones.add(name: stay.displayName, at: stay.coordinate)
+                    } else if let zone = zones.zone(near: stay.coordinate) {
+                        zones.remove(zone)
+                    }
+                })) {
+                Label("分享和导出时隐藏这里", systemImage: "eye.slash")
+            }
+        } footer: {
+            Text("周围 300 米内的轨迹和地点不会出现在分享图片和 GPX 文件里，你自己仍然能看到。适合家和其他私人地点。")
+        }
+
+        CardSection {
+            Button("删除这条记录", systemImage: "trash", role: .destructive) { confirmingDelete = true }
+        }
     }
 
-    /// Photos from the library taken during the stay, before anything is posted.
+    /// The day, when you came and went, and how long you stayed, in one row straight on the page.
+    private var when: some View {
+        let zone = stay.localTimeZone ?? .current
+        var calendar = Calendar.current
+        calendar.timeZone = zone
+        let day = Date.FormatStyle(locale: appLocale, timeZone: zone)
+        let left: String = if let departure = stay.departure {
+            // Leaving on a later day says which.
+            (calendar.isDate(departure, inSameDayAs: stay.arrival) ? "" : departure.formatted(day.month(.defaultDigits).day()) + " ")
+                + Format.time(departure, in: stay.localTimeZone)
+        } else {
+            String(localized: "现在", bundle: .appLanguage)
+        }
+        return VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .top, spacing: 8) {
+                DetailFigure(text: Format.time(stay.arrival, in: stay.localTimeZone), splits: false,
+                             label: String(localized: "到达", bundle: .appLanguage))
+                DetailFigure(text: left, splits: false, label: String(localized: "离开", bundle: .appLanguage))
+                DetailFigure(text: Format.duration(stay.duration), splits: false, label: String(localized: "停留", bundle: .appLanguage))
+            }
+            // Only where the clock there isn't the one on this phone.
+            if zone.secondsFromGMT(for: stay.arrival) != TimeZone.current.secondsFromGMT(for: stay.arrival) {
+                Text("当地时间（\(zone.localizedName(for: .generic, locale: appLocale) ?? zone.identifier)）")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+        }
+        .padding(.horizontal, 4)
+    }
+
+    /// Photos from the library taken during the stay, before anything is posted: straight on
+    /// the page, as the pictures of the place.
     private var takenHere: some View {
-        CardSection {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("在这里拍的照片 \(photos.count)").font(.title3.weight(.bold)).padding(.horizontal, 4)
             StayPhotoGrid(assets: photos) { viewingAsset = AssetPagerStart(id: $0.localIdentifier) }
-                .cardRowInsets(EdgeInsets(top: 10, leading: 12, bottom: 10, trailing: 12))
-        } header: {
-            Text("在这里拍的照片 \(photos.count)")
         }
     }
 
@@ -419,6 +492,7 @@ private struct StayPhotoGrid: View {
             Color.clear
                 .aspectRatio(1, contentMode: .fit)
                 .overlay { GeometryReader { AssetThumbnail(asset: asset, side: $0.size.width) } }
+                .clipShape(.rect(cornerRadius: 8, style: .continuous))
         }
         .buttonStyle(PressableStyle())
     }

@@ -996,16 +996,6 @@
         }
       }
     },
-    "一次徒步、跑步或骑行的记录会出现在这里。在“今天”页右上角开始记录，或者在 Apple Watch 上记录。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Your hikes, runs and rides appear here. Start one from the top right of Today, or on your Apple Watch."
-          }
-        }
-      }
-    },
     "一步一步，走了": {
       "localizations": {
         "en": {
@@ -7588,12 +7578,12 @@
         }
       }
     },
-    "结束后不再记录位置。记录会保存在“旅程”页的“记录”里。": {
+    "结束后不再记录位置。记录会保存在“旅程”页的“运动”里。": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Location won't be recorded after this. The recording is saved under Recordings on the Trips tab."
+            "value": "Location won't be recorded after this. The recording is saved under Workouts on the Trips tab."
           }
         }
       }
@@ -7864,16 +7854,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Recording"
-          }
-        }
-      }
-    },
-    "记录 %lld": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Recordings %lld"
           }
         }
       }
@@ -14250,6 +14230,258 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Add"
+          }
+        }
+      }
+    },
+    "运动 %lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Workouts %lld"
+          }
+        }
+      }
+    },
+    "次运动": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "workouts"
+          }
+        }
+      }
+    },
+    "workout": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "workout"
+          }
+        }
+      }
+    },
+    "%lld 次已有轨迹的运动收进了“运动”。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld workouts with tracks already here are now listed under Workouts."
+          }
+        }
+      }
+    },
+    "徒步、跑步和骑行会出现在这里。在“今天”页右上角开始记录，在 Apple Watch 上记录，或者在设置里从“健康”导入。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your hikes, runs and rides appear here. Start one from the top right of Today or on your Apple Watch, or import them from Health in Settings."
+          }
+        }
+      }
+    },
+    "%lld 次运动": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld workout"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld workouts"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%@ 步": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ steps"
+          }
+        }
+      }
+    },
+    "回到整条路线" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show the Whole Route"
+          }
+        }
+      }
+    },
+    "回到这个地点" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Back to This Place"
+          }
+        }
+      }
+    },
+    "这一年的回顾" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your year in review"
+          }
+        }
+      }
+    },
+    "邀请一个朋友" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Invite a friend"
+          }
+        }
+      }
+    },
+    "另有飞行 %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plus %@ by air"
+          }
+        }
+      }
+    },
+    "添加足迹" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add Footprints"
+          }
+        }
+      }
+    },
+    "权限与同步" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permissions & Sync"
+          }
+        }
+      }
+    },
+    "需要处理" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Needs attention"
+          }
+        }
+      }
+    },
+    "隐私" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Privacy"
+          }
+        }
+      }
+    },
+    "数据管理" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Manage Data"
+          }
+        }
+      }
+    },
+    "支持 AllTrails、Strava、Google Earth 等应用导出的 GPX，以及灵敢足迹等应用导出的 CSV。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Takes GPX from AllTrails, Strava, Google Earth and many other apps, and the CSV that footprint recorders export."
+          }
+        }
+      }
+    },
+    "通知在手机上生成，不经过任何服务器。“记录中断或暂停太久”需要定位权限为“始终”。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notifications are made on your phone and pass through no server. “Recording stopped or paused too long” needs location access set to Always."
+          }
+        }
+      }
+    },
+    "整理轨迹：去掉已有轨迹里定位漂移留下的偏移点，并把导入轨迹里停留过的地方变成到访记录。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tidy Tracks leaves out stray points from GPS drift in the tracks you already have, and turns the places an imported track stopped at into visits."
+          }
+        }
+      }
+    },
+    "回到这座城市" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Back to This City"
+          }
+        }
+      }
+    },
+    "回到这个国家" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Back to This Country"
+          }
+        }
+      }
+    },
+    "回到这个省份" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Back to This Province"
+          }
+        }
+      }
+    },
+    "回到这次到访" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Back to This Visit"
           }
         }
       }

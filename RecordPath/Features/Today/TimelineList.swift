@@ -1,8 +1,8 @@
 import SwiftUI
 import Photos
 
-/// The day as a story: each place a card, and between them the way you went, drawn as a line in
-/// the colour of how you travelled with a small map of the route.
+/// The day as a story, in the map's own terms: one line of light down the page, each place a
+/// bead on it, and between them a line of text for the way you went.
 struct TimelineList: View {
     let entries: [TimelineEntry]
     var day: Date = Date()
@@ -47,20 +47,18 @@ struct TimelineList: View {
     }
 }
 
-/// The day's spine: times on the left, a fine line with each place as a node on it, and the
-/// cards to its right.
+/// The day's spine: a fine line of the route's light down the left, each place a bead on it.
 private enum Rail {
-    static let times: CGFloat = 46
-    /// Room between the times and the line, so a time never touches a node.
-    static let afterTimes: CGFloat = 6
-    /// Wide enough that a node and the ring around the place you're at stay inside it.
-    static let width: CGFloat = 44
-    /// Between the line and the cards.
-    static let beforeCard: CGFloat = 8
-    static let node: CGFloat = 26
-    /// Where a node sits: level with the card's first line.
-    static let nodeTop: CGFloat = 13
-    static let line = Color.secondary.opacity(0.22)
+    /// Wide enough for a place's sign and the ring around the one you're at.
+    static let width: CGFloat = 30
+    /// Between the line and the text.
+    static let beforeText: CGFloat = 12
+    static let bead: CGFloat = 9
+    static let sign: CGFloat = 26
+    /// Where the middle of a bead sits: level with the middle of the place's name.
+    static let beadCentre: CGFloat = 21
+    static let light = TrackMap.light
+    static let line = TrackMap.light.opacity(0.3)
 }
 
 /// The fine line through a row, fading out where the day starts and ends.
@@ -109,16 +107,14 @@ private struct StayRow: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: 0) {
-            times
             ZStack(alignment: .top) {
-                RailLine(fadesIn: isFirst, fadesOut: isLast && !isHere)
-                node.padding(.top, Rail.nodeTop - (Rail.node - 22) / 2)
+                // A day with one place has a bead and no line to hang from it.
+                if isFirst && isLast { Color.clear.frame(width: Rail.width) } else { RailLine(fadesIn: isFirst, fadesOut: isLast && !isHere) }
+                bead
             }
-            .padding(.leading, Rail.afterTimes)
-            card
-                .padding(.leading, Rail.beforeCard)
-                .padding(.bottom, 10)
+            card.padding(.leading, Rail.beforeText)
         }
+        .contentShape(.rect)
         .foregroundStyle(.primary)
         .task(id: "\(stay.arrival.timeIntervalSince1970)-\(departure?.timeIntervalSince1970 ?? 0)") {
             libraryPhotos = DayPhotos.assets(in: DateInterval(start: stay.arrival, end: max(departure ?? Date(), stay.arrival)), near: stay.location)
@@ -126,30 +122,9 @@ private struct StayRow: View {
         .accessibilityElement(children: .combine)
     }
 
-    /// When it began, large; when it ended, quietly beneath; another day's time with its date.
-    private var times: some View {
-        let zone = stay.localTimeZone
-        return VStack(alignment: .trailing, spacing: 1) {
-            Text(Self.clock(stay.arrival, zone: zone))
-                .font(.subheadline.weight(.semibold))
-            if let date = otherDay(stay.arrival) {
-                Text(date).font(.caption2).foregroundStyle(.tertiary)
-            }
-            if let departure {
-                Text(Self.clock(departure, zone: zone))
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .padding(.top, 2)
-                if let date = otherDay(departure) {
-                    Text(date).font(.caption2).foregroundStyle(.tertiary)
-                }
-            }
-        }
-        .monospacedDigit()
-        .lineLimit(1)
-        .minimumScaleFactor(0.8)
-        .frame(width: Rail.times, alignment: .trailing)
-        .padding(.top, Rail.nodeTop)
+    /// "08:36": a time on the clock, with its date when it was on another day.
+    private func stamp(_ date: Date) -> String {
+        (otherDay(date).map { "\($0) " } ?? "") + Self.clock(date, zone: stay.localTimeZone)
     }
 
     /// 24-hour in the margin: "14:37" reads at a glance and lines up, where "下午 2:37" crowds it.
@@ -163,56 +138,61 @@ private struct StayRow: View {
             : date.formatted(Date.FormatStyle(locale: appLocale, timeZone: stay.localTimeZone ?? .current).month(.defaultDigits).day())
     }
 
-    /// The place on the line: its icon, ringed in the page's colour so the line seems to pass behind.
-    private var node: some View {
-        PlaceIcon(category: stay.category, isLandmark: stay.isLandmark, size: Rail.node)
-            .padding(3)
-            .background(Circle().fill(Color(.systemBackground)))
-            .overlay {
-                if isHere { NowRing(color: stay.category.tint) }
-            }
-            .overlay(alignment: .bottomTrailing) {
-                if stay.isFromPhotos {
-                    Image(systemName: "photo.fill")
-                        .font(.system(size: 7, weight: .bold))
-                        .foregroundStyle(.white)
-                        .frame(width: 14, height: 14)
-                        .background(Circle().fill(Color.pink.gradient))
-                        .overlay(Circle().stroke(Color(.systemBackground), lineWidth: 1.5))
-                        .offset(x: 2, y: 2)
-                        .accessibilityLabel("来自照片")
-                }
-            }
+    /// The place on the line: a bead of the route's light, as on the map; the one you're at
+    /// is larger and breathes.
+    @ViewBuilder private var bead: some View {
+        // A place of no particular kind is a bead of the route's light, as on the map.
+        if stay.isLandmark || stay.category != .other { iconBead } else { lightBead }
+    }
+
+    /// The place on the line as what kind of place it is: its sign in its own colour, on a
+    /// disc of the page's colour so the line seems to pass behind.
+    private var iconBead: some View {
+        let size = Rail.sign
+        return Image(systemName: stay.isLandmark ? "star.fill" : stay.category.symbol)
+            .font(.system(size: 11.5, weight: .semibold))
+            .foregroundStyle(tint)
+            .frame(width: size, height: size)
+            .background(Circle().fill(tint.opacity(0.18)))
+            .background(Circle().fill(Color(.systemBackground)).frame(width: size + 6, height: size + 6))
+            .overlay { if isHere { Circle().stroke(Rail.light, lineWidth: 1.5) } }
+            .background { if isHere { NowRing(color: Rail.light).frame(width: size + 6, height: size + 6) } }
+            .frame(width: Rail.width, height: size)
+            .padding(.top, Rail.beadCentre - size / 2)
+            .accessibilityLabel((stay.isLandmark ? PlaceCategory.landmark.label : stay.category.label) ?? "")
+    }
+
+    private var lightBead: some View {
+        let size = isHere ? Rail.bead + 4 : Rail.bead
+        return Circle().fill(Rail.light)
+            .frame(width: size, height: size)
+            .overlay(Circle().stroke(.white.opacity(0.9), lineWidth: 1.5))
+            // The line seems to stop at the bead and go on beneath it.
+            .background(Circle().fill(Color(.systemBackground)).frame(width: size + 8, height: size + 8))
+            .background { if isHere { NowRing(color: Rail.light).frame(width: size + 10, height: size + 10) } }
+            .frame(width: Rail.width, height: size)
+            .padding(.top, Rail.beadCentre - size / 2)
     }
 
     private var card: some View {
         VStack(alignment: .leading, spacing: 10) {
-            // Two lines: the place and how long; then what kind of place it is and, when the day
-            // has moved to another city, which.
+            // Two lines: the place and how long; then when and, when the day has moved to
+            // another city, which. The words stay plain: the colour is in the sign on the line.
             VStack(alignment: .leading, spacing: 3) {
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
-                    Text(stay.displayName)
-                        .font(.headline)
-                        .lineLimit(typeSize.isAccessibilitySize ? 3 : 1)
-                    if stay.isLandmark {
-                        Image(systemName: "star.fill").font(.caption2).foregroundStyle(.yellow)
-                    }
+                    nameAndMarks
                     Spacer(minLength: 6)
                     if isHere {
                         HStack(spacing: 5) {
-                            PulsingDot(color: tint)
+                            PulsingDot(color: Rail.light)
                             Text("现在").font(.caption.weight(.semibold))
                         }
-                        .foregroundStyle(tint)
+                        .foregroundStyle(Rail.light)
                     } else if stay.tagState != .pending {
-                        Text(Format.duration(duration))
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
-                            .monospacedDigit()
-                            .fixedSize()
+                        Text(Format.duration(duration)).font(.footnote).foregroundStyle(.secondary).monospacedDigit().fixedSize()
                     }
                 }
-                if let meta { meta.font(.footnote).lineLimit(1) }
+                inlineMeta.font(.footnote).monospacedDigit().lineLimit(1).minimumScaleFactor(0.85)
             }
             ForEach(notes, id: \.self) { note in
                 Text(note)
@@ -223,49 +203,36 @@ private struct StayRow: View {
             }
             if !posted.isEmpty || !libraryPhotos.isEmpty { photos }
         }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 11)
+        .padding(.vertical, 10)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background {
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .fill(.background.secondary)
-                // A breath of the place's colour, so a day reads by what kind of places it had.
-                .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(tint.opacity(0.06)))
-                .overlay {
-                    if isHere {
-                        RoundedRectangle(cornerRadius: 12, style: .continuous)
-                            .strokeBorder(tint.opacity(0.35), lineWidth: 1)
-                    }
-                }
+    }
+
+    @ViewBuilder private var nameAndMarks: some View {
+        Text(stay.displayName)
+            .font(.headline)
+            .lineLimit(typeSize.isAccessibilitySize ? 3 : 1)
+        if stay.isFromPhotos {
+            Image(systemName: "photo.fill").font(.caption2).foregroundStyle(.pink)
+                .accessibilityLabel("来自照片")
         }
-        .clipShape(.rect(cornerRadius: 12, style: .continuous))
-        .contentShape(.rect(cornerRadius: 12, style: .continuous))
+    }
+
+    /// "19:35 – 07:58 · 上海": when, then whatever else is worth saying. What kind of place it
+    /// is, the sign on the line says.
+    private var inlineMeta: Text {
+        let times = departure.map { "\(stamp(stay.arrival)) – \(stamp($0))" } ?? stamp(stay.arrival)
+        var rest = [times]
+        if stay.tagState == .pending {
+            rest.append(String(localized: "正在识别地点…", bundle: .appLanguage))
+        } else {
+            if showsCity, let city = stay.city { rest.append(city) }
+            if isHere { rest.append(String(localized: "已停留 \(Format.duration(duration))", bundle: .appLanguage)) }
+            if stay.localTimeZone != nil { rest.append(String(localized: "当地时间", bundle: .appLanguage)) }
+        }
+        return Text(verbatim: rest.joined(separator: " · ")).foregroundStyle(.secondary)
     }
 
     private var tint: Color { stay.isLandmark ? PlaceCategory.landmark.tint : stay.category.tint }
-
-    /// "景点", "学校": left out when the name already says it.
-    private var kind: String? {
-        let label = stay.isLandmark ? PlaceCategory.landmark.label : stay.category.label
-        return label == stay.displayName ? nil : label
-    }
-
-    /// "学校 · 上海": the kind in its colour, then whatever else is worth saying, quietly.
-    private var meta: Text? {
-        if stay.tagState == .pending { return Text("正在识别地点…").foregroundStyle(.secondary) }
-        var rest: [String] = []
-        if showsCity, let city = stay.city { rest.append(city) }
-        if isHere { rest.append(String(localized: "已停留 \(Format.duration(duration))", bundle: .appLanguage)) }
-        if stay.localTimeZone != nil { rest.append(String(localized: "当地时间", bundle: .appLanguage)) }
-        let tail = rest.joined(separator: " · ")
-        switch (kind, tail.isEmpty) {
-        case (nil, true): return nil
-        case (nil, false): return Text(tail).foregroundStyle(.secondary)
-        case (let kind?, true): return Text(kind).fontWeight(.medium).foregroundStyle(tint)
-        case (let kind?, false):
-            return Text("\(Text(kind).fontWeight(.medium).foregroundStyle(tint))\(Text(verbatim: " · \(tail)").foregroundStyle(.secondary))")
-        }
-    }
 
     /// Posted photos, else the ones taken here, as a filmstrip.
     private var photos: some View {
@@ -288,10 +255,9 @@ private struct StayRow: View {
         }
         .scrollIndicators(.hidden)
         .keepsDaySwipe()
-        // The strip runs to the card's edges and stops there: photos scrolled past them used
-        // to slide out over the times in the margin.
-        .contentMargins(.horizontal, 16, for: .scrollContent)
-        .padding(.horizontal, -16)
+        // The strip runs off the page's right edge, and stops at the line on its left.
+        .contentMargins(.trailing, 16, for: .scrollContent)
+        .padding(.trailing, -16)
         .fullScreenCover(item: $viewingAsset) { AssetPager(assets: libraryPhotos, selection: $0.id) }
         .fullScreenCover(item: $viewingPhoto) { PhotoPager(photos: posted, selection: $0.id) }
     }
@@ -308,16 +274,15 @@ private struct MoveRow: View {
 
     var body: some View {
         HStack(spacing: 0) {
-            Color.clear.frame(width: Rail.times + Rail.afterTimes)
-            RailLine(color: move.mode.color.opacity(0.75), width: 3, dashed: move.mode == .subway, fadesIn: isFirst, fadesOut: isLast)
-            HStack(spacing: 8) {
+            // The way travelled is where the line is brightest.
+            RailLine(color: Rail.light.opacity(0.85), width: 2.5, dashed: move.mode == .subway, fadesIn: isFirst, fadesOut: isLast)
+            HStack(spacing: 7) {
                 Image(systemName: move.mode.symbol)
-                    .font(.caption.weight(.bold))
+                    .font(.caption.weight(.semibold))
                     .foregroundStyle(move.mode.color)
-                    .frame(width: 24, height: 24)
-                    .background(move.mode.color.opacity(0.12), in: .circle)
+                    .frame(width: 20)
                 Text(move.mode.title)
-                    .font(.footnote.weight(.semibold))
+                    .font(.footnote.weight(.medium))
                     .fixedSize()
                 Text("\(Format.distance(move.distance)) · \(Format.duration(move.duration))")
                     .font(.footnote)
@@ -331,12 +296,10 @@ private struct MoveRow: View {
                 RouteSketch(lines: lines, tint: move.mode.color, bare: true)
                     .frame(width: 44, height: 30)
             }
-            // Lined up with the cards' text.
-            .padding(.leading, Rail.beforeCard + 12)
-            .padding(.trailing, 14)
-            .padding(.vertical, 10)
+            .padding(.leading, Rail.beforeText)
+            .padding(.vertical, 8)
         }
-        .frame(minHeight: 52)
+        .frame(minHeight: 46)
         .contentShape(.rect)
         .foregroundStyle(.primary)
         .accessibilityElement(children: .combine)
@@ -351,7 +314,6 @@ private struct MoveRow: View {
 private struct GapConnector: View {
     var body: some View {
         HStack(spacing: 0) {
-            Color.clear.frame(width: Rail.times + Rail.afterTimes)
             RailLine(dashed: true)
             Spacer()
         }
@@ -367,8 +329,7 @@ private struct NowRing: View {
     var body: some View {
         Circle()
             .stroke(color.opacity(breathe ? 0 : 0.55), lineWidth: 2)
-            // Stays within the rail: it never reaches the card or the times.
-            .scaleEffect(breathe ? 1.3 : 1)
+            .scaleEffect(breathe ? 1.5 : 1)
             .onAppear { withAnimation(.easeOut(duration: 1.8).repeatForever(autoreverses: false)) { breathe = true } }
             .allowsHitTesting(false)
     }

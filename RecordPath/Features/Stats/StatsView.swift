@@ -31,11 +31,11 @@ struct StatsView: View {
     @State private var movement: [Date: [MovementMode: Double]] = [:]
     @State private var selectedDay: Date?
     @State private var distanceSelection: Date?
-    @State private var modeAngle: Double?
-    @State private var selectedMode: MovementMode?
     @State private var isLoading = true
     private var lifetime: WorldInsights { summaries.world }
     @State private var showingYearReport = false
+    @State private var showingPortrait = false
+    @State private var sharing = ParallelSharing.shared
     /// The map opened from the card, with the days it was showing. One value, so the map
     /// can never open on the days of an earlier tap.
     @State private var openedRoutes: OpenedRoutes?
@@ -58,10 +58,6 @@ struct StatsView: View {
         let today = Calendar.current.startOfDay(for: Date())
         return Calendar.current.date(byAdding: period == .year ? .month : .day, value: 1,
                                      to: period == .year ? (Calendar.current.dateInterval(of: .month, for: today)?.start ?? today) : today) ?? Date()
-    }
-
-    private var usedModes: [MovementMode] {
-        MovementMode.allCases.filter { mode in groundMovement.values.contains { ($0[mode] ?? 0) > 0 } }
     }
 
     /// Year view groups into months so the bars stay readable.
@@ -89,21 +85,15 @@ struct StatsView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
-                    Picker("时间范围", selection: $period.animation(.smooth)) {
-                        ForEach(Period.allCases) { Text($0.title).tag($0) }
-                    }
-                    .pickerStyle(.segmented)
-
+                    // Everything so far first, under the page's name; then the map, where a stretch
+                    // of time is chosen, with the charts that follow that choice right under it.
+                    lifetimeCard
                     RoutesPanel(period: $period.animation(.smooth), start: rangeStart) { span in
                         openedRoutes = OpenedRoutes(span: span)
                     }
-                    yearReportCard
-                    stepsCard
                     distanceCard
-                    if !groundModeTotals.isEmpty { modesCard }
-                    lifetimeCard
+                    stepsCard
                     storiesSection
-                    milestonesCard
                 }
                 .padding(.horizontal)
                 .padding(.bottom, 24)
@@ -120,6 +110,7 @@ struct StatsView: View {
                 await load()
             }
             .fullScreenCover(isPresented: $showingYearReport) { YearReportView() }
+            .sheet(isPresented: $showingPortrait) { PortraitSheet(portrait: summaries.portrait) }
             .fullScreenCover(item: $openedRoutes) { RouteAtlasScreen(span: $0.span) }
             .navigationDestination(for: MilestonesRoute.self) { _ in MilestonesView(progress: milestones) }
             .navigationDestination(for: FirstsRoute.self) { _ in FirstsView(firsts: summaries.firsts, extremes: summaries.extremes) }
@@ -154,14 +145,14 @@ struct StatsView: View {
     private var stepsCard: some View {
         Card {
             VStack(alignment: .leading, spacing: 10) {
-                header(title: "步数", symbol: "shoeprints.fill", tint: .orange,
+                header(title: "步数", symbol: "shoeprints.fill",
                        value: selectedValue(\.steps).map(Format.steps) ?? Format.steps(averageSteps),
                        caption: snapped(selectedDay).map(dayLabel) ?? String(localized: "日均", bundle: .appLanguage))
                 Chart {
                     ForEach(bucketed(\.steps), id: \.date) { item in
                         BarMark(x: .value("日期", item.date, unit: bucketUnit), y: .value("步数", item.value), width: .ratio(0.55))
-                            .foregroundStyle(Color.orange.gradient)
-                            .cornerRadius(6, style: .continuous)
+                            .foregroundStyle(Self.bar)
+                            .cornerRadius(5, style: .continuous)
                             .opacity(selectedDay == nil || Calendar.current.isDate(item.date, equalTo: selectedDay!, toGranularity: bucketUnit) ? 1 : 0.35)
                     }
                     if averageSteps > 0 && period != .year && selectedDay == nil {
@@ -171,7 +162,7 @@ struct StatsView: View {
                     }
                     if let day = snapped(selectedDay) {
                         RuleMark(x: .value("日期", day, unit: bucketUnit))
-                            .foregroundStyle(Color.orange.opacity(0.25))
+                            .foregroundStyle(TrackMap.light.opacity(0.25))
                             .lineStyle(StrokeStyle(lineWidth: 1))
                     }
                 }
@@ -187,34 +178,33 @@ struct StatsView: View {
         }
     }
 
+    /// How far, day by day, and under the bars what it was made of: one strip divided among
+    /// the ways of getting around, and each way's distance. Touching a bar turns all of it
+    /// to that day.
     private var distanceCard: some View {
-        Card {
+        let picked = snapped(distanceSelection)
+        let parts = picked.map(breakdown) ?? groundModeTotals
+        return Card {
             VStack(alignment: .leading, spacing: 10) {
                 header(title: "移动距离", symbol: "point.topright.arrow.triangle.backward.to.point.bottomleft.scurvepath",
-                       tint: .blue, value: Format.distance(snapped(distanceSelection).map(groundTotal) ?? totalMovement),
-                       caption: snapped(distanceSelection).map(dayLabel) ?? String(localized: "合计 · 不含飞行", bundle: .appLanguage))
-                modeChips(snapped(distanceSelection).map(breakdown)
-                          ?? modeTotals.filter { $0.mode != .flying })
+                       value: Format.distance(picked.map(groundTotal) ?? totalMovement),
+                       caption: picked.map(dayLabel) ?? String(localized: "合计 · 不含飞行", bundle: .appLanguage))
                 Chart {
-                    ForEach(Array(groundMovement.keys), id: \.self) { day in
-                        ForEach(MovementMode.allCases, id: \.self) { mode in
-                            if let value = groundMovement[day]?[mode], value > 0 {
-                                BarMark(x: .value("日期", day, unit: bucketUnit), y: .value("距离", value / 1000), width: .ratio(0.55))
-                                    .foregroundStyle(by: .value("方式", mode.title))
-                                    .cornerRadius(4, style: .continuous)
-                                    .opacity(snapped(distanceSelection).map { Calendar.current.isDate($0, equalTo: day, toGranularity: bucketUnit) } ?? true ? 1 : 0.3)
-                            }
-                        }
+                    ForEach(groundMovement.keys.sorted(), id: \.self) { day in
+                        BarMark(x: .value("日期", day, unit: bucketUnit),
+                                y: .value("距离", (groundMovement[day] ?? [:]).values.reduce(0, +) / 1000), width: .ratio(0.55))
+                            .foregroundStyle(Self.bar)
+                            .cornerRadius(5, style: .continuous)
+                            .opacity(picked.map { Calendar.current.isDate($0, equalTo: day, toGranularity: bucketUnit) } ?? true ? 1 : 0.35)
                     }
-                    if let day = snapped(distanceSelection) {
+                    if let day = picked {
                         RuleMark(x: .value("日期", day, unit: bucketUnit))
-                            .foregroundStyle(Color.blue.opacity(0.2))
+                            .foregroundStyle(TrackMap.light.opacity(0.25))
+                            .lineStyle(StrokeStyle(lineWidth: 1))
                     }
                 }
                 .chartXSelection(value: $distanceSelection)
-                .sensoryFeedback(.selection, trigger: snapped(distanceSelection))
-                .chartForegroundStyleScale(domain: usedModes.map(\.title), range: usedModes.map(\.color))
-                .chartLegend(.hidden)
+                .sensoryFeedback(.selection, trigger: picked)
                 .chartYAxis {
                     AxisMarks(values: .automatic(desiredCount: 3)) { value in
                         AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5)).foregroundStyle(.quaternary)
@@ -223,102 +213,52 @@ struct StatsView: View {
                 }
                 .chartXScale(domain: chartStart...rangeEnd)
                 .chartXAxis { xAxis }
-                .frame(height: 136)
+                .frame(height: 128)
                 .overlay { if movement.isEmpty && !isLoading { noData("还没有轨迹", detail: "开启自动记录后，这里会显示每天的移动距离。") } }
+                if !parts.isEmpty {
+                    modeShares(parts).padding(.top, 6)
+                }
+                if picked == nil, let flight = modeTotals.first(where: { $0.mode == .flying }) {
+                    Text("另有飞行 \(Format.distance(flight.distance))")
+                        .font(.footnote).foregroundStyle(.secondary)
+                }
             }
         }
     }
 
-    /// Ground travel by mode; a single flight would otherwise fill the whole ring.
+    /// Ground travel by mode; a single flight would otherwise outweigh everything else.
     private var groundModeTotals: [(mode: MovementMode, distance: Double)] { modeTotals.filter { $0.mode != .flying } }
 
-    private var modesCard: some View {
-        let ground = groundModeTotals
-        let total = ground.reduce(0) { $0 + $1.distance }
-        let flight = modeTotals.first { $0.mode == .flying }
-        let focus = selectedMode.flatMap { mode in ground.first { $0.mode == mode } }
-        return Card {
-            VStack(alignment: .leading, spacing: 14) {
-                Text("出行方式").font(.headline)
-                HStack(spacing: 20) {
-                    Chart(ground, id: \.mode) { item in
-                        SectorMark(angle: .value("距离", item.distance),
-                                   innerRadius: .ratio(0.64),
-                                   outerRadius: .ratio(selectedMode == item.mode ? 1 : 0.9),
-                                   angularInset: 2)
-                            .foregroundStyle(item.mode.color.gradient)
-                            .cornerRadius(5)
-                            .opacity(selectedMode == nil || selectedMode == item.mode ? 1 : 0.3)
-                    }
-                    .chartAngleSelection(value: $modeAngle)
-                    .chartBackground { _ in
-                        VStack(spacing: 0) {
-                            if let focus {
-                                Image(systemName: focus.mode.symbol).font(.caption.bold()).foregroundStyle(focus.mode.color)
-                                Text((focus.distance / max(total, 1)).formatted(.percent.precision(.fractionLength(0)).locale(appLocale)))
-                                    .font(.system(.title3, design: .rounded, weight: .bold))
-                                    .contentTransition(.numericText())
-                            } else {
-                                Text(Format.distance(total))
-                                    .font(.system(.subheadline, design: .rounded, weight: .bold))
-                                    .multilineTextAlignment(.center)
-                                    .minimumScaleFactor(0.6)
-                                Text("地面合计").font(.caption2).foregroundStyle(.secondary)
-                            }
-                        }
-                        .frame(width: 70)
-                    }
-                    .frame(width: 112, height: 112)
-                    VStack(spacing: 4) {
-                        ForEach(ground, id: \.mode) { item in
-                            Button {
-                                withAnimation(.snappy) { selectedMode = selectedMode == item.mode ? nil : item.mode }
-                            } label: {
-                                HStack(spacing: 10) {
-                                    Image(systemName: item.mode.symbol)
-                                        .font(.caption.bold())
-                                        .foregroundStyle(.white)
-                                        .frame(width: 26, height: 26)
-                                        .background(Circle().fill(item.mode.color.gradient))
-                                    Text(item.mode.title).foregroundStyle(.primary)
-                                    Spacer(minLength: 4)
-                                    Text(Format.distance(item.distance)).foregroundStyle(.secondary).monospacedDigit()
-                                }
-                                .font(.subheadline)
-                                .padding(.horizontal, 8).padding(.vertical, 5)
-                                .background(RoundedRectangle(cornerRadius: 10, style: .continuous)
-                                    .fill(selectedMode == item.mode ? item.mode.color.opacity(0.14) : .clear))
-                                .contentShape(.rect)
-                            }
-                            .buttonStyle(.plain)
-                            .opacity(selectedMode == nil || selectedMode == item.mode ? 1 : 0.5)
-                        }
+    /// The one place on the page with a colour for each way of travelling: a thin strip
+    /// divided among them, and their distances two to a row.
+    private func modeShares(_ items: [(mode: MovementMode, distance: Double)]) -> some View {
+        let total = max(items.reduce(0) { $0 + $1.distance }, 1)
+        return VStack(alignment: .leading, spacing: 12) {
+            GeometryReader { proxy in
+                HStack(spacing: 2) {
+                    ForEach(items, id: \.mode) { item in
+                        Capsule().fill(item.mode.color)
+                            .frame(width: max(3, (proxy.size.width - CGFloat(items.count - 1) * 2) * item.distance / total))
                     }
                 }
-                if let flight {
-                    Divider()
-                    HStack(spacing: 10) {
-                        Image(systemName: MovementMode.flying.symbol)
-                            .font(.caption.bold())
-                            .foregroundStyle(.white)
-                            .frame(width: 26, height: 26)
-                            .background(Circle().fill(MovementMode.flying.color.gradient))
-                        Text("另有飞行")
+            }
+            .frame(height: 6)
+            LazyVGrid(columns: [GridItem(.flexible(), spacing: 24), GridItem(.flexible())], spacing: 9) {
+                ForEach(items, id: \.mode) { item in
+                    HStack(spacing: 7) {
+                        Circle().fill(item.mode.color).frame(width: 7, height: 7)
+                        Text(item.mode.title).foregroundStyle(.primary)
                         Spacer(minLength: 4)
-                        Text(Format.distance(flight.distance)).foregroundStyle(.secondary).monospacedDigit()
+                        Text(Format.distance(item.distance)).foregroundStyle(.secondary).monospacedDigit()
+                            .contentTransition(.numericText())
                     }
-                    .font(.subheadline)
-                    .padding(.horizontal, 8)
+                    .font(.footnote)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
                 }
             }
         }
-        .onChange(of: modeAngle) { _, angle in
-            guard let angle else { return }
-            var running = 0.0
-            let mode = groundModeTotals.first { running += $0.distance; return angle <= running }?.mode
-            withAnimation(.snappy) { selectedMode = mode == selectedMode ? nil : mode }
-        }
-        .sensoryFeedback(.selection, trigger: selectedMode)
+        .animation(.snappy, value: items.map(\.distance))
     }
 
     // MARK: Chart selection
@@ -341,134 +281,101 @@ struct StatsView: View {
 
     private func groundTotal(_ day: Date) -> Double { breakdown(day).reduce(0) { $0 + $1.distance } }
 
-    /// Distance by travel mode as small chips; doubles as the chart's legend.
-    private func modeChips(_ items: [(mode: MovementMode, distance: Double)]) -> some View {
-        ScrollView(.horizontal) {
-            HStack(spacing: 6) {
-                ForEach(items, id: \.mode) { item in
-                    HStack(spacing: 4) {
-                        Image(systemName: item.mode.symbol).font(.caption2.bold())
-                        Text(Format.distance(item.distance)).font(.caption.weight(.semibold)).monospacedDigit()
-                            .contentTransition(.numericText())
-                    }
-                    .foregroundStyle(item.mode.color)
-                    .padding(.horizontal, 8).padding(.vertical, 4)
-                    .background(item.mode.color.opacity(0.12), in: .capsule)
-                }
-            }
-        }
-        .scrollIndicators(.hidden)
-        .frame(height: 24)
-        .animation(.snappy, value: items.map(\.distance))
-    }
-
-    /// Badges earned so far as a row of medals, with the closest one still to go.
-    private var milestonesCard: some View {
-        NavigationLink(value: MilestonesRoute()) {
-            VStack(alignment: .leading, spacing: 14) {
-                HStack(alignment: .firstTextBaseline) {
-                    Text("里程碑").font(.title3.bold()).foregroundStyle(.primary)
-                    Spacer()
-                    Text("\(milestones.reached.count) / \(milestones.all.count)")
-                        .font(.subheadline).foregroundStyle(.secondary).monospacedDigit()
-                    Image(systemName: "chevron.forward").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
-                }
-                HStack(alignment: .top, spacing: 6) {
-                    ForEach(milestones.reached.prefix(4), id: \.id) { item in
-                        MilestoneBadge(milestone: item.milestone, size: 58)
-                    }
-                    if let next = milestones.next.first {
-                        MilestoneBadge(milestone: next.milestone, isReached: false, progress: next.fraction, size: 58)
-                            .padding(.leading, milestones.reached.isEmpty ? 0 : 10)
-                    }
-                    Spacer(minLength: 0)
-                }
-                if let next = milestones.next.first {
-                    HStack(spacing: 6) {
-                        Text("下一个").foregroundStyle(.secondary)
-                        Text(next.milestone.title).fontWeight(.semibold).foregroundStyle(.primary)
-                        Spacer()
-                        Text(progressText(next)).foregroundStyle(.secondary).monospacedDigit()
-                    }
-                    .font(.subheadline)
-                }
-            }
-            .padding(16)
-            .background(.background.secondary, in: .rect(cornerRadius: 14, style: .continuous))
-        }
-        .buttonStyle(PressableStyle())
-    }
-
-    private func progressText(_ item: MilestoneProgress.Next) -> String {
-        let current = item.milestone.kind == .distance ? Int(item.current.rounded(.down)) : Int(item.current)
-        return "\(current.formatted(.number.locale(appLocale))) / \(item.milestone.threshold.formatted(.number.locale(appLocale)))"
-    }
-
-    private var yearReportCard: some View {
-        Button { showingYearReport = true } label: {
-            HStack(spacing: 14) {
-                Text(verbatim: String(Calendar.current.component(.year, from: Date())))
-                    .font(.system(.title2, design: .rounded, weight: .heavy))
-                    .foregroundStyle(.white)
-                    .frame(width: 76, height: 56)
-                    .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color.orange.gradient))
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("年度足迹").font(.headline)
-                    Text("这一年走了多远、去了哪里，可以分享").font(.subheadline).foregroundStyle(.secondary)
-                }
-                Spacer(minLength: 0)
-                Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(.tertiary)
-            }
-            .padding(14)
-            .background(.background.secondary, in: .rect(cornerRadius: 14, style: .continuous))
-        }
-        .buttonStyle(PressableStyle())
-    }
-
     /// Every metre travelled on the ground, ever, as the distance milestones count it.
     private var groundLifetime: Double {
         (milestones.all.first { $0.milestone.kind == .distance }?.current ?? 0) * 1000
     }
 
-    /// The portrait, the virtual road, the firsts and the footprints shared with friends.
+    /// The year, the portrait, the virtual road, the firsts, the footprints shared with friends
+    /// and the medals: the small ones as tiles of one size, the road and the firsts across the page.
     @ViewBuilder private var storiesSection: some View {
-        if !summaries.stays.isEmpty {
-            VStack(alignment: .leading, spacing: 12) {
-                SectionHeader(title: "你的故事")
+        let pair = [GridItem(.flexible(), spacing: 10), GridItem(.flexible())]
+        VStack(alignment: .leading, spacing: 10) {
+            SectionHeader(title: "你的故事")
+            LazyVGrid(columns: pair, spacing: 10) {
+                Button { showingYearReport = true } label: {
+                    StoryTile(title: String(localized: "年度足迹", bundle: .appLanguage),
+                              detail: String(localized: "这一年的回顾", bundle: .appLanguage)) {
+                        Text(verbatim: String(Calendar.current.component(.year, from: Date())))
+                            .font(.system(size: 40, weight: .heavy, design: .rounded))
+                            .foregroundStyle(TrackMap.light)
+                    }
+                }
                 // A month of days and some distance before the portrait says who you are.
                 if lifetime.trackedDays >= 30 && summaries.portrait.distance >= 20_000 {
-                    PortraitCard(portrait: summaries.portrait)
+                    Button { showingPortrait = true } label: {
+                        StoryTile(title: summaries.portrait.archetype.title,
+                                  detail: String(localized: "旅人画像", bundle: .appLanguage)) {
+                            HourDial(hours: summaries.portrait.hours, symbol: summaries.portrait.archetype.symbol, tint: TrackMap.light)
+                                .frame(width: 100, height: 100)
+                        }
+                    }
                 } else {
-                    PortraitPlaceholderCard()
+                    StoryTile(title: String(localized: "旅人画像", bundle: .appLanguage),
+                              detail: String(localized: "再走一阵子，画像就会出现。", bundle: .appLanguage)) {
+                        HourDial(hours: [], symbol: TravellerPortrait.Archetype.explorer.symbol, tint: .white.opacity(0.5))
+                            .frame(width: 100, height: 100)
+                    }
                 }
+            }
+            // The road and the firsts are told along a line, so they keep the page's width.
+            if !summaries.stays.isEmpty {
                 JourneyCard(distance: groundLifetime, home: summaries.home)
                 if !summaries.firsts.isEmpty { FirstsCard(firsts: summaries.firsts) }
-                ParallelCard()
             }
+            LazyVGrid(columns: pair, spacing: 10) {
+                NavigationLink(value: ParallelRoute()) { parallelTile }
+                NavigationLink(value: MilestonesRoute()) {
+                    StoryTile(title: String(localized: "里程碑", bundle: .appLanguage),
+                              detail: "\(milestones.reached.count) / \(milestones.all.count)") {
+                        if let item = milestones.reached.first {
+                            MilestoneBadge(milestone: item.milestone, size: 68)
+                        } else if let next = milestones.next.first {
+                            MilestoneBadge(milestone: next.milestone, isReached: false, progress: next.fraction, size: 68)
+                        }
+                    }
+                }
+            }
+        }
+        .buttonStyle(PressableStyle())
+        .task { if ParallelSharing.shared.hasConsented { await sharing.refresh() } }
+    }
+
+    /// The friends whose footprints are shared, or the invitation.
+    private var parallelTile: some View {
+        let mutual = sharing.friends.filter { $0.state == .mutual }
+        return StoryTile(title: String(localized: "平行足迹", bundle: .appLanguage),
+                         detail: mutual.isEmpty ? String(localized: "邀请一个朋友", bundle: .appLanguage)
+                                                : ListFormatter.localizedString(byJoining: mutual.prefix(3).map(\.name))) {
+            CrossingPaths(framed: false).frame(width: 78, height: 78)
         }
     }
 
+    /// At the top of the page: the day it all began, and four numbers written straight on the page.
     private var lifetimeCard: some View {
         let insights = lifetime
-        return VStack(alignment: .leading, spacing: 10) {
-            SectionHeader(title: "一直以来")
-            MetricGrid {
-                MetricTile(title: "国家与地区", value: "\(insights.countries.count)", symbol: "flag.fill", tint: .red)
-                MetricTile(title: "城市", value: "\(insights.cityCount)", symbol: "building.2.fill", tint: .indigo)
-                MetricTile(title: "记录天数", value: "\(insights.trackedDays)", symbol: "calendar", tint: .teal)
-                MetricTile(title: "到访次数", value: "\(summaries.stays.count)", symbol: "mappin.and.ellipse", tint: .pink)
-            }
+        return VStack(alignment: .leading, spacing: 12) {
+            // Says what the four numbers cover, which the page's name alone doesn't.
             if let first = insights.firstDay {
                 Text("从 \(first.formatted(Date.FormatStyle(date: .long, time: .omitted, locale: appLocale))) 开始记录")
-                    .font(.footnote).foregroundStyle(.secondary).padding(.horizontal, 4)
+                    .font(.footnote).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.8)
+            }
+            HStack(alignment: .top, spacing: 10) {
+                DetailFigure(text: "\(insights.countries.count)", splits: false,
+                             label: String(localized: "figure.countries", defaultValue: "国家和地区", bundle: .appLanguage))
+                DetailFigure(text: "\(insights.cityCount)", splits: false, label: String(localized: "城市", bundle: .appLanguage))
+                DetailFigure(text: "\(insights.trackedDays)", splits: false, label: String(localized: "记录天数", bundle: .appLanguage))
+                DetailFigure(text: "\(summaries.stays.count)", splits: false, label: String(localized: "到访次数", bundle: .appLanguage))
             }
             // Countries and cities are counted from named places only: say so while a big
             // photo import is still being named, or the numbers look wrong next to the year's.
             if summaries.unnamed > 0 {
                 Label("还有 \(summaries.unnamed) 个地点正在识别，国家和城市的数字还会增加。", systemImage: "hourglass")
-                    .font(.footnote).foregroundStyle(.secondary).padding(.horizontal, 4)
+                    .font(.footnote).foregroundStyle(.secondary)
             }
         }
+        .padding(.horizontal, 4)
+        .padding(.bottom, 8)
     }
 
     // MARK: Helpers
@@ -494,9 +401,12 @@ struct StatsView: View {
         }
     }
 
-    private func header(title: LocalizedStringKey, symbol: String, tint: Color, value: String, caption: String) -> some View {
+    /// The bars of both charts, in the light the roads are drawn in.
+    private static let bar = LinearGradient(colors: [TrackMap.light, TrackMap.light.opacity(0.55)], startPoint: .top, endPoint: .bottom)
+
+    private func header(title: LocalizedStringKey, symbol: String, value: String, caption: String) -> some View {
         VStack(alignment: .leading, spacing: 2) {
-            Label(title, systemImage: symbol).font(.subheadline.weight(.semibold)).foregroundStyle(tint)
+            Label(title, systemImage: symbol).font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
             HStack(alignment: .firstTextBaseline, spacing: 6) {
                 Text(value).font(.system(.title, design: .rounded, weight: .bold)).contentTransition(.numericText())
                 Text(caption).font(.subheadline).foregroundStyle(.secondary)

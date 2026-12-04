@@ -1,13 +1,20 @@
 import SwiftUI
 
-/// A province opened from the light-up map: where you went in it, its cities, and every
-/// visit as runs of days, the same way a country page reads.
+/// A province opened from the light-up map: where you went in it at night, how much of your
+/// time it holds, its cities and sights, and every visit as runs of days, the same way a
+/// country page reads.
 struct ProvinceDetailView: View {
     let province: Province
     private var summaries = PlaceSummaries.shared
     @State private var stays: [Stay] = []
     @State private var stints: [CityStint] = []
-    @State private var selected: Stay?
+    @State private var cities: [CitySummary] = []
+    @State private var landmarks: [Stay] = []
+    @State private var places = 0
+    @State private var moved = false
+    @State private var recentre = 0
+    @State private var openedPlace: PlaceVisits?
+    @State private var openedCity: CityRoute?
 
     init(province: Province) {
         self.province = province
@@ -17,40 +24,71 @@ struct ProvinceDetailView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 14) {
-                if let visit {
+            if let visit {
+                VStack(alignment: .leading, spacing: 30) {
                     // No outline: the app draws no borders inside China, only where you went.
-                    CountryMap(code: "", stays: stays, onSelect: { selected = $0 })
-                        .frame(height: 280)
-                        .clipShape(.rect(cornerRadius: 16, style: .continuous))
-
-                    MetricGrid {
-                        MetricTile(title: "停留天数", value: "\(visit.days.count)", symbol: "calendar", tint: .teal)
-                        MetricTile(title: "城市", value: "\(visit.cities.count)", symbol: "building.2.fill", tint: .indigo)
-                        MetricTile(title: "首次到访", value: visit.firstVisit.formatted(.dateTime.year().month().day().locale(appLocale)),
-                                   symbol: "airplane.arrival", tint: .blue)
-                        MetricTile(title: "到访地点", value: "\(stays.count)", symbol: "mappin.and.ellipse", tint: .pink)
+                    NightHero(title: province.name, subtitle: span, recentreLabel: "回到这个省份", moved: moved, onRecentre: { recentre += 1 }) {
+                        CountryMap(code: "", stays: stays,
+                                   onSelect: { openedPlace = PlaceVisits.around($0, in: stays) },
+                                   onSelectCity: { openedCity = $0.city(among: cities) },
+                                   moved: $moved, recentre: recentre)
+                    } eyebrow: {
+                        if let country {
+                            Text(verbatim: country).foregroundStyle(TrackMap.light)
+                        }
                     }
+                    Group {
+                        HStack(alignment: .top, spacing: 10) {
+                            DetailFigure(text: "\(visit.days.count)", label: String(localized: "停留天数", bundle: .appLanguage))
+                            DetailFigure(text: "\(visit.cities.count)", label: String(localized: "城市", bundle: .appLanguage))
+                            DetailFigure(text: "\(places)", label: String(localized: "地点", bundle: .appLanguage))
+                        }
+                        .padding(.horizontal, 4)
+                        .padding(.top, -8)
 
-                    StintsByYear(stints: stints)
-                } else {
-                    ContentUnavailableView("还没点亮", systemImage: "lightbulb",
-                                           description: Text("去过\(province.name)之后，这里会亮起来。"))
-                        .padding(.top, 60)
+                        if !cities.isEmpty { NightCitiesRow(cities: cities) }
+                        if !landmarks.isEmpty { NightSightsRow(sights: landmarks) }
+                        VStack(alignment: .leading, spacing: 14) { StintsByYear(stints: stints) }
+                    }
+                    .padding(.horizontal)
                 }
+                .padding(.bottom, 24)
+            } else {
+                ContentUnavailableView("还没点亮", systemImage: "lightbulb",
+                                       description: Text("去过\(province.name)之后，这里会亮起来。"))
+                    .padding(.top, 160)
             }
-            .padding(.horizontal)
-            .padding(.bottom, 24)
         }
-        .navigationTitle(province.name)
-        .navigationBarTitleDisplayMode(.large)
-        .sheet(item: $selected) { StayDetailView(stay: $0) }
-        .task(id: summaries.revision) {
-            stays = summaries.stays.filter {
-                Province.containing(countryCode: $0.countryCode, region: $0.region, city: $0.city) == province
-            }
-            stints = CityStint.group(stays)
+        .nightDetailPage(title: province.name)
+        .navigationDestination(item: $openedPlace) { PlaceVisitsView(place: $0) }
+        .navigationDestination(item: $openedCity) { CityDetailView(route: $0) }
+        .task(id: summaries.revision) { load() }
+    }
+
+    private func load() {
+        let mine = summaries.stays.filter {
+            Province.containing(countryCode: $0.countryCode, region: $0.region, city: $0.city) == province
         }
+        stays = mine
+        stints = CityStint.group(mine)
+        // The cities as the rest of Places names them, most days first.
+        let names = CityNames.canonical(for: summaries.stays)
+        let here = Set(mine.compactMap { stay in CityNames.key(stay).flatMap { names[$0] }.map { "\(stay.countryCode ?? "")|\($0)" } })
+        cities = summaries.world.cities.filter { here.contains("\($0.countryCode)|\($0.name)") }
+        var seen = Set<String>()
+        landmarks = mine.sorted { $0.arrival > $1.arrival }.filter { $0.isLandmark && seen.insert($0.displayName).inserted }
+        places = Set(mine.map(\.displayName)).count
+    }
+
+    /// The country it is in, behind its flag.
+    private var country: String? {
+        guard let code = stays.first?.countryCode else { return nil }
+        return "\(String.flag(for: code)) \(WorldInsights.countryName(code: code, fallback: stays.first?.country))"
+    }
+
+    private var span: String {
+        guard let first = stays.map(\.arrival).min(), let last = stays.map({ max($0.departure ?? $0.arrival, $0.arrival) }).max() else { return "" }
+        return NightSpan.text(from: first, to: last)
     }
 }
 
@@ -59,6 +97,8 @@ struct ProvinceDetailView: View {
 /// month to jump to it) and long months folded.
 struct StintsByYear: View {
     let stints: [CityStint]
+    /// Off on a city's own page: each row is then its dates.
+    var showsCity = true
     @State private var year = 0
     @State private var opened: Set<String> = []
 
@@ -140,7 +180,7 @@ struct StintsByYear: View {
     private func list(_ stints: [CityStint], more: Int = 0, showMore: @escaping () -> Void = {}) -> some View {
         LazyVStack(spacing: 0) {
             ForEach(stints) { stint in
-                NavigationLink(value: stint) { CityStintRow(stint: stint) }.buttonStyle(.plain)
+                NavigationLink(value: stint) { CityStintRow(stint: stint, showsCity: showsCity) }.buttonStyle(.plain)
             }
             if more > 0 {
                 Divider().padding(.leading, 84)

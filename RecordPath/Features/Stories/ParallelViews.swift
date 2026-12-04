@@ -33,7 +33,7 @@ struct ParallelCard: View {
 }
 
 /// Two paths, one warm and one cool, meeting in the middle.
-private struct CrossingPaths: View {
+struct CrossingPaths: View {
     var framed = true
 
     var body: some View {

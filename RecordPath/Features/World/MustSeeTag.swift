@@ -3,11 +3,18 @@ import SwiftUI
 /// "★ 此生必去" in gold, for a place that's on one of the lists.
 struct MustSeeTag: View {
     var compact = false
+    /// The star alone, where the words would run off a small picture.
+    var iconOnly = false
 
     var body: some View {
-        Label("此生必去", systemImage: "star.fill")
+        Group {
+            if iconOnly {
+                Label("此生必去", systemImage: "star.fill").labelStyle(.iconOnly)
+            } else {
+                Label("此生必去", systemImage: "star.fill").labelStyle(.titleAndIcon)
+            }
+        }
             .font(compact ? .caption2.weight(.bold) : .caption.weight(.bold))
-            .labelStyle(.titleAndIcon)
             .foregroundStyle(Color(red: 0.42, green: 0.27, blue: 0.0))
             .padding(.horizontal, compact ? 6 : 9)
             .padding(.vertical, compact ? 2 : 4)

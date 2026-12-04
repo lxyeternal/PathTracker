@@ -144,6 +144,8 @@ struct DayContentView: View {
     @State private var showingFullMap = false
     /// Whether the map was opened by the replay button, to start playing as it opens.
     @State private var opensReplay = false
+    @State private var mapMoved = false
+    @State private var mapRecentre = 0
     @State private var memories: [OnThisDayCard.Memory] = []
     @Namespace private var mapNamespace
 
@@ -180,6 +182,7 @@ struct DayContentView: View {
 
     var body: some View {
         ScrollView {
+            hero
             VStack(alignment: .leading, spacing: 14) {
                 if isToday {
                     TrackingStatusCard()
@@ -190,10 +193,6 @@ struct DayContentView: View {
                             .transition(.move(edge: .top).combined(with: .opacity))
                     }
                 }
-
-                mapCard
-
-                metrics
 
                 if entries.isEmpty {
                     emptyTimeline
@@ -206,9 +205,19 @@ struct DayContentView: View {
                 }
             }
             .padding(.horizontal)
+            .padding(.top, 6)
             .padding(.bottom, 24)
         }
         .scrollIndicators(.hidden)
+        // The map runs up under the title and the status bar.
+        .ignoresSafeArea(.container, edges: .top)
+        // Stays put while the page scrolls, so the title never sits on the route or a card.
+        .overlay(alignment: .top) {
+            LinearGradient(colors: [Color(.systemBackground).opacity(0.88), .clear], startPoint: .top, endPoint: .bottom)
+                .frame(height: 130)
+                .ignoresSafeArea(.container, edges: .top)
+                .allowsHitTesting(false)
+        }
         .refreshable { await load(force: true) }
         .task(id: day) {
             if isToday { home = TripSuggestionCard.homeBase(in: context) }
@@ -245,60 +254,120 @@ struct DayContentView: View {
         withAnimation(.smooth) { activity = value }
     }
 
-    private var mapCard: some View {
-        Button {
-            opensReplay = false
-            showingFullMap = true
-        } label: {
-            ZStack(alignment: .bottomLeading) {
+    private var hasRoute: Bool { !(chunks.isEmpty && stays.isEmpty && (!isToday || engine.pendingPoints.isEmpty)) }
+
+    /// The day as a picture: its map from edge to edge in the dark, the way travelled a line of
+    /// light, fading into the page with how far it went written over the fade.
+    private var hero: some View {
+        ZStack(alignment: .bottom) {
+            Group {
+                // Two fingers pinch and move it where it is; a tap opens it full screen.
                 // The "you are here" dot keeps GPS running for as long as the map is on screen,
                 // so it only shows while you're on the move and GPS is on anyway.
                 TrackMap(chunks: chunks, stays: stays, livePoints: isToday ? engine.pendingPoints : [],
-                         interactive: false, showsUser: isToday && engine.activity == .moving)
-                    .allowsHitTesting(false)
-                if chunks.isEmpty && stays.isEmpty && (!isToday || engine.pendingPoints.isEmpty) {
-                    Rectangle().fill(.ultraThinMaterial)
-                    Label("这一天还没有轨迹", systemImage: "map")
-                        .font(.headline)
-                        .foregroundStyle(.secondary)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                } else {
-                    Label("查看地图", systemImage: "arrow.up.left.and.arrow.down.right")
-                        .font(.footnote.weight(.semibold))
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 8)
-                        .glassEffect(.regular, in: .capsule)
-                        .padding(12)
+                         interactive: false, showsUser: isToday && engine.activity == .moving,
+                         mapStyle: .standard(elevation: .flat, emphasis: .muted, pointsOfInterest: .excludingAll), glow: true,
+                         twoFingers: true, moved: $mapMoved, recentre: mapRecentre)
+                    // The route is framed in the clear middle, below the title and above the figures.
+                    .safeAreaPadding(.top, 104)
+                    .safeAreaPadding(.bottom, 124)
+                    .overlay(Color.black.opacity(0.16).allowsHitTesting(false))
+                    .simultaneousGesture(TapGesture().onEnded {
+                        opensReplay = false
+                        showingFullMap = true
+                    })
+            }
+            .matchedTransitionSource(id: "map", in: mapNamespace)
+            .accessibilityLabel("打开当天的地图")
+            .accessibilityAddTraits(.isButton)
+
+            VStack(spacing: 0) {
+                Spacer(minLength: 0)
+                LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: Color(.systemBackground).opacity(0.9), location: 0.36),
+                                       .init(color: Color(.systemBackground), location: 0.58)], startPoint: .top, endPoint: .bottom)
+                    .frame(height: 176)
+            }
+            .allowsHitTesting(false)
+
+            HStack(alignment: .bottom, spacing: 12) {
+                figures
+                Spacer(minLength: 0)
+                if mapMoved {
+                    // Back to the whole day after looking closely at one part of it.
+                    Button {
+                        mapRecentre += 1
+                    } label: {
+                        Image(systemName: "arrow.down.right.and.arrow.up.left")
+                            .font(.subheadline.weight(.semibold))
+                            .frame(width: 44, height: 44)
+                            .contentShape(.circle)
+                    }
+                    .buttonStyle(.plain)
+                    .glassEffect(.regular.interactive(), in: .circle)
+                    .transition(.scale.combined(with: .opacity))
+                    .accessibilityLabel("回到整条路线")
+                }
+                if !chunks.isEmpty {
+                    // Watch the day being drawn: opens the map and starts at once.
+                    Button {
+                        opensReplay = true
+                        showingFullMap = true
+                    } label: {
+                        Image(systemName: "play.fill")
+                            .font(.subheadline.weight(.semibold))
+                            .frame(width: 44, height: 44)
+                            .contentShape(.circle)
+                    }
+                    .buttonStyle(.plain)
+                    .glassEffect(.regular.interactive(), in: .circle)
+                    .accessibilityLabel("回放路线")
                 }
             }
-            .frame(height: 230)
-            .clipShape(.rect(cornerRadius: 16, style: .continuous))
-            .contentShape(.rect(cornerRadius: 16))
+            .padding(.horizontal, 20)
+            .padding(.bottom, 14)
         }
-        .buttonStyle(PressableStyle())
-        .overlay(alignment: .bottomTrailing) {
-            // Watch the day being drawn: opens the map and starts at once.
-            if !chunks.isEmpty {
-                Button {
-                    opensReplay = true
-                    showingFullMap = true
-                } label: {
-                    Label("回放", systemImage: "play.fill")
-                        .font(.footnote.weight(.semibold))
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 8)
-                        .contentShape(.capsule)
-                }
-                .buttonStyle(.plain)
-                .glassEffect(.regular.interactive(), in: .capsule)
-                .padding(12)
-                .accessibilityLabel("回放路线")
-            }
-        }
-        .matchedTransitionSource(id: "map", in: mapNamespace)
+        .frame(height: 440)
+        .clipped()
         // Read here so the map, built as it opens, sees the choice just made and not the last one.
         .onChange(of: opensReplay) {}
-        .accessibilityLabel("打开当天的地图")
+        .animation(.smooth(duration: 0.25), value: mapMoved)
+    }
+
+    /// How far the day went, large, and under it the steps and the places. Distance is the
+    /// recorded total when there's a track, else what the phone counted on foot.
+    private var figures: some View {
+        let distance = trackedDistance > 0 ? trackedDistance : (activity?.walkingDistance ?? 0)
+        // "10.3公里" and "10.3 km" alike: the number large, its unit small beside it.
+        let text = Format.distance(distance)
+        let cut = text.firstIndex { !($0.isNumber || $0 == "." || $0 == ",") } ?? text.endIndex
+        let parts = [String(text[..<cut]), text[cut...].trimmingCharacters(in: .whitespaces)].filter { !$0.isEmpty }
+        var line: [String] = []
+        if let activity { line.append(String(localized: "\(Format.steps(activity.steps)) 步", bundle: .appLanguage)) }
+        if !stays.isEmpty { line.append(String(localized: "\(stays.count) 个地点", bundle: .appLanguage)) }
+        return VStack(alignment: .leading, spacing: 0) {
+            if hasRoute || distance > 0 {
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    Text(verbatim: parts.first ?? "")
+                        .font(.system(size: 54, weight: .bold, design: .rounded))
+                        .monospacedDigit()
+                        .contentTransition(.numericText())
+                    if parts.count > 1 {
+                        Text(verbatim: parts[1]).font(.system(.title3, design: .rounded, weight: .semibold)).foregroundStyle(.secondary)
+                    }
+                }
+            } else {
+                Text("这一天还没有轨迹").font(.title3.weight(.semibold)).foregroundStyle(.secondary).padding(.bottom, 6)
+            }
+            if !line.isEmpty {
+                Text(verbatim: line.joined(separator: " · "))
+                    .font(.subheadline.weight(.medium))
+                    .foregroundStyle(.secondary)
+                    .monospacedDigit()
+                    .contentTransition(.numericText())
+            }
+        }
+        .animation(.smooth, value: activity)
+        .accessibilityElement(children: .combine)
     }
 
     /// The timeline's title, and which end of the day it starts from.
@@ -319,25 +388,6 @@ struct DayContentView: View {
         }
         .padding(.horizontal, 4)
         .padding(.top, 8)
-    }
-
-    /// The day in one line: steps, how far, how many places. Distance is the recorded total
-    /// when there's a track, else what the phone counted on foot, so the two never contradict.
-    private var metrics: some View {
-        let walking = activity?.walkingDistance ?? 0
-        let moved = trackedDistance > 0
-        return HStack(spacing: 0) {
-            DayFigure(value: activity.map { Format.steps($0.steps) } ?? "—", label: "步", symbol: "shoeprints.fill", tint: .orange)
-            Divider().frame(height: 34)
-            DayFigure(value: Format.distance(moved ? trackedDistance : walking), label: moved ? "移动" : "步行",
-                      symbol: moved ? "point.topright.arrow.triangle.backward.to.point.bottomleft.scurvepath" : "figure.walk",
-                      tint: moved ? .blue : .green)
-            Divider().frame(height: 34)
-            DayFigure(value: "\(stays.count)", label: stays.count == 1 && appLocale.language.languageCode != .chinese ? "place" : "个地点", symbol: "mappin.and.ellipse", tint: .pink)
-        }
-        .padding(.vertical, 12)
-        .background(.background.secondary, in: .rect(cornerRadius: 12, style: .continuous))
-        .animation(.smooth, value: activity)
     }
 
     /// Asked once, where it matters: photos make the timeline a diary.
@@ -389,7 +439,7 @@ struct PressableStyle: ButtonStyle {
     }
 }
 
-private struct DayFigure: View {
+struct DayFigure: View {
     let value: String
     let label: LocalizedStringKey
     let symbol: String

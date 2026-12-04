@@ -338,10 +338,17 @@ enum CityNames {
         }
 
         // Union names that are the same city.
+        let plain = keys.map { key -> String in
+            let name = names[key]!.name
+            return name.count > 2 && name.hasSuffix("市") ? String(name.dropLast()) : name
+        }
         var parent = Dictionary(uniqueKeysWithValues: keys.map { ($0, $0) })
         func root(_ k: String) -> String { var k = k; while let p = parent[k], p != k { k = p }; return k }
         for i in keys.indices {
             for j in (i + 1)..<keys.count where centers[i].country == centers[j].country {
+                // "上海" and "上海市" are one city however far apart the visits were: an airport
+                // at the edge of a big city is more than 25 km from its middle.
+                if plain[i] == plain[j] { parent[root(keys[j])] = root(keys[i]); continue }
                 // Cheap check first: 25 km is well under 0.3° of latitude.
                 guard abs(centers[i].location.coordinate.latitude - centers[j].location.coordinate.latitude) < 0.3 else { continue }
                 if centers[i].location.distance(from: centers[j].location) < 25_000 { parent[root(keys[j])] = root(keys[i]) }

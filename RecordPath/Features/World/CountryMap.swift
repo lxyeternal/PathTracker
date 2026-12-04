@@ -55,6 +55,16 @@ enum CountryBorders {
 
 /// A city lit up on the country map: where its visits are, how far they spread, how many days.
 struct CityGlow: Identifiable {
+    /// The city this light stands for among the ones Places lists: the nearest, since the two
+    /// may have settled on different names for it.
+    func city(among cities: [CitySummary]) -> CityRoute? {
+        let here = CLLocation(latitude: center.latitude, longitude: center.longitude)
+        return cities.min { a, b in
+            here.distance(from: CLLocation(latitude: a.center.latitude, longitude: a.center.longitude))
+                < here.distance(from: CLLocation(latitude: b.center.latitude, longitude: b.center.longitude))
+        }.map { CityRoute(key: $0.key, name: $0.name) }
+    }
+
     let name: String
     let center: CLLocationCoordinate2D
     let radius: CLLocationDistance
@@ -86,7 +96,14 @@ struct CountryMap: View {
     let code: String
     let stays: [Stay]
     var onSelect: (Stay) -> Void = { _ in }
+    /// A city's light tapped.
+    var onSelectCity: (CityGlow) -> Void = { _ in }
+    /// Set when the map has been moved away from where it opened.
+    var moved: Binding<Bool>?
+    /// Changes when the map should go back to where it opened.
+    var recentre = 0
 
+    @State private var home: MKCoordinateRegion?
     @State private var outline: [[CLLocationCoordinate2D]] = []
     @State private var glows: [CityGlow] = []
     @State private var dots: [MapDot] = []
@@ -97,43 +114,48 @@ struct CountryMap: View {
     /// Cities whose name is shown: a smaller city's label that would sit on a bigger one's is left off.
     @State private var labelled: Set<String> = []
 
-    private let tint = Color.accentColor
+    /// The light everything on the night pages is drawn in.
+    private let tint = TrackMap.light
 
     var body: some View {
-        Map(position: $position) {
+        // A thumb on the map scrolls the page: the map itself takes two fingers.
+        Map(position: $position, interactionModes: [.pan, .zoom]) {
             ForEach(outline.indices, id: \.self) { index in
                 MapPolygon(coordinates: outline[index])
-                    .foregroundStyle(tint.opacity(0.08))
-                    .stroke(tint.opacity(0.85), style: StrokeStyle(lineWidth: 1.6, lineCap: .round, lineJoin: .round))
+                    .foregroundStyle(tint.opacity(0.06))
+                    .stroke(tint.opacity(0.7), style: StrokeStyle(lineWidth: 1.6, lineCap: .round, lineJoin: .round))
             }
             ForEach(glows) { glow in
                 MapCircle(center: glow.center, radius: glow.radius * 1.6)
-                    .foregroundStyle(Color.orange.opacity(0.14))
+                    .foregroundStyle(tint.opacity(0.14))
                 MapCircle(center: glow.center, radius: glow.radius)
-                    .foregroundStyle(Color.orange.opacity(0.28))
-                    .stroke(Color.orange.opacity(0.7), lineWidth: 1)
+                    .foregroundStyle(tint.opacity(0.28))
+                    .stroke(tint.opacity(0.7), lineWidth: 1)
                 Annotation("", coordinate: glow.center, anchor: .center) {
                     // A light of fixed size: at country scale the city's own area is a speck.
+                    Button { onSelectCity(glow) } label: {
                     ZStack {
                         Circle()
-                            .fill(RadialGradient(colors: [Color.orange.opacity(0.75), Color.orange.opacity(0)],
+                            .fill(RadialGradient(colors: [tint.opacity(0.75), tint.opacity(0)],
                                                  center: .center, startRadius: 2, endRadius: 30))
                             .frame(width: 60, height: 60)
                         Circle()
-                            .fill(Color.orange.gradient)
+                            .fill(tint.gradient)
                             .frame(width: 11, height: 11)
                             .overlay(Circle().stroke(.white, lineWidth: 2))
                         if labelled.contains(glow.id) {
-                        VStack(spacing: 0) {
-                            Text(glow.name).font(.caption.weight(.bold)).lineLimit(1)
-                            Text("\(glow.days) 天").font(.caption2.weight(.semibold)).foregroundStyle(.secondary)
-                        }
-                        .padding(.horizontal, 7).padding(.vertical, 2)
-                        .background(.regularMaterial, in: .capsule)
-                        .fixedSize()
-                        .offset(y: -30)
+                        // The name alone: its days are on the city's card under the map.
+                        Text(glow.name).font(.caption.weight(.bold)).lineLimit(1)
+                            .padding(.horizontal, 8).padding(.vertical, 3)
+                            .background(.regularMaterial, in: .capsule)
+                            .fixedSize()
+                            .offset(y: -24)
                         }
                     }
+                    .contentShape(.circle)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(Text(verbatim: glow.name))
                     .opacity(span < 0.6 ? 0 : 1)
                     .animation(.smooth, value: span < 0.6)
                 }
@@ -143,9 +165,12 @@ struct CountryMap: View {
                 Annotation("", coordinate: dot.coordinate, anchor: .center) {
                     Button { if let stay = PlaceSummaries.shared.stay(dot.id) { onSelect(stay) } } label: {
                         Circle()
-                            .fill(dot.isLandmark ? Color.yellow : Color.accentColor)
+                            .fill(dot.isLandmark ? Color.yellow : tint)
                             .frame(width: 12, height: 12)
                             .overlay(Circle().stroke(.white, lineWidth: 2))
+                            .shadow(color: (dot.isLandmark ? Color.yellow : tint).opacity(0.8), radius: 5)
+                            .frame(width: 32, height: 32)
+                            .contentShape(.circle)
                     }
                     .buttonStyle(.plain)
                 }
@@ -153,10 +178,17 @@ struct CountryMap: View {
             }
         }
         .mapStyle(.standard(elevation: .flat, emphasis: .muted, pointsOfInterest: .excludingAll))
+        .background { OneFingerToThePage() }
         .onMapCameraChange(frequency: .onEnd) { context in
             span = context.region.span.latitudeDelta
             updateShown(region: context.region)
             updateLabels(span: context.region.span)
+            if let moved, moved.wrappedValue != position.positionedByUser { moved.wrappedValue = position.positionedByUser }
+        }
+        .onChange(of: recentre) {
+            guard let home else { return }
+            withAnimation(.smooth(duration: 0.6)) { position = .region(home) }
+            moved?.wrappedValue = false
         }
         .task(id: stays.count) { load() }
     }
@@ -181,17 +213,18 @@ struct CountryMap: View {
         let places = dots.map(\.coordinate)
         let points = CountryBorders.drawnWhole.contains(code) && !places.isEmpty ? places : outline.flatMap { $0 } + places
         if let region = Self.region(around: points) {
+            home = region
             position = .region(region)
             updateLabels(span: region.span)
         }
     }
 
     private func updateLabels(span: MKCoordinateSpan) {
-        // A label is about a sixth of the map wide and a tenth tall.
+        // A label, now a name alone, is about a seventh of the map wide and a twelfth tall.
         var kept: [CityGlow] = []
         for glow in glows where !kept.contains(where: {
-            abs($0.center.latitude - glow.center.latitude) < span.latitudeDelta / 9
-                && abs($0.center.longitude - glow.center.longitude) < span.longitudeDelta / 4
+            abs($0.center.latitude - glow.center.latitude) < span.latitudeDelta / 12
+                && abs($0.center.longitude - glow.center.longitude) < span.longitudeDelta / 6
         }) {
             kept.append(glow)
         }

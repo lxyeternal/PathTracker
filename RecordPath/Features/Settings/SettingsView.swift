@@ -39,16 +39,16 @@ struct SettingsView: View {
     var body: some View {
         NavigationStack {
             CardForm(iconRows: true) {
+                // What most people come here for stays on this page; what is set once or
+                // looked at rarely is a page further in.
                 accountSection
+                trackingSection
+                permissionsSection
+                notificationsSection
                 languageSection
                 passportSection
-                trackingSection
-                notificationsSection
-                permissionsSection
-                photosSection
-                privacySection
-                parallelSection
-                dataSection
+                moreSection
+                addSection
                 aboutSection
                 #if DEBUG
                 developerSection
@@ -140,8 +140,6 @@ struct SettingsView: View {
             } label: {
                 Label("语言", systemImage: "globe")
             }
-        } footer: {
-            Text("系统权限弹窗的语言会在下次打开 App 时更新。")
         }
     }
 
@@ -152,8 +150,6 @@ struct SettingsView: View {
                                                    set: { PassportStyle.shared.theme = $0; PassportStyle.shared.hasChosen = true }))
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 6)
-        } footer: {
-            Text("封面和内页的纸张、底纹会一起换。")
         }
     }
 
@@ -180,13 +176,6 @@ struct SettingsView: View {
                     Label("记录精度", systemImage: "scope")
                 }
             }
-            CardPickerRow(selection: $visitMinutes) {
-                ForEach(VisitRule.choices, id: \.self) { minutes in
-                    if minutes == 0 { Text("自动").tag(minutes) } else { Text("\(minutes) 分钟").tag(minutes) }
-                }
-            } label: {
-                Label("多久算一次到访", systemImage: "hourglass")
-            }
             if engine.isPaused, let until = engine.pausedUntil {
                 if engine.isPausedIndefinitely {
                     Button("继续记录", systemImage: "play.circle") { engine.resume() }
@@ -198,13 +187,25 @@ struct SettingsView: View {
                 Label("手动记录进行中，使用高精度定位", systemImage: "record.circle").foregroundStyle(.orange)
             }
         } footer: {
-            VStack(alignment: .leading, spacing: 6) {
-                Text(precisionFooter)
-                if visitMinutes == 0 {
-                    Text("到访：自动时，自己记录的停留满 5 分钟、导入轨迹里的停留满 10 分钟算一次到访。")
-                } else {
-                    Text("到访：停留满 \(visitMinutes) 分钟才算一次到访，从现在起的记录和导入都按这个时间。已经导入的轨迹，在下面点“整理轨迹”按新的时间重新整理；自己记录下来的到访不会被改动。")
+            Text(precisionFooter)
+        }
+    }
+
+    /// How long a stop has to last to count, on the data page beside the tidying it governs.
+    private var visitSection: some View {
+        CardSection {
+            CardPickerRow(selection: $visitMinutes) {
+                ForEach(VisitRule.choices, id: \.self) { minutes in
+                    if minutes == 0 { Text("自动").tag(minutes) } else { Text("\(minutes) 分钟").tag(minutes) }
                 }
+            } label: {
+                Label("多久算一次到访", systemImage: "hourglass")
+            }
+        } footer: {
+            if visitMinutes == 0 {
+                Text("到访：自动时，自己记录的停留满 5 分钟、导入轨迹里的停留满 10 分钟算一次到访。")
+            } else {
+                Text("到访：停留满 \(visitMinutes) 分钟才算一次到访，从现在起的记录和导入都按这个时间。已经导入的轨迹，在下面点“整理轨迹”按新的时间重新整理；自己记录下来的到访不会被改动。")
             }
         }
     }
@@ -225,7 +226,7 @@ struct SettingsView: View {
                 Button("打开通知", systemImage: "bell.badge") { Task { await notifier.requestAuthorization() } }
             }
         } footer: {
-            Text("第一次到达新的国家、省份或城市，达成里程碑，以及每周一早上回顾上周。通知在手机上生成，不经过任何服务器。\n\n“记录中断”：在路上记录时漫迹被系统关掉、或被你从后台划掉，约 15 分钟内提醒你打开它；暂停记录超过两小时也会提醒一次。需要定位权限为“始终”。")
+            Text("通知在手机上生成，不经过任何服务器。“记录中断或暂停太久”需要定位权限为“始终”。")
         }
     }
 
@@ -238,7 +239,7 @@ struct SettingsView: View {
     }
 
     private var permissionsSection: some View {
-        CardSection(header: "权限") {
+        CardSection(header: "权限与同步") {
             permissionRow(title: "位置", symbol: "location.circle.fill", tint: .blue,
                           value: locationText,
                           needsAction: !engine.hasAnyPermission || (engine.isEnabled && !engine.hasAlwaysPermission) || !engine.isPreciseLocation) {
@@ -302,19 +303,9 @@ struct SettingsView: View {
         }
     }
 
-    @ViewBuilder
-    private var dataSection: some View {
-        CardSection(header: "数据", inset: 16) {
-            CardValueRow("轨迹片段", value: "\(stats.chunks)")
-            CardValueRow("到访记录", value: "\(stats.stays)")
-            CardValueRow("旅程与记录", value: "\(stats.trips)")
-        }
-        CardSection {
-            ShareLink(item: AllTracksExport(container: context.container), preview: SharePreview(AppInfo.exportFileName)) {
-                Label("导出全部轨迹（GPX）", systemImage: "square.and.arrow.up")
-            }
-            .disabled(stats.chunks == 0)
-            Button("导入 GPX 或 CSV 文件", systemImage: "square.and.arrow.down") { importing = true }
+    /// The ways footprints come in from elsewhere: a place by hand, the photo library, Health, a file.
+    private var addSection: some View {
+        CardSection(header: "添加足迹") {
             Button("添加去过的地方", systemImage: "mappin.and.ellipse") { addingVisit = true }
             Button(photoImportRun > 0 ? LocalizedStringKey("重新从相册导入") : "从相册导入足迹", systemImage: "photo.stack") { importingPhotos = true }
             if WorkoutImporter.isAvailable {
@@ -322,43 +313,12 @@ struct SettingsView: View {
                     CardValueRow {
                         Label("从“健康”导入运动路线", systemImage: "figure.outdoor.cycle")
                     } value: {
-                        if let workoutProgress {
-                            if workoutProgress.total > 0 {
-                                Text(verbatim: "\(workoutProgress.done)/\(workoutProgress.total)").monospacedDigit()
-                            } else {
-                                ProgressView()
-                            }
-                        }
+                        progressValue(workoutProgress)
                     }
                 }
                 .disabled(workoutProgress != nil)
             }
-            Button { tidyTracks() } label: {
-                CardValueRow {
-                    Label("整理轨迹", systemImage: "wand.and.sparkles")
-                } value: {
-                    if let tidyProgress {
-                        if tidyProgress.total > 0 {
-                            Text(verbatim: "\(tidyProgress.done)/\(tidyProgress.total)").monospacedDigit()
-                        } else {
-                            ProgressView()
-                        }
-                    }
-                }
-            }
-            .disabled(tidyProgress != nil || stats.chunks == 0)
-            Button("重新显示引导", systemImage: "arrow.uturn.backward") {
-                UserDefaults.standard.set(false, forKey: "onboarding.completed")
-                dismiss()
-            }
-            Button(retagged ? "已开始重新识别" : "重新识别未命名的地点", systemImage: "arrow.clockwise") {
-                tagger?.retryFailed()
-                withAnimation { retagged = true }
-            }
-            .disabled(retagged)
-            Button(role: .destructive) { confirmingDeleteAll = true } label: {
-                Label { Text("删除所有数据") } icon: { Image(systemName: "trash").foregroundStyle(.red) }
-            }
+            Button("导入 GPX 或 CSV 文件", systemImage: "square.and.arrow.down") { importing = true }
         } footer: {
             VStack(alignment: .leading, spacing: 6) {
                 if photoImportRun > 0 {
@@ -368,11 +328,88 @@ struct SettingsView: View {
                     Text("漫迹目前只能访问部分照片，导入可能不完整。可在系统设置里改为“完全访问”后重新导入。")
                         .foregroundStyle(.orange)
                 }
-                Text("GPX 可以导入 AllTrails、Strava、Google Earth 等应用，灵敢足迹等应用导出的 CSV 也可以直接导入。导入时会去掉定位漂移留下的偏移点，停留过的地方会成为到访记录，点亮护照和印章。")
-                Text("“整理轨迹”对已有的轨迹做同样的事。")
-                if WorkoutImporter.isAvailable {
-                    Text("“健康”里带路线的体能训练（Apple Watch 记录的户外步行、跑步、骑行等）会变成轨迹，补上安装漫迹之前的里程。")
+                Text("支持 AllTrails、Strava、Google Earth 等应用导出的 GPX，以及灵敢足迹等应用导出的 CSV。")
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func progressValue(_ progress: (done: Int, total: Int)?) -> some View {
+        if let progress {
+            if progress.total > 0 {
+                Text(verbatim: "\(progress.done)/\(progress.total)").monospacedDigit()
+            } else {
+                ProgressView()
+            }
+        }
+    }
+
+    /// Set once or looked at rarely: each a page further in.
+    private var moreSection: some View {
+        CardSection {
+            CardLinkRow {
+                ParallelView()
+            } label: {
+                Label("平行足迹", systemImage: "point.topleft.down.to.point.bottomright.curvepath")
+            }
+            CardLinkRow {
+                CardForm(iconRows: true) {
+                    privacySection
+                    photosSection
                 }
+                .navigationTitle("隐私")
+                .navigationBarTitleDisplayMode(.inline)
+            } label: {
+                Label("隐私", systemImage: "eye.slash")
+            }
+            CardLinkRow {
+                CardForm(iconRows: true) { dataSection }
+                    .navigationTitle("数据管理")
+                    .navigationBarTitleDisplayMode(.inline)
+            } label: {
+                Label("数据管理", systemImage: "externaldrive")
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var dataSection: some View {
+        CardSection {
+            ShareLink(item: AllTracksExport(container: context.container), preview: SharePreview(AppInfo.exportFileName)) {
+                Label("导出全部轨迹（GPX）", systemImage: "square.and.arrow.up")
+            }
+            .disabled(stats.chunks == 0)
+        }
+        visitSection
+        CardSection {
+            Button { tidyTracks() } label: {
+                CardValueRow {
+                    Label("整理轨迹", systemImage: "wand.and.sparkles")
+                } value: {
+                    progressValue(tidyProgress)
+                }
+            }
+            .disabled(tidyProgress != nil || stats.chunks == 0)
+            Button(retagged ? "已开始重新识别" : "重新识别未命名的地点", systemImage: "arrow.clockwise") {
+                tagger?.retryFailed()
+                withAnimation { retagged = true }
+            }
+            .disabled(retagged)
+            Button("重新显示引导", systemImage: "arrow.uturn.backward") {
+                UserDefaults.standard.set(false, forKey: "onboarding.completed")
+                dismiss()
+            }
+        } footer: {
+            Text("整理轨迹：去掉已有轨迹里定位漂移留下的偏移点，并把导入轨迹里停留过的地方变成到访记录。")
+        }
+        CardSection(inset: 16) {
+            CardValueRow("轨迹片段", value: "\(stats.chunks)")
+            CardValueRow("到访记录", value: "\(stats.stays)")
+            CardValueRow("旅程与记录", value: "\(stats.trips)")
+        }
+        CardSection {
+            Button(role: .destructive) { confirmingDeleteAll = true } label: {
+                Label { Text("删除所有数据") } icon: { Image(systemName: "trash").foregroundStyle(.red) }
             }
         }
     }
@@ -425,6 +462,9 @@ struct SettingsView: View {
         var lines = [result.imported > 0
             ? String(localized: "导入了 \(result.imported) 次运动的路线，共 \(Format.distance(result.distance))。", bundle: .appLanguage)
             : String(localized: "没有新的路线可以导入。", bundle: .appLanguage)]
+        if result.filed > 0 {
+            lines.append(String(localized: "\(result.filed) 次已有轨迹的运动收进了“运动”。", bundle: .appLanguage))
+        }
         if result.alreadyRecorded > 0 {
             lines.append(String(localized: "\(result.alreadyRecorded) 次已经有记录，跳过了。", bundle: .appLanguage))
         }
@@ -453,18 +493,6 @@ struct SettingsView: View {
             }
         } footer: {
             Text("在地点详情里打开“分享和导出时隐藏这里”即可添加，点右边的按钮可以移除。隐私区域内的轨迹不会出现在分享图片和 GPX 文件里。")
-        }
-    }
-
-    private var parallelSection: some View {
-        CardSection {
-            CardLinkRow {
-                ParallelView()
-            } label: {
-                Label("平行足迹", systemImage: "point.topleft.down.to.point.bottomright.curvepath")
-            }
-        } footer: {
-            Text("和你邀请的朋友互相共享足迹摘要，看看你们在哪里交汇。")
         }
     }
 

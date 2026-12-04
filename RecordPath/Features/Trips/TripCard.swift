@@ -34,24 +34,31 @@ struct TripCard: View {
             .frame(height: height)
             .clipped()
 
-            VStack(alignment: .leading, spacing: 6) {
-                HStack(spacing: 8) {
-                    Text(trip.coverEmoji).font(.title3)
-                    Text(trip.title).font(.title3.bold()).lineLimit(1)
-                }
-                HStack(spacing: 6) {
-                    Fact(symbol: "calendar", text: String(localized: "\(days) 天", bundle: .appLanguage))
+            // Two lines, both sides used: the name and its cities on the left, how long and
+            // how much as figures on the right.
+            HStack(alignment: .center, spacing: 12) {
+                VStack(alignment: .leading, spacing: 5) {
+                    HStack(spacing: 8) {
+                        Text(trip.coverEmoji).font(.title3)
+                        Text(trip.title).font(.title3.bold()).lineLimit(1).minimumScaleFactor(0.8)
+                    }
                     if !cities.isEmpty {
-                        Fact(symbol: "building.2", text: String(localized: "\(cities.count) 座城市", bundle: .appLanguage))
+                        Text(cities.prefix(5).map(\.name).joined(separator: " · "))
+                            .font(.footnote).foregroundStyle(.secondary).lineLimit(1)
+                    }
+                }
+                .layoutPriority(1)
+                Spacer(minLength: 0)
+                HStack(alignment: .top, spacing: 18) {
+                    Fact(text: String(localized: "\(days) 天", bundle: .appLanguage))
+                    if !cities.isEmpty {
+                        Fact(text: String(localized: "\(cities.count) 座城市", bundle: .appLanguage))
                     }
                     if photoCount > 0 {
-                        Fact(symbol: "photo", text: String(localized: "\(photoCount) 张照片", bundle: .appLanguage))
+                        Fact(text: String(localized: "\(photoCount) 张照片", bundle: .appLanguage))
                     }
                 }
-                if !cities.isEmpty {
-                    Text(cities.prefix(5).map(\.name).joined(separator: " · "))
-                        .font(.footnote).foregroundStyle(.secondary).lineLimit(1)
-                }
+                .fixedSize()
             }
             .padding(.horizontal, 16).padding(.vertical, 12)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -244,14 +251,21 @@ private struct MiniPile: View {
     }
 }
 
+/// "4 天" as a figure: the number large, what it counts small under it.
 private struct Fact: View {
-    let symbol: String
     let text: String
 
     var body: some View {
-        Label(text, systemImage: symbol)
-            .font(.caption.weight(.semibold))
-            .padding(.horizontal, 8).padding(.vertical, 4)
-            .background(.quaternary.opacity(0.6), in: .capsule)
+        let cut = text.firstIndex { !($0.isNumber || $0 == "," || $0 == ".") } ?? text.endIndex
+        // "座城市" and "张照片" lose their measure word, which only reads right after the number.
+        let unit = text[cut...].trimmingCharacters(in: .whitespaces).trimmingCharacters(in: CharacterSet(charactersIn: "座张"))
+        VStack(spacing: 1) {
+            Text(verbatim: String(text[..<cut]))
+                .font(.system(.title3, design: .rounded, weight: .semibold))
+                .monospacedDigit()
+            Text(verbatim: unit).font(.caption2).foregroundStyle(.secondary)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: text))
     }
 }

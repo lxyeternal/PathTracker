@@ -17,13 +17,26 @@ enum PlaceCategory: Equatable {
         case "work": self = .work
         case "mall": self = .shopping
         case "restaurant": self = .food
+        case "cafe": self = .cafe
+        case "bar": self = .nightlife
+        case "park": self = .park
+        case "museum": self = .museum
+        case "fun": self = .entertainment
+        case "gym": self = .sports
+        case "hotel": self = .hotel
+        case "hospital": self = .health
+        case "station": self = .transport
         default: self = PlaceCategory(MKPointOfInterestCategory(rawValue: rawValue))
         }
     }
 
     /// Types the person chose by hand. They are kept as they are, on every visit nearby,
     /// rather than looked up again.
-    static let chosenRawValues: Set<String> = ["home", "school", "work", "mall", "restaurant"]
+    static let chosenRawValues: Set<String> = Set(["home", "school", "work"] + keptByTypeRawValues)
+
+    /// Chosen types that say what a place is but not whose: the place keeps its own name, and
+    /// a visit nearby is found by the type alone.
+    static let keptByTypeRawValues = ["mall", "restaurant", "cafe", "bar", "park", "museum", "fun", "gym", "hotel", "hospital", "station"]
 
     init(_ category: MKPointOfInterestCategory) {
         switch category {
@@ -87,16 +100,16 @@ enum PlaceCategory: Equatable {
         case .cafe: "cup.and.saucer.fill"
         case .nightlife: "wineglass.fill"
         case .shopping: "bag.fill"
-        case .landmark: "building.columns.fill"
-        case .museum: "building.columns"
+        case .landmark: "binoculars.fill"
+        case .museum: "building.columns.fill"
         case .park: "tree.fill"
         case .nature: "mountain.2.fill"
         case .entertainment: "theatermasks.fill"
-        case .sports: "figure.run"
+        case .sports: "dumbbell.fill"
         case .transport: "tram.fill"
         case .airport: "airplane"
         case .hotel: "bed.double.fill"
-        case .health: "cross.case.fill"
+        case .health: "cross.fill"
         case .other: "mappin"
         }
     }

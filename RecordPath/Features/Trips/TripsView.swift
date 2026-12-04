@@ -1,5 +1,6 @@
 import SwiftUI
 import SwiftData
+import CoreLocation
 
 struct TripsView: View {
     @Binding var showingSettings: Bool
@@ -10,6 +11,11 @@ struct TripsView: View {
     @AppStorage("trips.list") private var list = ListKind.trips
     /// The year shown, or 0 for every year.
     @State private var year = 0
+    /// The kind of workout shown, or nil for every kind.
+    @State private var activity: ActivityType?
+    /// How far each workout went, by its ID.
+    @State private var distances: [UUID: Double] = [:]
+    @Environment(\.modelContext) private var context
     @State private var importingPhotos = false
     @AppStorage("photoImport.lastRun") private var photoImportRun: Double = 0
 
@@ -19,6 +25,11 @@ struct TripsView: View {
     private var openTrip: Trip? { all.first { $0.isActive && !$0.isRecording } }
     private var trips: [Trip] { all.filter { !$0.isActive && !$0.isRecording } }
     private var recordings: [Trip] { all.filter { !$0.isActive && $0.isRecording } }
+    /// The workouts of the kind picked; all of them when that kind has none left.
+    private var workouts: [Trip] {
+        guard let activity, recordings.contains(where: { $0.activity == activity }) else { return recordings }
+        return recordings.filter { $0.activity == activity }
+    }
 
     var body: some View {
         NavigationStack {
@@ -37,7 +48,7 @@ struct TripsView: View {
 
                     Picker("列表", selection: $list.animation(.snappy)) {
                         Text("旅程 \(trips.count)").tag(ListKind.trips)
-                        Text("记录 \(recordings.count)").tag(ListKind.recordings)
+                        Text("运动 \(recordings.count)").tag(ListKind.recordings)
                     }
                     .pickerStyle(.segmented)
                     .padding(.top, 4)
@@ -51,28 +62,33 @@ struct TripsView: View {
                     }
                     if list == .trips { FoundTripsSection(trips: all.filter { !$0.isRecording }) }
 
-                    let items = list == .trips ? trips : recordings
+                    let items = list == .trips ? trips : workouts
                     if items.isEmpty {
                         emptyState
                     } else {
-                        if years(of: items).count > 1 { yearFilter(items) }
+                        if list == .recordings {
+                            WorkoutSummary(workouts: shown(items), distances: distances)
+                            if Set(recordings.compactMap(\.activity)).count > 1 || years(of: items).count > 1 { workoutFilter(items) }
+                        } else if years(of: items).count > 1 {
+                            yearFilter(items)
+                        }
                         // A year at a time, with how much happened in it.
                         LazyVStack(alignment: .leading, spacing: 14, pinnedViews: .sectionHeaders) {
                             ForEach(byYear(items), id: \.year) { group in
                                 Section {
                                     ForEach(group.trips) { trip in
                                         NavigationLink(value: trip) {
-                                            if list == .trips { TripCard(trip: trip) } else { TripRow(trip: trip) }
+                                            if list == .trips { TripCard(trip: trip) } else { TripRow(trip: trip, distance: distances[trip.id] ?? 0) }
                                         }
                                         .buttonStyle(PressableStyle())
                                         .transition(.opacity.combined(with: .scale(scale: 0.97)))
                                     }
                                 } header: {
-                                    YearHeader(year: group.year, trips: group.trips)
+                                    YearHeader(year: group.year, trips: group.trips, workouts: list == .recordings)
                                 }
                             }
                         }
-                        .id("\(list)-\(year)")
+                        .id("\(list)-\(year)-\(activity?.rawValue ?? "")")
                     }
                 }
                 .padding(.horizontal)
@@ -93,11 +109,81 @@ struct TripsView: View {
                 }
             }
             .onChange(of: list) { year = 0 }
+            .task(id: recordings.map(\.id)) { distances = Self.distances(in: context) }
             .navigationDestination(for: Trip.self) { TripDetailView(trip: $0) }
             .sheet(isPresented: $showingNewTrip) { NewTripSheet() }
             .sheet(isPresented: $showingNewRecording) { NewRecordingSheet() }
             .sheet(isPresented: $importingPhotos) { PhotoImportSheet() }
         }
+    }
+
+    /// What the year picked leaves of the list.
+    private func shown(_ items: [Trip]) -> [Trip] { byYear(items).flatMap(\.trips) }
+
+    /// Every recording's distance: the tracks filed under it.
+    private static func distances(in context: ModelContext) -> [UUID: Double] {
+        var descriptor = FetchDescriptor<TrackChunk>(predicate: #Predicate { $0.tripID != nil })
+        descriptor.propertiesToFetch = [\.tripID, \.distance]
+        var sums: [UUID: Double] = [:]
+        for chunk in (try? context.fetch(descriptor)) ?? [] {
+            if let id = chunk.tripID { sums[id, default: 0] += chunk.distance }
+        }
+        return sums
+    }
+
+    /// One row for the workouts: the kinds to pick from, and the year at its end.
+    private func workoutFilter(_ items: [Trip]) -> some View {
+        let kinds = ActivityType.allCases.filter { kind in recordings.contains { $0.activity == kind } }
+        return HStack(spacing: 8) {
+            ScrollView(.horizontal) {
+                HStack(spacing: 8) {
+                    if kinds.count > 1 {
+                        kindChip(nil)
+                        ForEach(kinds) { kindChip($0) }
+                    }
+                }
+            }
+            .scrollIndicators(.hidden)
+            // Chips running under the year fade out rather than being cut off.
+            .mask(LinearGradient(stops: [.init(color: .black, location: 0.92), .init(color: .clear, location: 1)],
+                                 startPoint: .leading, endPoint: .trailing))
+            if years(of: items).count > 1 {
+                Menu {
+                    Picker("年份", selection: $year.animation(.snappy)) {
+                        Text(verbatim: String(localized: "route.span.all", defaultValue: "全部", bundle: .appLanguage)).tag(0)
+                        ForEach(years(of: items), id: \.self) { Text(verbatim: String($0)).tag($0) }
+                    }
+                } label: {
+                    HStack(spacing: 4) {
+                        Text(verbatim: year == 0 ? String(localized: "年份", bundle: .appLanguage) : String(year))
+                            .font(.subheadline.weight(.semibold))
+                        Image(systemName: "chevron.down").font(.caption2.weight(.bold)).opacity(0.6)
+                    }
+                    .padding(.horizontal, 14).padding(.vertical, 8)
+                    .foregroundStyle(year == 0 ? Color.primary : Color.white)
+                    .background(year == 0 ? AnyShapeStyle(.quaternary.opacity(0.6)) : AnyShapeStyle(Color.accentColor), in: .capsule)
+                }
+                .buttonStyle(.plain)
+            }
+        }
+    }
+
+    private func kindChip(_ kind: ActivityType?) -> some View {
+        let selected = activity == kind
+        return Button {
+            withAnimation(.snappy) { activity = kind }
+        } label: {
+            HStack(spacing: 5) {
+                if let kind { Image(systemName: kind.symbol).font(.footnote.weight(.semibold)) }
+                Text(verbatim: kind?.title ?? String(localized: "route.span.all", defaultValue: "全部", bundle: .appLanguage)).font(.subheadline.weight(.semibold))
+            }
+            .padding(.horizontal, 14).padding(.vertical, 8)
+            .foregroundStyle(selected ? Color.white : Color.primary)
+            .background(selected ? AnyShapeStyle(Color.accentColor) : AnyShapeStyle(.quaternary.opacity(0.6)), in: .capsule)
+        }
+        .buttonStyle(.plain)
+        .sensoryFeedback(.selection, trigger: activity)
+        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 
     private func years(of items: [Trip]) -> [Int] {
@@ -114,7 +200,7 @@ struct TripsView: View {
     private func yearFilter(_ items: [Trip]) -> some View {
         ScrollView(.horizontal) {
             HStack(spacing: 8) {
-                chip(String(localized: "全部", bundle: .appLanguage), count: items.count, value: 0)
+                chip(String(localized: "route.span.all", defaultValue: "全部", bundle: .appLanguage), count: items.count, value: 0)
                 ForEach(years(of: items), id: \.self) { y in
                     chip(String(y), count: items.filter { Calendar.current.component(.year, from: $0.startDate) == y }.count, value: y)
                 }
@@ -149,7 +235,7 @@ struct TripsView: View {
                 .foregroundStyle(.tertiary)
             Text(list == .trips
                  ? "旅程把几天的轨迹、地点和照片收在一起。也可以为已经过去的日子补建旅程，轨迹会自动归入。"
-                 : "一次徒步、跑步或骑行的记录会出现在这里。在“今天”页右上角开始记录，或者在 Apple Watch 上记录。")
+                 : "徒步、跑步和骑行会出现在这里。在“今天”页右上角开始记录，在 Apple Watch 上记录，或者在设置里从“健康”导入。")
                 .font(.footnote)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
@@ -238,9 +324,43 @@ private struct ActiveTripCard: View {
     }
 }
 
-/// A trip or recording as a picture card: its route or first photo, with what and when.
+/// The workouts on show in three figures: how many, how far, how long.
+private struct WorkoutSummary: View {
+    let workouts: [Trip]
+    let distances: [UUID: Double]
+
+    var body: some View {
+        let count = workouts.count
+        HStack(spacing: 0) {
+            DayFigure(value: "\(count)", label: count == 1 && appLocale.language.languageCode != .chinese ? "workout" : "次运动",
+                      symbol: "figure.run", tint: .orange)
+            Divider().frame(height: 34)
+            DayFigure(value: Format.distance(workouts.reduce(0) { $0 + (distances[$1.id] ?? 0) }), label: "距离",
+                      symbol: "point.topright.arrow.triangle.backward.to.point.bottomleft.scurvepath", tint: .blue)
+            Divider().frame(height: 34)
+            DayFigure(value: time, label: "用时", symbol: "clock.fill", tint: .green)
+        }
+        .padding(.vertical, 12)
+        .background(.background.secondary, in: .rect(cornerRadius: 12, style: .continuous))
+    }
+
+    /// The time in one unit, so it stays as short as the figures beside it: "1.5小时", "40分钟".
+    private var time: String {
+        let seconds = workouts.reduce(0) { $0 + $1.interval.duration }
+        guard seconds >= 3600 else { return Format.duration(seconds) }
+        return Measurement(value: seconds / 3600, unit: UnitDuration.hours)
+            .formatted(.measurement(width: .abbreviated, usage: .asProvided,
+                                    numberFormatStyle: .number.precision(.fractionLength(0...1))).locale(appLocale))
+    }
+}
+
+/// A workout as a picture card: its route, how far and how long on the picture, and under it
+/// one line with what and where on the left and when on the right.
 struct TripRow: View {
     let trip: Trip
+    var distance: Double = 0
+    @Environment(\.modelContext) private var context
+    @State private var city: String?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -254,17 +374,23 @@ struct TripRow: View {
                         .padding(10)
                 }
                 .overlay(alignment: .topTrailing) {
-                    if let count = trip.photos?.count, count > 0 {
-                        Label("\(count)", systemImage: "photo.fill")
-                            .font(.caption.weight(.semibold))
-                            .padding(.horizontal, 9).padding(.vertical, 5)
-                            .background(.regularMaterial, in: .capsule)
-                            .padding(10)
+                    HStack(spacing: 6) {
+                        if let count = trip.photos?.count, count > 0 {
+                            Label("\(count)", systemImage: "photo.fill").labelStyle(.titleAndIcon)
+                        }
+                        Text(verbatim: figures)
                     }
+                    .font(.caption.weight(.semibold))
+                    .monospacedDigit()
+                    .padding(.horizontal, 10).padding(.vertical, 6)
+                    .background(.regularMaterial, in: .capsule)
+                    .padding(10)
                 }
-            VStack(alignment: .leading, spacing: 2) {
-                Text(trip.title).font(.headline).lineLimit(1)
-                Text(dateText).font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
+            HStack(alignment: .firstTextBaseline, spacing: 12) {
+                Text(verbatim: name).font(.headline).lineLimit(1)
+                Spacer(minLength: 0)
+                Text(verbatim: when).font(.subheadline).foregroundStyle(.secondary).monospacedDigit()
+                    .lineLimit(1).minimumScaleFactor(0.8).layoutPriority(1)
             }
             .padding(.horizontal, 14)
             .padding(.vertical, 12)
@@ -274,10 +400,54 @@ struct TripRow: View {
         .clipShape(.rect(cornerRadius: 12, style: .continuous))
         .contentShape(.rect(cornerRadius: 12, style: .continuous))
         .foregroundStyle(.primary)
+        .task(id: trip.id) { city = Self.city(of: trip, in: context) }
     }
 
-    private var dateText: String {
-        "\(trip.dateRangeText) · \(Format.duration(trip.interval.duration))"
+    /// The name it was given; one that was never named ("骑行 · 10月22日") reads as what it was
+    /// and where, since the date stands beside it.
+    private var name: String {
+        guard let activity = trip.activity, Self.isUnnamed(trip.title) else { return trip.title }
+        return city.map { "\($0) · \(activity.title)" } ?? activity.title
+    }
+
+    /// "10月22日 09:00–10:00": the year is the heading the card sits under.
+    private var when: String {
+        let interval = trip.interval
+        guard interval.duration > 0 else { return interval.start.formatted(.dateTime.month().day().locale(appLocale)) }
+        return (interval.start..<interval.end).formatted(.interval.month().day().hour().minute().locale(appLocale))
+    }
+
+    private var figures: String {
+        let time = Format.duration(trip.interval.duration)
+        return distance > 0 ? "\(Format.distance(distance)) · \(time)" : time
+    }
+
+    /// Whether a title is the one given when none was typed: a kind, a dot and a date, in
+    /// whichever language the app was in that day.
+    static func isUnnamed(_ title: String) -> Bool {
+        let parts = title.components(separatedBy: " · ")
+        return parts.count == 2 && !parts[0].contains(where: \.isNumber) && parts[1].contains(where: \.isNumber) && parts[1].count <= 20
+    }
+
+    private static var cities: [UUID: String] = [:]
+
+    /// The city of the nearest named place to where the workout began, if one is close by.
+    @MainActor
+    private static func city(of trip: Trip, in context: ModelContext) -> String? {
+        if let known = cities[trip.id] { return known }
+        let id: UUID? = trip.id
+        var first = FetchDescriptor<TrackChunk>(predicate: #Predicate { $0.tripID == id }, sortBy: [SortDescriptor(\.startDate)])
+        first.fetchLimit = 1
+        guard let chunk = try? context.fetch(first).first else { return nil }
+        let latitude = (chunk.minLatitude + chunk.maxLatitude) / 2, longitude = (chunk.minLongitude + chunk.maxLongitude) / 2
+        let south = latitude - 0.3, north = latitude + 0.3, west = longitude - 0.3, east = longitude + 0.3
+        let near = (try? context.fetch(FetchDescriptor<Stay>(predicate: #Predicate {
+            $0.city != nil && $0.latitude > south && $0.latitude < north && $0.longitude > west && $0.longitude < east
+        }))) ?? []
+        let here = CLLocation(latitude: latitude, longitude: longitude)
+        let city = near.min { $0.location.distance(from: here) < $1.location.distance(from: here) }?.city
+        cities[trip.id] = city
+        return city
     }
 }
 
@@ -407,6 +577,8 @@ struct EmojiPicker: View {
 private struct YearHeader: View {
     let year: Int
     let trips: [Trip]
+    /// Workouts are counted, not measured in days.
+    var workouts = false
 
     var body: some View {
         let days = trips.reduce(0) { total, trip in
@@ -417,7 +589,8 @@ private struct YearHeader: View {
         }
         HStack(alignment: .firstTextBaseline, spacing: 10) {
             Text(verbatim: String(year)).font(.system(.title, design: .rounded, weight: .heavy))
-            Text("\(trips.count) 段 · \(days) 天").font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
+            Text(workouts ? "\(trips.count) 次运动" : "\(trips.count) 段 · \(days) 天")
+                .font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
             Spacer()
         }
         .padding(.vertical, 6)

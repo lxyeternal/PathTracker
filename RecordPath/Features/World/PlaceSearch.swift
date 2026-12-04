@@ -137,7 +137,9 @@ struct PlaceVisitsRow: View {
     }
 }
 
-/// All visits to a place, newest first; each one opens that day.
+/// A place opened from Places: where it is, lit on the night map (or its photograph, for a
+/// place worth a lifetime), how often and how long you were there, and every visit by year.
+/// Each visit opens its day.
 struct PlaceVisitsView: View {
     let place: PlaceVisits
     @Environment(AppNavigator.self) private var navigator
@@ -145,6 +147,10 @@ struct PlaceVisitsView: View {
     @State private var selected: Stay?
     /// Visits deleted from this page, kept out of the list (and never touched again).
     @State private var deleted: Set<PersistentIdentifier> = []
+    @State private var showsAll = false
+
+    /// Visits listed before the rest fold away.
+    private static let shown = 12
 
     private var sortedVisits: [Stay] {
         place.visits.filter { !deleted.contains($0.persistentModelID) }.sorted { $0.arrival > $1.arrival }
@@ -166,66 +172,114 @@ struct PlaceVisitsView: View {
     private func content(latest: Stay, first: Stay) -> some View {
         let must = MustSee.place(for: latest)
         let visits = sortedVisits
-        return List {
-            if let must {
-                Section {
+        return ScrollView {
+            VStack(alignment: .leading, spacing: 30) {
+                if let must {
                     MustSeePlaceHeader(must: must, name: place.name)
-                        .listRowInsets(EdgeInsets())
-                }
-            }
-            Section {
-                Map(initialPosition: .camera(MapCamera(centerCoordinate: latest.coordinate.onMap, distance: 1500))) {
-                    Annotation(place.name, coordinate: latest.coordinate.onMap) {
-                        PlaceIcon(category: latest.category, isLandmark: latest.isLandmark, size: 34)
-                            .overlay(Circle().stroke(.white, lineWidth: 2))
-                    }
-                }
-                .allowsHitTesting(false)
-                .frame(height: 180)
-                    .listRowInsets(EdgeInsets())
-            }
-            Section {
-                LabeledContent("到访次数", value: "\(visits.count)")
-                LabeledContent("累计停留", value: Format.duration(visits.reduce(0) { $0 + $1.duration }))
-                LabeledContent("第一次", value: first.arrival.formatted(Date.FormatStyle(date: .abbreviated, time: .omitted, locale: appLocale)))
-                if let address = [latest.street, latest.city, latest.country].compactMap({ $0 }).first {
-                    LabeledContent("位置", value: address)
-                }
-            }
-            Section {
-                ForEach(visits) { visit in
-                    Button {
-                        navigator.show(day: visit.arrival)
-                    } label: {
-                        HStack {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(visit.arrival.formatted(.dateTime.year().month().day().weekday(.abbreviated).locale(appLocale)))
-                                    .foregroundStyle(.primary)
-                                Text("\(Format.time(visit.arrival, in: visit.localTimeZone)) · 停留 \(Format.duration(visit.duration))")
-                                    .font(.subheadline).foregroundStyle(.secondary)
-                            }
-                            Spacer()
-                            Image(systemName: "calendar").foregroundStyle(Color.accentColor)
+                } else {
+                    NightMapHero(stays: [latest], title: place.name, subtitle: address(latest), recentreLabel: "回到这个地点") {
+                        if let kind = kind(latest) {
+                            Label(kind.title, systemImage: kind.symbol).labelStyle(.titleAndIcon).foregroundStyle(kind.tint)
                         }
                     }
-                    .tint(.primary)
-                    .swipeActions {
-                        Button("详情", systemImage: "info.circle") { selected = visit }.tint(.gray)
-                    }
                 }
-            } header: {
-                Text("每一次到访")
-            } footer: {
-                Text("点一次到访，查看那一天的完整轨迹。")
+                Group {
+                    HStack(alignment: .bottom, spacing: 12) {
+                        // A count is short: the room goes to the time and the date beside it.
+                        DetailFigure(text: "\(visits.count)", label: String(localized: "到访次数", bundle: .appLanguage))
+                            .frame(width: 62, alignment: .leading)
+                        DetailFigure(text: Format.duration(visits.reduce(0) { $0 + $1.duration }), splits: false,
+                                     label: String(localized: "累计停留", bundle: .appLanguage))
+                        DetailFigure(text: first.arrival.formatted(.dateTime.year().month(.abbreviated).locale(appLocale)),
+                                     splits: false, label: String(localized: "第一次", bundle: .appLanguage))
+                    }
+                    .padding(.horizontal, 4)
+                    .padding(.top, must == nil ? -8 : -10)
+                    history(visits)
+                }
+                .padding(.horizontal)
             }
+            .padding(.bottom, 24)
         }
-        .navigationTitle(place.name)
-        .navigationBarTitleDisplayMode(.inline)
+        .nightDetailPage(title: place.name)
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 Button("编辑", systemImage: "pencil") { selected = latest }
             }
         }
         .sheet(item: $selected, onDismiss: pruneDeleted) { StayDetailView(stay: $0) }
+    }
+
+    /// What kind of place it is, in its own colour; nothing when that isn't known.
+    private func kind(_ stay: Stay) -> (title: String, symbol: String, tint: Color)? {
+        if stay.isLandmark {
+            return (String(localized: "place.kind.sight", defaultValue: "景点", bundle: .appLanguage), "star.fill", .yellow)
+        }
+        guard stay.category != .other, let label = stay.category.label else { return nil }
+        return (label, stay.category.symbol, stay.category.tint)
+    }
+
+    /// The city and country (the street where no city is known), without whichever of them
+    /// the place is already called.
+    private func address(_ stay: Stay) -> String {
+        var seen = Set([place.name])
+        return [stay.city ?? stay.street, stay.country].compactMap { $0 }.filter { seen.insert($0).inserted }.joined(separator: " · ")
+    }
+
+    /// Every visit under its year, newest first; a long history folds after the first few.
+    private func history(_ visits: [Stay]) -> some View {
+        let rows = showsAll ? visits : Array(visits.prefix(Self.shown))
+        let calendar = Calendar.current
+        let years = Dictionary(grouping: rows) { calendar.component(.year, from: $0.arrival) }.sorted { $0.key > $1.key }
+        let counts = Dictionary(grouping: visits) { calendar.component(.year, from: $0.arrival) }.mapValues(\.count)
+        return VStack(alignment: .leading, spacing: 18) {
+            ForEach(years, id: \.key) { year, members in
+                VStack(alignment: .leading, spacing: 4) {
+                    NightHeader(title: LocalizedStringKey(String(year))) { Text("\(counts[year] ?? members.count) 次") }
+                    LazyVStack(spacing: 0) {
+                        ForEach(Array(members.enumerated()), id: \.element.id) { index, visit in
+                            if index > 0 { FootprintNight.hairline.frame(height: 1).padding(.leading, 4) }
+                            Button { navigator.show(day: visit.arrival) } label: { row(visit) }
+                                .buttonStyle(.plain)
+                                .contextMenu {
+                                    Button("详情", systemImage: "info.circle") { selected = visit }
+                                }
+                        }
+                    }
+                }
+            }
+            if visits.count > Self.shown, !showsAll {
+                Button {
+                    withAnimation(.smooth) { showsAll = true }
+                } label: {
+                    HStack(spacing: 4) {
+                        Text("展开其余 \(visits.count - Self.shown) 次")
+                        Image(systemName: "chevron.down").font(.caption.weight(.semibold))
+                    }
+                    .font(.subheadline.weight(.medium))
+                    .foregroundStyle(TrackMap.light)
+                    .padding(.vertical, 6)
+                    .padding(.horizontal, 4)
+                    .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+            }
+        }
+    }
+
+    private func row(_ visit: Stay) -> some View {
+        HStack(spacing: 12) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(visit.arrival.formatted(.dateTime.month().day().weekday(.abbreviated).locale(appLocale)))
+                    .font(.body.weight(.medium)).foregroundStyle(.white)
+                Text("\(Format.time(visit.arrival, in: visit.localTimeZone)) · 停留 \(Format.duration(visit.duration))")
+                    .font(.subheadline).foregroundStyle(FootprintNight.secondary)
+            }
+            Spacer(minLength: 8)
+            Image(systemName: "chevron.forward").font(.caption.weight(.semibold)).foregroundStyle(FootprintNight.tertiary)
+        }
+        .padding(.horizontal, 4)
+        .padding(.vertical, 10)
+        .contentShape(.rect)
     }
 }

@@ -71,6 +71,8 @@ struct PlaceThumb: View {
 /// One stint in a list: its picture, the city, the dates and how much happened.
 struct CityStintRow: View {
     let stint: CityStint
+    /// Off where every row is the same city: the dates are then what tells them apart.
+    var showsCity = true
     @State private var cover: PHAsset?
 
     var body: some View {
@@ -78,15 +80,31 @@ struct CityStintRow: View {
             Group {
                 if let cover {
                     AssetThumbnail(asset: cover, side: 56)
-                } else {
+                } else if showsCity {
                     Monogram(text: stint.city, colorKey: stint.city, size: 56, cornerRadius: 56 * 0.18)
+                } else {
+                    // The same initial down the whole list says nothing: the day it began does.
+                    VStack(spacing: 0) {
+                        Text(stint.start.formatted(.dateTime.month(.abbreviated).locale(appLocale)))
+                            .font(.caption2.weight(.semibold)).foregroundStyle(TrackMap.light)
+                        Text(verbatim: "\(Calendar.current.component(.day, from: stint.start))")
+                            .font(.system(.title3, design: .rounded, weight: .semibold)).monospacedDigit()
+                    }
+                    .frame(width: 56, height: 56)
+                    .background(Color.primary.opacity(0.07), in: .rect(cornerRadius: 56 * 0.18, style: .continuous))
+                    .accessibilityHidden(true)
                 }
             }
             .frame(width: 56, height: 56)
             VStack(alignment: .leading, spacing: 3) {
-                Text(stint.city).font(.body.weight(.semibold)).lineLimit(1)
-                Text(Self.dates(stint)).font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
-                Text(Self.counts(stint)).font(.caption).foregroundStyle(.tertiary).lineLimit(1)
+                if showsCity {
+                    Text(stint.city).font(.body.weight(.semibold)).lineLimit(1)
+                    Text(Self.dates(stint)).font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
+                    Text(Self.counts(stint)).font(.caption).foregroundStyle(.tertiary).lineLimit(1)
+                } else {
+                    Text(Self.dates(stint)).font(.body.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.85)
+                    Text(Self.counts(stint)).font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
+                }
             }
             Spacer(minLength: 0)
             Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(.tertiary)
@@ -131,55 +149,74 @@ struct CityStintView: View {
             .sorted { $0.day < $1.day }
     }
 
+    /// Lights on the map: one for each place, however often it was gone back to.
+    private var lit: [Stay] { PlaceVisits.group(stint.stays).prefix(80).map(\.latest) }
+
+    /// The country it is in, behind its flag.
+    private var country: String? {
+        guard let code = stint.countryCode else { return nil }
+        return "\(String.flag(for: code)) \(WorldInsights.countryName(code: code, fallback: stint.stays.first?.country))"
+    }
+
     var body: some View {
         ScrollViewReader { proxy in
         ScrollView {
-            VStack(alignment: .leading, spacing: 14) {
-                WorldMap(dots: MapDot.dots(for: stint.stays), interactive: true, onSelect: { selected = $0 })
-                    .frame(height: 220)
-                    .clipShape(.rect(cornerRadius: 16, style: .continuous))
-
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(CityStintRow.dates(stint)).font(.headline)
-                    Text(CityStintRow.counts(stint)).font(.subheadline).foregroundStyle(.secondary)
-                }
-
-                if !photos.isEmpty {
-                    // Folded to one row: the days below stay in reach.
-                    PhotoStack(assets: photos, onFold: { proxy.scrollTo(PhotoStack.anchor, anchor: .top) }) { showingGallery = true }
-                } else if !DayPhotos.canRead {
-                    Label("允许访问照片后，这里会显示你在这段时间拍的照片。", systemImage: "photo.on.rectangle.angled")
-                        .font(.footnote).foregroundStyle(.secondary)
-                }
-
-                ForEach(byDay, id: \.day) { day in
-                    NavigationLink(value: DayRoute(day: day.day)) {
-                        HStack(alignment: .firstTextBaseline) {
-                            Text(day.day.formatted(.dateTime.month().day().weekday(.wide).locale(appLocale)))
-                                .font(.title3.bold()).foregroundStyle(.primary)
-                            Spacer()
-                            Label("当天轨迹", systemImage: "chevron.right")
-                                .labelStyle(TrailingIconLabelStyle())
-                                .font(.subheadline.weight(.semibold))
-                        }
-                        .padding(.top, 8)
+            VStack(alignment: .leading, spacing: 30) {
+                NightMapHero(stays: lit, title: stint.city, subtitle: CityStintRow.dates(stint),
+                             recentreLabel: "回到这次到访", onSelect: { selected = $0 }) {
+                    if let country {
+                        Text(verbatim: country).foregroundStyle(TrackMap.light)
                     }
-                    .buttonStyle(.plain)
-                    LazyVStack(spacing: 0) {
-                        ForEach(day.stays) { stay in
-                            Button { selected = stay } label: { PlaceRow(stay: stay, timeOnly: true) }.buttonStyle(.plain)
+                }
+                Group {
+                    HStack(alignment: .top, spacing: 10) {
+                        DetailFigure(text: "\(stint.days)", label: String(localized: "天数", bundle: .appLanguage))
+                        DetailFigure(text: "\(lit.count)", label: String(localized: "地点", bundle: .appLanguage))
+                        DetailFigure(text: "\(stint.stays.count)", label: String(localized: "到访次数", bundle: .appLanguage))
+                    }
+                    .padding(.horizontal, 4)
+                    .padding(.top, -8)
+
+                    if !photos.isEmpty {
+                        // Folded to one row: the days below stay in reach.
+                        PhotoStack(assets: photos, onFold: { proxy.scrollTo(PhotoStack.anchor, anchor: .top) }) { showingGallery = true }
+                    } else if !DayPhotos.canRead {
+                        Label("允许访问照片后，这里会显示你在这段时间拍的照片。", systemImage: "photo.on.rectangle.angled")
+                            .font(.footnote).foregroundStyle(FootprintNight.secondary)
+                            .padding(.horizontal, 4)
+                    }
+
+                    ForEach(byDay, id: \.day) { day in
+                        VStack(alignment: .leading, spacing: 6) {
+                            NavigationLink(value: DayRoute(day: day.day)) {
+                                NightHeader(title: LocalizedStringKey(day.day.formatted(.dateTime.month().day().weekday(.wide).locale(appLocale)))) {
+                                    HStack(spacing: 3) {
+                                        Text("当天轨迹")
+                                        Image(systemName: "chevron.forward").font(.caption.weight(.semibold))
+                                    }
+                                    .foregroundStyle(TrackMap.light)
+                                }
+                                .contentShape(.rect)
+                            }
+                            .buttonStyle(.plain)
+                            LazyVStack(spacing: 0) {
+                                ForEach(Array(day.stays.enumerated()), id: \.element.id) { index, stay in
+                                    if index > 0 { FootprintNight.hairline.frame(height: 1).padding(.leading, 58) }
+                                    Button { selected = stay } label: {
+                                        NightPlaceRow(stay: stay, name: stay.displayName, detail: Self.times(stay))
+                                    }
+                                    .buttonStyle(.plain)
+                                }
+                            }
                         }
                     }
-                    .padding(.vertical, 6)
-                    .background(.background.secondary, in: .rect(cornerRadius: 14, style: .continuous))
                 }
+                .padding(.horizontal)
             }
-            .padding(.horizontal)
             .padding(.bottom, 24)
         }
         }
-        .navigationTitle("\(stint.countryCode.map { String.flag(for: $0) } ?? "") \(stint.city)")
-        .navigationBarTitleDisplayMode(.inline)
+        .nightDetailPage(title: stint.city)
         .sheet(item: $selected) { StayDetailView(stay: $0) }
         .sheet(isPresented: $showingGallery) {
             PhotoGallerySheet(title: stint.city, subtitle: CityStintRow.dates(stint), assets: photos)
@@ -191,6 +228,15 @@ struct CityStintView: View {
             guard DayPhotos.canRead else { return }
             photos = PlacePhotos.assets(in: stint.interval, near: stint.center, within: 30_000)
         }
+    }
+
+    /// When it was, and how long: the day and the city are already said above.
+    private static func times(_ stay: Stay) -> String {
+        let zone = stay.localTimeZone
+        let end = stay.departure.map { Format.time($0, in: zone) } ?? String(localized: "现在", bundle: .appLanguage)
+        var parts = ["\(Format.time(stay.arrival, in: zone)) – \(end)"]
+        if stay.departure != nil, stay.duration >= 60 { parts.append(Format.duration(stay.duration)) }
+        return parts.joined(separator: " · ")
     }
 }
 
@@ -239,16 +285,6 @@ struct DayPage: View {
             .navigationTitle(Format.dayTitle(day))
             .navigationSubtitle(Format.daySubtitle(day))
             .navigationBarTitleDisplayMode(.inline)
-    }
-}
-
-private struct TrailingIconLabelStyle: LabelStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        HStack(spacing: 3) {
-            configuration.title
-            configuration.icon.font(.caption.weight(.bold))
-        }
-        .foregroundStyle(.tint)
     }
 }
 

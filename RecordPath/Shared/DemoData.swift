@@ -18,6 +18,9 @@ enum DemoData {
         var landmark = false
         var region: String?
         var altitude: Double = 8
+        var note: String?
+        /// Found from a photo's location rather than recorded.
+        var fromPhotos = false
     }
 
     private static let poi = MKPointOfInterestCategory.self
@@ -36,6 +39,13 @@ enum DemoData {
                                     category: poi.park.rawValue, city: "上海", country: "中国", code: "CN", landmark: true)
     private static let mall = Place(name: "静安嘉里中心", coordinate: .init(latitude: 31.2240, longitude: 121.4530),
                                     category: poi.store.rawValue, city: "上海", country: "中国", code: "CN")
+
+    private static let cafeTalk = Place(name: "Manner Coffee", coordinate: .init(latitude: 31.2968, longitude: 121.5122),
+                                        category: poi.cafe.rawValue, city: "上海", country: "中国", code: "CN",
+                                        note: "和导师聊了论文的第二章，下周前把图重画一遍。")
+    private static let bundPhoto = Place(name: "外滩", coordinate: .init(latitude: 31.2400, longitude: 121.4900),
+                                         category: poi.landmark.rawValue, city: "上海", country: "中国", code: "CN", landmark: true,
+                                         fromPhotos: true)
 
     private static let hotelTokyo = Place(name: "新宿华盛顿酒店", coordinate: .init(latitude: 35.6866, longitude: 139.6923),
                                           category: poi.hotel.rawValue, city: "东京", country: "日本", code: "JP")
@@ -100,6 +110,16 @@ enum DemoData {
                         (offset % 2 == 0 ? park : bund, 11.3, 14.6, .automotive),
                         (mall, 15.4, 17.8, .automotive),
                         (home, 18.1, 24, .walking)]
+            } else if offset == 1 {
+                // Yesterday has one of everything the timeline can show: the subway, a note,
+                // a place found from a photo, a sight, and the ride home.
+                plan = [(home, 0, 7.9, .walking),
+                        (school, 8.6, 11.8, .subway),
+                        (cafeTalk, 12.0, 12.9, .walking),
+                        (bundPhoto, 13.9, 15.5, .subway),
+                        (mall, 16.2, 17.5, .automotive),
+                        (gym, 18.1, 19.0, .cycling),
+                        (home, 19.7, 24, .cycling)]
             } else if offset == 3 {
                 // A morning run along the Bund before class, recorded on its own.
                 plan = [(home, 0, 6.3, .walking),
@@ -258,6 +278,8 @@ enum DemoData {
                 stay.countryCode = place.code
                 stay.region = place.region
                 stay.isLandmark = place.landmark
+                stay.note = place.note
+                if place.fromPhotos { stay.sourceRaw = PhotoFootprints.source }
                 stay.tagState = .tagged
                 context.insert(stay)
                 last = stay
