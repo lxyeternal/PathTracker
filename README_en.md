@@ -25,7 +25,7 @@
 </p>
 
 <p align="center">
-  Now on the App Store: open the link on your iPhone, or search for <b>“漫迹”</b> (the listing’s name) in the App Store. Free in China mainland, the US and Singapore; requires iOS 26 or later; the Apple Watch app installs along with it.
+  Now on the App Store: open the link on your iPhone, or search for <b>“漫迹”</b> (the listing’s name) in the App Store. Free in China mainland, Hong Kong, Macao, Taiwan, Japan, the US, Singapore and Malaysia; requires iOS 26 or later; the Apple Watch app installs along with it. The app speaks Simplified Chinese, Traditional Chinese, English and Japanese.
 </p>
 
 <p align="center">
@@ -54,6 +54,7 @@
   <a href="#-places-for-a-lifetime">Places for a lifetime</a> ·
   <a href="#-travel-blind-box">Travel blind box</a> ·
   <a href="#-moments-that-make-you-pause">Moments</a> ·
+  <a href="#-home-screen-widgets">Widgets</a> ·
   <a href="#-apple-watch">Apple Watch</a> ·
   <a href="#privacy">Privacy</a> ·
   <a href="CHANGELOG_en.md">Changelog</a> ·
@@ -75,14 +76,19 @@
 | **Two ways to record** | **All day**, so every outing has its route; or **only when you ask**, using location only after you press Start, with no "Always" permission needed. Switch any time in Settings. |
 | **Pause any time** | One tap pauses until you tap Resume, or let it come back by itself in an hour, three hours or tomorrow morning. While paused, or in manual-only mode when nothing is being recorded, location isn't used at all and the location arrow doesn't stay on screen. |
 | **How you got there** | The iPhone's motion coprocessor and your speed tell walking, running, cycling, driving and flying apart, each drawn in its own colour. A subway ride with no signal is filled in from the phone's own motion history and drawn dashed. |
-| **Where you were** | A few minutes in one place becomes a stay, named as the shop, sight, city and country it is. When it gets one wrong, mark it yourself as home, school, work, a sight, a mall or a restaurant; mark it once and later visits remember. |
+| **Where you were** | A few minutes in one place becomes a stay, named as the shop, sight, city and country it is. When it gets one wrong, change it yourself: home, school, work, a sight, a mall, a restaurant, a café, nightlife, a park, a museum, entertainment, sports, lodging, medical or transit, each with its own icon; change it once and later visits to the same spot follow. How long a stop has to last to count as a visit can be set in Settings, from 5 to 30 minutes. |
 | **Easy on the battery** | Location sleeps while the phone is still. After ten minutes in one place GPS turns off entirely, replaced by a 150 m geofence that wakes it when you leave. In the background the stats are worked out at most every five minutes, not after every stretch saved. |
 | **Timeline** | Each day runs down a fine line: the times in the margin, each place a node on it with the photos you took there, and each journey a single line saying how you went, how far and how long, with the route traced beside it. Turn on Past Routes to see the roads you've taken around there on other days, beneath today's. |
 | **Route replay** | Tap Replay on a day's map and the route is drawn in the order you travelled it, with each place appearing as you reach it. Time spent standing still is skipped; pause it or drag the bar. A trip's map replays the same way. (From 1.0.10) |
+| **Told when recording stops** | If iOS closes Waytrace while it is recording on the move, or you swipe it away, a notification comes within about 15 minutes and opening it carries on; a pause longer than two hours gets one reminder too. Turn it on under Notifications in Settings; it needs location access set to Always. (From 1.1.0) |
 
 **Bring back the past from Photos**: the places your photos and videos were taken fill in where you went before the app existed. New users can do it in the last step of onboarding or from the Trips tab, and the passport opens as the years of stamps land. Run it again any time from Settings; only new places are added. Everything is read on the phone; photos are never uploaded.
 
 **Bring back past routes from Health** (from 1.0.9): outdoor walks, runs, rides and other workouts that an Apple Watch or another app saved to Health come in as tracks with their routes, so the distance from before you installed Waytrace counts in Stats, Every Road and the year in review. It's in Settings › Data; time that is already recorded is skipped, so it is safe to run again.
+
+**Bring tracks from other apps**: GPX tracks import as they are, cleaned of drift, and the places you stopped along them stamp the passport; the CSV that footprint recorders export imports directly too, with no need to convert it to GPX (from 1.1.0).
+
+**Add a place you've been** (from 1.1.0): for somewhere you went before Waytrace and have no located photo of, search for a city, sight or place in Settings › Data and pick the day; it becomes a visit that lights up its city, province and country like the ones you record.
 
 ---
 
@@ -96,6 +102,7 @@
 - **Past trips found for you**: runs of days more than 80 km from home, saved as a trip in one tap.
 - A trip gathers those days' routes, places and photos; add notes, export GPX, make a share card or a postcard.
 - Hikes, runs and rides can be recorded on their own at high precision, with Apple Watch recording heart rate and saving a workout.
+- **Workouts** (from 1.1.0): the hikes, walks, runs and rides you record and those imported from Health are kept together on the Trips page, with how many, how far and how long at the top and filters for the kind and the year.
 
 ---
 
@@ -109,12 +116,12 @@
   <img src="docs/images/routes.jpg" width="170" alt="Every road">
 </p>
 
-- **One night sky**: Places opens on a globe, with your countries, cities, sights and days written beneath it. Countries are shown by their flags and cities as satellite views; the passport and stamps, the visa wallet, Places for a Lifetime and the blind box each have a row. Sights can be filtered by the lifetime lists or by country.
+- **One night sky**: Places opens on a globe, with your countries, cities, sights and days written beneath it. Countries are shown by their flags and cities as satellite views; the passport and stamps, the visa wallet, Places for a Lifetime and the blind box each have a row. Sights can be filtered by the lifetime lists or by country. The figures under the globe switch between World and China, with how much you have explored (of 243 countries and regions, or of China's 361 cities at prefecture level and above) and how far you have travelled, in times around the Earth or across China (from 1.1.0).
 - **The immersive globe**: tap the globe, or pull down at the top of the page, for the Earth full screen. From far out it shows lights and flags, with the countries you've visited outlined; closer, city names and the routes you travelled, and a tap on a city flies into it; closer still, the places one by one, with a photo where there is one, each opening its page.
 - **Countries and regions**: filter by continent (All · Asia · Europe…), search, and sort by days, most recent or earliest, so a long list never means endless scrolling.
 - **Country pages**: the country outlined (the app draws no borders for mainland China, Hong Kong, Macao or Taiwan), each city you visited a glow of light, then the country's entry stamps and every city's stamp.
 - **Every visit**: grouped as runs of days in one city. A long history shows a year at a time, with a twelve-month bar chart on top; tap a month to jump to it.
-- **Every road**: the night map sits on the Stats tab itself. Switch between week, month, year and All and the roads follow; pinch to zoom with two fingers. Tap its corner, or switch All Places to Routes, for the full map, where every road you've travelled lies. Streets you take every day glow brighter with each pass; a one-off detour is a faint stroke. See today, this week, this month, this year, everything or an earlier year, and filter by walking, cycling, driving and flying. The stretch being recorded right now is drawn too, with the distance and days totted up below. Years of tracks are drawn at three levels of detail, so the map still pans smoothly.
+- **Every road**: the night map sits on the Stats tab itself. Switch between week, month, year and All and the roads follow; pinch to zoom with two fingers. Tap its corner, or switch All Places to Routes, for the full map, where every road you've travelled lies. Streets you take every day glow brighter with each pass; a one-off detour is a faint stroke. See today, this week, this month, this year, everything or an earlier year, and filter by walking, cycling, driving and flying. The stretch being recorded right now is drawn too, with the distance and days totted up below. Years of tracks are drawn at three levels of detail, so the map still pans smoothly. You can also choose a start and end to the minute, or narrow it to one country, province or city, with each visit listed beside it with its dates, days and distance; pick one to see that visit alone (from 1.1.0).
 
 ---
 
@@ -252,6 +259,16 @@ At the bottom of Stats, a set of cards about you:
   <img src="docs/images/milestones-en.jpg" width="170" alt="Milestones">
   <img src="docs/images/stamp-ceremony.jpg" width="170" alt="Set complete">
 </p>
+
+---
+
+## 🧩 Home Screen widgets
+
+From 1.1.0 there are three, updated when Waytrace is opened:
+
+- **Footprints** (small): the Earth at night turned to where you've been, beside your countries and cities.
+- **Footprint Map** (medium and large): the countries you've visited lit, with a light on every place; touch and hold to switch it to China or to just where you've been. The large one adds how much you've explored and how far you've travelled.
+- **Today's Footprints** (small and medium): how far you went today and where you are, with the route drawn as a line of light.
 
 ---
 
