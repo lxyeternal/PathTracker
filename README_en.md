@@ -270,6 +270,11 @@ From 1.1.0 there are three, updated when Waytrace is opened:
 - **Footprint Map** (medium and large): the countries you've visited lit, with a light on every place; touch and hold to switch it to China or to just where you've been. The large one adds how much you've explored and how far you've travelled.
 - **Today's Footprints** (small and medium): how far you went today and where you are, with the route drawn as a line of light.
 
+<p align="center">
+  <img src="docs/images/widgets-en.jpg" width="190" alt="Footprints and Today's Footprints">
+  <img src="docs/images/widgets-map-en.jpg" width="190" alt="Footprint Map">
+</p>
+
 ---
 
 ## ⌚ Apple Watch

@@ -270,6 +270,11 @@
 - **足迹地图**（中号、大号）：去过的国家点亮，每个到过的地方一盏灯；长按可以换成中国，或只看去过的地方。大号还带探索进度和里程。
 - **今天的足迹**（小号、中号）：今天走了多远、此刻在哪，路线画成一条光。
 
+<p align="center">
+  <img src="docs/images/widgets.jpg" width="190" alt="足迹和今天的足迹">
+  <img src="docs/images/widgets-map.jpg" width="190" alt="足迹地图">
+</p>
+
 ---
 
 ## ⌚ Apple Watch
