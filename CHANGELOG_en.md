@@ -6,7 +6,7 @@ What changed in each version of Waytrace: what's new, what was adjusted and what
 
 ---
 
-## Next version
+## 1.1.0 · In review
 
 **Added**
 
@@ -66,7 +66,7 @@ What changed in each version of Waytrace: what's new, what was adjusted and what
 - The lights on the Places globe grow as you zoom in: still a pinprick from space, then a bead ringed in white over a country, province or city, larger the closer you are, and clear on daylight imagery too.
 - The diagnostics log records more: how each run of the app ended (memory, a time limit or a crash), the memory it held, how long fixes stopped for and how long launch took, to find why a background stretch went unrecorded. The log still leaves the phone only when you export it.
 
-## 1.0.10 · In review
+## 1.0.10 · 2026-12-04
 
 **New**
 
