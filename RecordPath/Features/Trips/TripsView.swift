@@ -332,7 +332,7 @@ private struct WorkoutSummary: View {
     var body: some View {
         let count = workouts.count
         HStack(spacing: 0) {
-            DayFigure(value: "\(count)", label: count == 1 && appLocale.language.languageCode != .chinese ? "workout" : "次运动",
+            DayFigure(value: "\(count)", label: count == 1 && appLocalization == "en" ? "workout" : "次运动",
                       symbol: "figure.run", tint: .orange)
             Divider().frame(height: 34)
             DayFigure(value: Format.distance(workouts.reduce(0) { $0 + (distances[$1.id] ?? 0) }), label: "距离",

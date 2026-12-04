@@ -463,11 +463,12 @@ struct DirectionSeal: View {
     let direction: String
 
     static func character(_ direction: String) -> String {
-        let chinese = appLocale.language.languageCode == .chinese
+        // Chinese and Japanese both cut the direction's character; only the east differs.
+        let chinese = appLocalization != "en"
         switch direction {
         case "north": return chinese ? "北" : "N"
         case "south": return chinese ? "南" : "S"
-        case "east": return chinese ? "东" : "E"
+        case "east": return chinese ? (appLocalization == "zh-Hans" ? "东" : "東") : "E"
         default: return chinese ? "西" : "W"
         }
     }

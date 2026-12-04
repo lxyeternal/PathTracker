@@ -11,6 +11,18 @@
             "state": "translated",
             "value": "km"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "km"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "km"
+          }
         }
       }
     },
@@ -20,6 +32,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "Today"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今日"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今天"
           }
         }
       }
@@ -31,6 +55,18 @@
             "state": "translated",
             "value": "Today %@"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今日 %@"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今天 %@"
+          }
         }
       }
     },
@@ -40,6 +76,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "How far you've gone today, and where you are."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今日どれだけ移動したか、いまどこにいるか。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今天走了多遠，現在在哪裡。"
           }
         }
       }
@@ -51,6 +99,18 @@
             "state": "translated",
             "value": "On the Move"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "移動中"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在路上"
+          }
         }
       }
     },
@@ -60,6 +120,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "Home"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自宅"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "家"
           }
         }
       }
@@ -71,6 +143,18 @@
             "state": "translated",
             "value": "Hiking"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ハイキング"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "徒步"
+          }
         }
       }
     },
@@ -80,6 +164,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "Open Waytrace"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Waytraceを開く"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打開漫跡"
           }
         }
       }
@@ -91,6 +187,18 @@
             "state": "translated",
             "value": "Yesterday"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "昨日"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "昨天"
+          }
         }
       }
     },
@@ -100,6 +208,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "Walking"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ウォーキング"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "步行"
           }
         }
       }
@@ -111,6 +231,18 @@
             "state": "translated",
             "value": "Waytrace"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Waytrace"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "漫跡"
+          }
         }
       }
     },
@@ -120,6 +252,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "Recording Paused"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "記録を一時停止中"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "記錄已暫停"
           }
         }
       }
@@ -131,6 +275,18 @@
             "state": "translated",
             "value": "Running"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ランニング"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "跑步"
+          }
         }
       }
     },
@@ -141,6 +297,18 @@
             "state": "translated",
             "value": "System"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "システムに合わせる"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "跟隨系統"
+          }
         }
       }
     },
@@ -150,6 +318,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "Cycling"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "サイクリング"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "騎行"
           }
         }
       }

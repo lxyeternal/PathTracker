@@ -8,6 +8,18 @@
             "state": "translated",
             "value": "Waytrace"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Waytrace"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "漫跡"
+          }
         }
       }
     },
@@ -17,6 +29,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "Waytrace"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Waytrace"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "漫跡"
           }
         }
       }
@@ -28,6 +52,18 @@
             "state": "translated",
             "value": "Reads heart rate and distance to show them while you record."
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "心拍数と距離を読み取り、記録中に表示します。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "讀取心率和距離，在記錄時顯示。"
+          }
         }
       }
     },
@@ -38,6 +74,18 @@
             "state": "translated",
             "value": "Saves the hikes, walks, runs and rides you record on your Watch as workouts, together with their routes."
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Watchで記録したハイキング、ウォーキング、ランニング、サイクリングを、ルートとともにワークアウトとして保存します。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "把你在手錶上記錄的徒步、步行、跑步和騎行儲存為體能訓練，同時儲存路線。"
+          }
         }
       }
     },
@@ -47,6 +95,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "Shows your position on the map and draws your route when you start a recording."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "記録を始めると、現在地を地図に表示し、ルートを描きます。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在地圖上顯示你的位置，並在你開始記錄時畫出路線。"
           }
         }
       }

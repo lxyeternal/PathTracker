@@ -16,8 +16,8 @@ struct ClassicRoute: Identifiable, Hashable {
         let noteEn: String
 
         var coordinate: CLLocationCoordinate2D { CLLocationCoordinate2D(latitude: latitude, longitude: longitude) }
-        var localizedName: String { MustSee.isChinese ? name : nameEn }
-        var localizedNote: String { MustSee.isChinese ? note : noteEn }
+        var localizedName: String { ContentText.pick(name, nameEn) }
+        var localizedNote: String { ContentText.pick(note, noteEn) }
     }
 
     let id: String
@@ -27,7 +27,7 @@ struct ClassicRoute: Identifiable, Hashable {
     let tint: Color
     let stops: [Stop]
 
-    var localizedName: String { MustSee.isChinese ? name : nameEn }
+    var localizedName: String { ContentText.pick(name, nameEn) }
 
     /// Distance from the start to each stop, as the crow flies between stops.
     var marks: [Double] {

@@ -7,8 +7,8 @@ struct MustSeeStory: Sendable {
     let season: String
     let seasonEn: String
 
-    var localizedText: String { MustSee.isChinese ? text : textEn }
-    var localizedSeason: String { MustSee.isChinese ? season : seasonEn }
+    var localizedText: String { ContentText.pick(text, textEn) }
+    var localizedSeason: String { ContentText.pick(season, seasonEn) }
 }
 
 extension MustSee {

@@ -169,7 +169,7 @@ struct MustSeePlaceView: View {
                     .lineLimit(2)
                     .reveal(appeared, delay: 0.12)
 
-                Text(verbatim: MustSee.isChinese ? place.nameEn : place.name)
+                Text(verbatim: appLocalization == "en" ? place.name : place.nameEn)
                     .font(.system(.subheadline, design: .serif).italic())
                     .foregroundStyle(.white.opacity(0.6))
                     .reveal(appeared, delay: 0.18)

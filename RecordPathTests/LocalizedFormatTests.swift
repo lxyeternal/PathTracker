@@ -10,7 +10,7 @@ struct LocalizedFormatTests {
         return try #require(Bundle(path: path))
     }
 
-    @Test(arguments: ["en", "zh-Hans"])
+    @Test(arguments: ["en", "zh-Hans", "zh-Hant", "ja"])
     func dayCountsReadInBothLanguages(language: String) throws {
         let b = try bundle(language)
         for n in [0, 1, 2, 73] {

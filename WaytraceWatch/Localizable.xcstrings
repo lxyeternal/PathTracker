@@ -11,6 +11,18 @@
             "state": "translated",
             "value": "Your iPhone isn't nearby. Showing data from %@."
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iPhoneが近くにありません。%@のデータを表示しています。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iPhone 不在附近，顯示的是 %@ 的資料。"
+          }
         }
       }
     },
@@ -20,6 +32,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "All-Day Recording on iPhone"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iPhoneで終日記録"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iPhone 全天記錄"
           }
         }
       }
@@ -31,6 +55,18 @@
             "state": "translated",
             "value": "Syncs to Trips when your iPhone is nearby"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iPhoneが近くにあると、自動的に「旅」に同期されます"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iPhone 在附近時會自動同步到「旅程」"
+          }
         }
       }
     },
@@ -40,6 +76,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "Today"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今日"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今天"
           }
         }
       }
@@ -51,6 +99,18 @@
             "state": "translated",
             "value": "Places"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "行ったことのある場所"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "去過的地點"
+          }
         }
       }
     },
@@ -60,6 +120,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "Places"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "場所"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "地點"
           }
         }
       }
@@ -71,6 +143,18 @@
             "state": "translated",
             "value": "OK"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OK"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "好"
+          }
         }
       }
     },
@@ -80,6 +164,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "Done"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "完了"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "完成"
           }
         }
       }
@@ -91,6 +187,18 @@
             "state": "translated",
             "value": "Saved"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保存済み"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已儲存"
+          }
         }
       }
     },
@@ -100,6 +208,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "Saved to Trips on your iPhone"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iPhoneの「旅」に保存しました"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已儲存到 iPhone 的「旅程」"
           }
         }
       }
@@ -111,6 +231,18 @@
             "state": "translated",
             "value": "Turned off on your iPhone"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iPhoneでオフになっています"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已在 iPhone 上關閉"
+          }
         }
       }
     },
@@ -120,6 +252,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "Paused"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一時停止中"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已暫停"
           }
         }
       }
@@ -131,6 +275,18 @@
             "state": "translated",
             "value": "Paused. Tap Resume to carry on."
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一時停止中。「記録を再開」をタップすると再開します"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已暫停，點「繼續記錄」恢復"
+          }
         }
       }
     },
@@ -140,6 +296,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "Start Recording"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "記録を開始"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "開始記錄"
           }
         }
       }
@@ -151,6 +319,18 @@
             "state": "translated",
             "value": "Hiking"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ハイキング"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "徒步"
+          }
         }
       }
     },
@@ -160,6 +340,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "Open Waytrace on your iPhone to see today's route here."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iPhoneでWaytraceを開くと、ここに今日のルートが表示されます。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打開 iPhone 上的漫跡，這裡就會顯示今天的路線。"
           }
         }
       }
@@ -171,6 +363,18 @@
             "state": "translated",
             "value": "Couldn't Start Recording"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "記録を開始できません"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法開始記錄"
+          }
         }
       }
     },
@@ -180,6 +384,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "Couldn't start recording. In the Health app on your iPhone, allow Waytrace to save workouts."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "記録を開始できません。iPhoneの「ヘルスケア」アプリで、Waytraceにワークアウトの記録を許可してください。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法開始記錄。請在 iPhone 的「健康」App 中允許漫跡記錄體能訓練。"
           }
         }
       }
@@ -191,6 +407,18 @@
             "state": "translated",
             "value": "Yesterday"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "昨日"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "昨天"
+          }
         }
       }
     },
@@ -200,6 +428,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "Pause"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一時停止"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "暫停"
           }
         }
       }
@@ -211,6 +451,18 @@
             "state": "translated",
             "value": "Pause for 1 Hour"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1時間一時停止"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "暫停 1 小時"
+          }
         }
       }
     },
@@ -220,6 +472,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "Paused until %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@まで一時停止"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "暫停到 %@"
           }
         }
       }
@@ -231,6 +495,18 @@
             "state": "translated",
             "value": "Pause Until Tomorrow"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "明日まで一時停止"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "暫停到明天"
+          }
         }
       }
     },
@@ -240,6 +516,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "Saving"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保存中"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在儲存"
           }
         }
       }
@@ -251,6 +539,18 @@
             "state": "translated",
             "value": "Syncing to your iPhone"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iPhoneに同期中"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在同步到 iPhone"
+          }
         }
       }
     },
@@ -260,6 +560,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "Steps"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "歩数"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "步數"
           }
         }
       }
@@ -271,6 +583,18 @@
             "state": "translated",
             "value": "Walking"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ウォーキング"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "步行"
+          }
         }
       }
     },
@@ -280,6 +604,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "Waytrace"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Waytrace"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "漫跡"
           }
         }
       }
@@ -291,6 +627,18 @@
             "state": "translated",
             "value": "Distance Traveled"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "移動距離"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "移動距離"
+          }
         }
       }
     },
@@ -300,6 +648,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "Stop"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "終了"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "結束"
           }
         }
       }
@@ -311,6 +671,18 @@
             "state": "translated",
             "value": "End and Save"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "終了して保存"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "結束並儲存"
+          }
         }
       }
     },
@@ -320,6 +692,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "End this recording?"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この記録を終了しますか？"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "結束這次記錄？"
           }
         }
       }
@@ -331,6 +715,18 @@
             "state": "translated",
             "value": "Continue"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "続ける"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "繼續"
+          }
         }
       }
     },
@@ -340,6 +736,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "Resume Recording"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "記録を再開"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "繼續記錄"
           }
         }
       }
@@ -351,6 +759,18 @@
             "state": "translated",
             "value": "Recording Paused"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "記録を一時停止中"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "記錄已暫停"
+          }
         }
       }
     },
@@ -360,6 +780,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "Running"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ランニング"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "跑步"
           }
         }
       }
@@ -371,6 +803,18 @@
             "state": "translated",
             "value": "Distance"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "距離"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "距離"
+          }
         }
       }
     },
@@ -381,6 +825,18 @@
             "state": "translated",
             "value": "System"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "システムに合わせる"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "跟隨系統"
+          }
         }
       }
     },
@@ -390,6 +846,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "Cycling"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "サイクリング"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "騎行"
           }
         }
       }

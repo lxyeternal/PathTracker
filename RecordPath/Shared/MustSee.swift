@@ -35,8 +35,8 @@ struct MustSeePlace: Identifiable, Hashable, Sendable {
     var countryCode: String? = nil
 
     var coordinate: CLLocationCoordinate2D { CLLocationCoordinate2D(latitude: latitude, longitude: longitude) }
-    var localizedName: String { MustSee.isChinese ? name : nameEn }
-    var localizedRegion: String { MustSee.isChinese ? region : regionEn }
+    var localizedName: String { ContentText.pick(name, nameEn) }
+    var localizedRegion: String { ContentText.pick(region, regionEn) }
 }
 
 enum MustSee {

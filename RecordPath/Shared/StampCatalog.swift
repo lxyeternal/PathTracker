@@ -125,7 +125,7 @@ struct CityStampStyle {
         var zh: String
         var en: String
 
-        var localizedName: String { appLocale.language.languageCode == .chinese ? zh : en }
+        var localizedName: String { ContentText.pick(zh, en) }
     }
 
     static func of(city: String, countryCode: String?, coordinate: CLLocationCoordinate2D) -> CityStampStyle {
@@ -390,7 +390,7 @@ struct StampSet: Identifiable {
             "nordic": ("北欧", "Nordic Capitals"), "southeastasia": ("新马泰", "Singapore, Malaysia, Thailand"),
         ]
         guard let pair = names[id] else { return title }
-        return appLocale.language.languageCode == .chinese ? pair.0 : pair.1
+        return ContentText.pick(pair.0, pair.1)
     }
 
     /// A member city's name in the app's language.

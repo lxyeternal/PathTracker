@@ -143,16 +143,22 @@ final class PlaceTagger {
     /// announces a place as new. Photo visits copy a named neighbour, as they do when first named.
     private func localizeNames() async {
         let key = "tagger.namesLanguage"
-        let chinese = appLocale.language.languageCode == .chinese
-        let language = chinese ? "zh" : "en"
+        // "zh" and "en" are what earlier versions stored for Simplified Chinese and English.
+        let language = ["zh-Hans": "zh"][appLocalization] ?? appLocalization
         guard UserDefaults.standard.string(forKey: key) != language else { return }
-        func fits(_ name: String?) -> Bool { name.map { CityNames.hasHan($0) == chinese } ?? true }
+        func fits(_ name: String?) -> Bool { name.map(CityNames.fitsAppLanguage) ?? true }
 
         let tagged = TagState.tagged.rawValue
         let all = (try? context.fetch(FetchDescriptor<Stay>(predicate: #Predicate { $0.tagStateRaw == tagged },
                                                             sortBy: [SortDescriptor(\.arrival, order: .reverse)]))) ?? []
         for stay in all {
             if let city = stay.city, let street = stay.street, street.hasPrefix(city + city) { stay.street = String(street.dropFirst(city.count)) }
+            // Simplified names in a Traditional app, or the other way round, are rewritten
+            // here: the same name in the other script needs no lookup.
+            if let name = stay.city.flatMap({ CityNames.inAppScript($0, countryCode: stay.countryCode) }) { stay.city = name }
+            if let name = stay.country.flatMap({ CityNames.inAppScript($0, countryCode: stay.countryCode) }) { stay.country = name }
+            if let name = stay.region.flatMap({ CityNames.inAppScript($0, countryCode: stay.countryCode) }) { stay.region = name }
+            if let name = stay.street.flatMap({ CityNames.inAppScript($0, countryCode: stay.countryCode) }) { stay.street = name }
         }
         var named = PhotoGrid()
         var lookups = 0
@@ -392,7 +398,7 @@ final class PlaceTagger {
     /// city from the well-known cities the app knows, when it's near one.
     static func fillCountryOffline(_ stay: Stay) {
         if stay.city == nil, let city = WorldCities.near(stay.location) {
-            stay.city = appLocale.language.languageCode == .chinese ? city.chinese : city.english
+            stay.city = ContentText.pick(city.chinese, city.english)
         }
         guard stay.countryCode == nil, let code = CountryLookup.code(at: stay.coordinate) else { return }
         stay.countryCode = code

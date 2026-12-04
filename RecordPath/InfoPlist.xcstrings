@@ -8,6 +8,18 @@
             "state": "translated",
             "value": "Waytrace"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Waytrace"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "漫跡"
+          }
         }
       }
     },
@@ -18,12 +30,36 @@
             "state": "translated",
             "value": "Waytrace"
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Waytrace"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "漫跡"
+          }
         }
       }
     },
     "GPS Exchange Format": {
       "localizations": {
         "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GPS Exchange Format"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GPS Exchange Format"
+          }
+        },
+        "zh-Hant": {
           "stringUnit": {
             "state": "translated",
             "value": "GPS Exchange Format"
@@ -38,6 +74,18 @@
             "state": "translated",
             "value": "Take a photo of a visa page in your passport to read its country, type and expiry date. Reading happens on your iPhone; the photo is never saved or uploaded."
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "パスポートのビザのページを撮影して、国、種類、有効期限を読み取ります。読み取りはiPhone上で行われ、写真が保存またはアップロードされることはありません。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "拍下護照上的簽證頁，讀出國家、類型和有效期。辨識在手機上完成，照片不會儲存或上傳。"
+          }
         }
       }
     },
@@ -47,6 +95,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "Reads your steps and walking distance to show how far you walk each day and, when you choose to import them, your workouts and their routes to fill in past tracks. This data stays on your devices and in your iCloud."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "歩数と歩行距離を読み取って毎日歩いた距離を表示します。読み込みを選んだ場合は、ワークアウトとそのルートも読み取って過去のルートを補います。このデータはお使いのデバイスとiCloudにのみ保存されます。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "讀取步數和步行距離，用來展示你每天走了多少路；你選擇匯入時，讀取體能訓練和它們的路線，補上過去的軌跡。資料只在你的裝置和 iCloud 中。"
           }
         }
       }
@@ -58,6 +118,18 @@
             "state": "translated",
             "value": "Lets the hikes, runs and rides you record on Apple Watch be saved as workouts in Fitness. Waytrace never changes your other health data."
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Watchで記録したハイキング、ランニング、サイクリングを、ワークアウトとして「フィットネス」に保存できるようにします。Waytraceがほかのヘルスケアデータを変更することはありません。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "讓 Apple Watch 上的徒步、跑步和騎行記錄儲存為「健身」中的體能訓練。漫跡不會改寫你的其他健康資料。"
+          }
         }
       }
     },
@@ -67,6 +139,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "Keeps recording your routes in the background and marks the places, cities and countries you visit. Your tracks are stored only in your own iCloud."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "バックグラウンドでルートを記録し続け、訪れた場所、都市、国を記録します。ルートはあなた自身のiCloudにのみ保存されます。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在背景持續記錄你走過的路線，自動標出去過的地點、城市和國家。軌跡只儲存在你自己的 iCloud 中。"
           }
         }
       }
@@ -78,6 +162,18 @@
             "state": "translated",
             "value": "Records the routes you take and shows your position on the map."
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "通ったルートを記録し、現在地を地図に表示します。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "記錄你走過的路線，並在地圖上顯示你的位置。"
+          }
         }
       }
     },
@@ -88,6 +184,18 @@
             "state": "translated",
             "value": "Detects whether you are walking, cycling or riding, for more accurate tracks and better battery life."
           }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "徒歩、自転車、乗り物のどれで移動しているかを検出して、ルートをより正確にし、バッテリーを長持ちさせます。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "辨識你在步行、騎行還是乘車，讓軌跡更準確也更省電。"
+          }
         }
       }
     },
@@ -97,6 +205,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "Shows the photos you took at each place on your timeline, lights up places you've been from where your photos were taken, and adds photos to trips. Photos are read on your iPhone only and never uploaded."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "それぞれの場所で撮った写真をタイムラインに表示し、写真の撮影地から行ったことのある場所を灯し、旅に写真を追加します。写真はiPhone上でのみ読み取られ、アップロードされることはありません。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在時間線上顯示你在每個地方拍的照片，用照片的拍攝地點點亮去過的地方，也可以為旅程加入照片。照片只在手機上讀取，不會上傳。"
           }
         }
       }

@@ -183,7 +183,7 @@ enum BlindBoxPlanner {
             }
         }
         return WorldCities.all.filter { !near($0, visited, WorldCities.reach) && !near($0, listed, 20_000) }.map { city in
-            var place = BlindBox.Place(id: "city-\(city.english)", name: MustSee.isChinese ? city.chinese : city.english, region: "",
+            var place = BlindBox.Place(id: "city-\(city.english)", name: ContentText.pick(city.chinese, city.english), region: "",
                                        latitude: city.latitude, longitude: city.longitude, kind: .city)
             place.radius = 15
             return place
@@ -699,7 +699,7 @@ struct BlindBoxPostmark: View {
 
     var body: some View {
         VStack(spacing: 1) {
-            if MustSee.isChinese { Text("已到达").font(.system(size: 14, weight: .heavy)) }
+            if appLocalization != "en" { Text("已到达").font(.system(size: 14, weight: .heavy)) }
             Text(verbatim: "ARRIVED").font(.system(size: 8, weight: .heavy)).tracking(1.5)
             Text(verbatim: date.formatted(.dateTime.year().month(.twoDigits).day(.twoDigits).locale(Locale(identifier: "en_GB"))))
                 .font(.system(size: 9, weight: .bold, design: .monospaced))

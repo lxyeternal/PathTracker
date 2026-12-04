@@ -355,20 +355,49 @@ enum CityNames {
             }
         }
 
-        let prefersChinese = appLocale.language.languageCode == .chinese
         var result: [String: String] = [:]
         for group in Dictionary(grouping: keys, by: root).values {
             let members = group.compactMap { names[$0] }
-            let fitting = members.filter { hasHan($0.name) == prefersChinese }
+            let fitting = members.filter { fitsAppLanguage($0.name) }
             var best = CityName.tidy((fitting.isEmpty ? members : fitting).max { $0.count < $1.count }?.name ?? members[0].name)
             // No name in the app's language (lookups from inside China often have none for
             // places abroad): the well-known city it's part of, if there is one.
             if fitting.isEmpty, let index = keys.firstIndex(of: group[0]), let city = WorldCities.near(centers[index].location) {
-                best = prefersChinese ? city.chinese : city.english
+                best = ContentText.pick(city.chinese, city.english)
             }
+            // Names not yet rewritten in the app's script still read in it.
+            if let index = keys.firstIndex(of: group[0]), let rewritten = inAppScript(best, countryCode: centers[index].country) { best = rewritten }
             for key in group { result[key] = best }
         }
         return result
+    }
+
+    static func hasKana(_ text: String) -> Bool {
+        text.unicodeScalars.contains { (0x3040...0x30FF).contains($0.value) }
+    }
+
+    /// Whether a name reads as the app's language writes names: Han characters in Chinese,
+    /// Han or kana in Japanese, neither in English.
+    static func fitsAppLanguage(_ text: String) -> Bool {
+        switch appLocalization {
+        case "zh-Hans", "zh-Hant": hasHan(text)
+        case "ja": hasHan(text) || hasKana(text)
+        default: !hasHan(text)
+        }
+    }
+
+    /// A Chinese name in the app's own script, when it is written in the other one: "广州市"
+    /// in a Traditional app, "廣州市" in a Simplified one. Nil when there is nothing to change.
+    /// Only a name that one script leaves alone and the other changes counts, so a name the
+    /// conversion merely disagrees with ("乾县") is never touched. Going to Simplified, only
+    /// names in mainland China are rewritten: "東京" abroad is the place's own name.
+    static func inAppScript(_ text: String, countryCode: String?) -> String? {
+        if appLocalization == "zh-Hans", countryCode != "CN" { return nil }
+        guard appLocalization.hasPrefix("zh"), hasHan(text), !hasKana(text) else { return nil }
+        let simplified = text.applyingTransform(StringTransform("Hant-Hans"), reverse: false) ?? text
+        let traditional = text.traditional
+        if appLocalization == "zh-Hant" { return simplified == text && traditional != text ? traditional : nil }
+        return traditional == text && simplified != text ? simplified : nil
     }
 
     static func hasHan(_ text: String) -> Bool {

@@ -19,7 +19,7 @@ struct CountryChoice: Identifiable, Hashable {
         self.flag = flag ?? .flag(for: code)
         self.name = name
         var words = [name] + extra
-        for locale in ["zh-Hans", "en"] {
+        for locale in ["zh-Hans", "zh-Hant", "en", "ja"] {
             if let other = Locale(identifier: locale).localizedString(forRegionCode: code) { words.append(other) }
         }
         var shorthands = [Self.folded(code)]

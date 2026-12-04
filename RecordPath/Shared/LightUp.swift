@@ -15,7 +15,7 @@ struct Province: Identifiable, Hashable {
     /// For Hong Kong, Macau and Taiwan, which geocoding reports as their own regions.
     var regionCode: String?
 
-    var name: String { appLocale.language.languageCode == .chinese ? chineseName : englishName }
+    var name: String { ContentText.pick(chineseName, englishName) }
 
     static let columns = 8
     static let rows = 8

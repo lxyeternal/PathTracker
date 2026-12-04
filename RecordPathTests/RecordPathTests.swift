@@ -528,12 +528,42 @@ struct AppLanguageTests {
         #expect(AppLanguage.chinese.resolved == "zh-Hans")
         #expect(AppLanguage.english.resolved == "en")
         #expect(AppLanguage.english.locale.language.languageCode == .english)
-        #expect(["zh-Hans", "en"].contains(AppLanguage.system.resolved))
+        #expect(AppLanguage.traditionalChinese.resolved == "zh-Hant")
+        #expect(AppLanguage.japanese.resolved == "ja")
+        #expect(AppLanguage.japanese.locale.language.languageCode == .japanese)
+        #expect(["zh-Hans", "zh-Hant", "en", "ja"].contains(AppLanguage.system.resolved))
+    }
+
+    @Test func everyLanguageHasItsStrings() {
+        for language in ["zh-Hant", "en", "ja"] {
+            #expect(Bundle.main.path(forResource: language, ofType: "lproj") != nil, "\(language)")
+        }
+    }
+
+    /// The app's own Chinese is converted by phrase: a kilometre keeps its 里, "inside" doesn't.
+    @Test func traditionalChineseIsConvertedByPhrase() {
+        #expect("广州".traditional == "廣州")
+        #expect("公里".traditional == "公里")
+        #expect("头发".traditional == "頭髮")
+    }
+
+    @Test func japaneseHasEveryNameTheAppCarries() {
+        var missing: [String] = []
+        func need(_ chinese: String) { if ContentText.japanese(for: chinese) == nil { missing.append(chinese) } }
+        for place in MustSee.china + MustSee.world {
+            need(place.name); need(place.region)
+            if let story = MustSee.story(place.id) { need(story.text); need(story.season) }
+        }
+        Province.all.forEach { need($0.chineseName) }
+        WorldCities.all.forEach { need($0.chinese) }
+        #expect(missing.isEmpty, "\(missing.prefix(10))")
     }
 
     @Test func everyLanguageIsNamedInItself() {
         #expect(AppLanguage.chinese.nativeName == "简体中文")
         #expect(AppLanguage.english.nativeName == "English")
+        #expect(AppLanguage.traditionalChinese.nativeName == "繁體中文")
+        #expect(AppLanguage.japanese.nativeName == "日本語")
     }
 }
 
