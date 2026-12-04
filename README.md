@@ -271,8 +271,7 @@
 - **今天的足迹**（小号、中号）：今天走了多远、此刻在哪，路线画成一条光。
 
 <p align="center">
-  <img src="docs/images/widgets.jpg" width="190" alt="足迹和今天的足迹">
-  <img src="docs/images/widgets-map.jpg" width="190" alt="足迹地图">
+  <img src="docs/images/widgets.webp" width="640" alt="足迹地图、今天的足迹和足迹三种小组件">
 </p>
 
 ---
