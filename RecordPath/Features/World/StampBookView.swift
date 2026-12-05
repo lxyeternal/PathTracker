@@ -1,6 +1,9 @@
 import SwiftUI
 
-struct StampBookRoute: Hashable {}
+struct StampBookRoute: Hashable {
+    /// The page it opens on: the passport, or the provinces when opened from China's seals.
+    var opening = StampBookView.Scope.passport
+}
 
 /// The passport and the stamp book: border stamps for countries, seals for China's provinces
 /// and a stamp for every city, each pressed the first time it's seen.
@@ -58,7 +61,11 @@ struct StampBookView: View {
         #endif
         return book
     }
-    @State private var scope = Scope.passport
+    @State private var scope: Scope
+
+    init(opening: Scope = .passport) {
+        _scope = State(initialValue: opening)
+    }
     @State private var openProvince: Province?
     @State private var showProvince: Province?
     @State private var openCountry: CountrySummary?

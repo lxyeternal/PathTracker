@@ -20,7 +20,7 @@ What changed in each version of Waytrace: what's new, what was adjusted and what
 - Trips found from photos stay one trip when a few days in the same city have no photos, instead of splitting in two (a week in Yinchuan with two days without photos, say).
 - The Every Road card in Stats has a lighter fade at the top and shows only the distance under its title, without repeating the days.
 - The fade at the bottom of the map on Today is softer, and the figures under it are clearer.
-- On Places, a row of round flags sits under the figures: the countries you stayed in longest first, and a last circle saying how many more there are that opens the full list. How much you've explored is now a row of fine gold ticks.
+- On Places, a row of round flags sits under the figures: the countries you stayed in longest first, and a last circle saying how many more there are that opens the full list. Switched to China, the row shows the provinces you have been to instead, each a small round seal with its one-character name, such as 沪 or 蜀, that opens the province, and the last circle opens the provinces page of Passport & Stamps. How much you've explored is now a row of fine gold ticks.
 - The figures on Places use the same bold rounded type as the rest of the app instead of a thin one.
 - Passport & Stamps takes two lines: entries on the first, provinces and cities on the second, so the last number no longer drops to a line of its own.
 - The Visa Wallet card shows where your visas still in date are for: a few small round flags laid over one another, “+” how many more, and how many are valid under them. A Schengen visa shows the EU flag, and a visa running out is named on two lines when one is too short beside the flags.

@@ -322,6 +322,29 @@ struct CountryCoin: View {
     }
 }
 
+/// A province as a small round seal the size of a country's flag: its one-character name in
+/// cinnabar on the dark stone, ringed the way a seal is cut.
+struct ProvinceCoin: View {
+    let province: Province
+
+    private static let ink = Color(red: 0.95, green: 0.38, blue: 0.30)
+
+    var body: some View {
+        Text(verbatim: ProvinceSeal.character(for: province.id))
+            .font(.system(size: 18, weight: .heavy))
+            .foregroundStyle(Self.ink)
+            .frame(width: 38, height: 38)
+            .background {
+                Circle().fill(Color(white: 0.15))
+                    .overlay(Circle().inset(by: 3.5).strokeBorder(Self.ink.opacity(0.45), lineWidth: 1))
+                    .overlay(Circle().strokeBorder(FootprintNight.hairline, lineWidth: 0.5))
+            }
+            .padding(2)
+            .contentShape(.circle)
+            .accessibilityLabel(Text(verbatim: province.name))
+    }
+}
+
 /// A section's title on the night page: small, spaced, quiet; "全部" at its end.
 struct NightHeader<Trailing: View>: View {
     let title: LocalizedStringKey

@@ -100,8 +100,8 @@ struct WorldView: View {
             .navigationDestination(for: PlacesList.self) { list in
                 PlacesListView(list: list)
             }
-            .navigationDestination(for: StampBookRoute.self) { _ in
-                StampBookView()
+            .navigationDestination(for: StampBookRoute.self) { route in
+                StampBookView(opening: route.opening)
             }
             .navigationDestination(for: VisaWalletRoute.self) { _ in VisaWalletView() }
             .navigationDestination(for: GalleryRoute.self) { _ in GalleryView() }
@@ -147,22 +147,37 @@ struct WorldView: View {
         .matchedTransitionSource(id: "world", in: namespace)
     }
 
-    /// The countries where you stayed longest, by their round flags in one row that fits the
-    /// screen; the last circle says how many more there are and opens the whole list.
-    private var places: some View {
-        let all = insights.countries
+    /// The places you stayed longest in, one round coin each in a row that fits the screen:
+    /// countries by their flags, or in China its provinces by their seals. The last circle says
+    /// how many more there are and opens them all.
+    @ViewBuilder private var places: some View {
+        if scope == .china {
+            let visits = summaries.lightUp.provinces
+            let provinces = Province.all.filter { visits[$0.id] != nil }
+                .sorted { (visits[$0.id]?.days.count ?? 0) > (visits[$1.id]?.days.count ?? 0) }
+            coinRow(provinces, all: StampBookRoute(opening: .provinces)) { province in
+                NavigationLink(value: province) { ProvinceCoin(province: province) }
+            }
+        } else {
+            coinRow(insights.countries, all: CountriesRoute(continent: "")) { country in
+                NavigationLink(value: country) { CountryCoin(country: country) }
+            }
+        }
+    }
+
+    private func coinRow<Item: Identifiable, Coin: View>(_ all: [Item], all route: some Hashable,
+                                                          @ViewBuilder coin: @escaping (Item) -> Coin) -> some View {
         let shown = Array(all.prefix(Self.flagsShown))
         let more = all.count - shown.count
         // A full row runs edge to edge; a short one keeps to the left.
         let full = shown.count == Self.flagsShown
         return HStack(spacing: full ? 0 : 10) {
-            ForEach(Array(shown.enumerated()), id: \.element.id) { index, country in
+            ForEach(Array(shown.enumerated()), id: \.element.id) { index, item in
                 if index > 0, full { Spacer(minLength: 4) }
-                NavigationLink(value: country) { CountryCoin(country: country) }
-                    .buttonStyle(PressableStyle())
+                coin(item).buttonStyle(PressableStyle())
             }
             if full { Spacer(minLength: 4) }
-            NavigationLink(value: CountriesRoute(continent: "")) {
+            NavigationLink(value: route) {
                 Group {
                     if more > 0 {
                         Text(verbatim: "+\(more)")
@@ -181,6 +196,7 @@ struct WorldView: View {
             if !full { Spacer(minLength: 0) }
         }
         .padding(.horizontal, 4)
+        .animation(.smooth, value: scope)
     }
 
     private static let flagsShown = 6
