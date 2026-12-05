@@ -164,8 +164,8 @@ struct PassportThemePicker: View {
     }
 }
 
-/// The first time the passport is opened: the four covers to try, and a button to settle on
-/// one. Once chosen it steps aside; Settings has it after that.
+/// The first time the passport is opened: the four covers to try, the nationality, and a
+/// button to settle on them. Once chosen it steps aside; Settings has both after that.
 struct PassportFirstChoice: View {
     @Bindable var style: PassportStyle
 
@@ -173,6 +173,11 @@ struct PassportFirstChoice: View {
         VStack(spacing: 14) {
             Text("选一本你喜欢的护照").font(.subheadline.weight(.semibold))
             PassportThemePicker(selection: $style.theme)
+            // Whose passport it is, settled along with its cover.
+            NationalityRow()
+                .padding(.horizontal, 16).padding(.vertical, 11)
+                .background(.background.tertiary, in: .rect(cornerRadius: 12, style: .continuous))
+                .padding(.horizontal, 16)
             Button {
                 withAnimation(.spring(response: 0.5, dampingFraction: 0.85)) { style.hasChosen = true }
             } label: {

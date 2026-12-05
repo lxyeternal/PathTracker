@@ -95,9 +95,13 @@ struct MustSeeView: View {
     enum Filter: Hashable { case all, lit, wished, unlit }
 
     init(list: MustSee.List) {
+        // The China hundred is for people from there; everyone else has the world's.
+        let list = Self.showsChina ? list : .world
         _list = State(initialValue: list)
         _position = State(initialValue: Self.overview(list))
     }
+
+    static var showsChina: Bool { ExploreProgress.showsChina(home: PlaceSummaries.shared.stamps.home) }
 
     private var places: [MustSeePlace] { list.places }
     private var wishes: Set<String> { Set(wishesRaw.split(separator: ",").map(String.init)) }
@@ -150,7 +154,7 @@ struct MustSeeView: View {
         ScrollViewReader { _ in
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
-                    listPicker
+                    if Self.showsChina { listPicker }
                     hero.id("top")
                     if !justLit.isEmpty { litBanner }
                     if let next = nearestUnlit { nextCard(next) }

@@ -46,6 +46,7 @@ struct SettingsView: View {
                 permissionsSection
                 notificationsSection
                 languageSection
+                NationalitySection()
                 passportSection
                 moreSection
                 addSection

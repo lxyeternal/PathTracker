@@ -440,8 +440,11 @@ struct FootprintCollections: View {
                 Image(systemName: "chevron.forward").font(.footnote.weight(.semibold)).foregroundStyle(FootprintNight.tertiary)
             }
             HStack(spacing: 18) {
-                mustSeeTally("中国", count: mustSee.count(.china))
-                Rectangle().fill(FootprintNight.hairline).frame(width: 0.5)
+                // The China hundred only for people from there.
+                if MustSeeView.showsChina {
+                    mustSeeTally("中国", count: mustSee.count(.china))
+                    Rectangle().fill(FootprintNight.hairline).frame(width: 0.5)
+                }
                 mustSeeTally("世界", count: mustSee.count(.world))
             }
             .fixedSize(horizontal: false, vertical: true)
@@ -598,7 +601,7 @@ struct FootprintCollections: View {
         return String(localized: "都在有效期内", bundle: .appLanguage)
     }
 
-    private var litCount: Int { mustSee.count(.china) + mustSee.count(.world) }
+    private var litCount: Int { (MustSeeView.showsChina ? mustSee.count(.china) : 0) + mustSee.count(.world) }
 
     private var boxNote: String {
         boxes.waiting.isEmpty ? String(localized: "抽一个目的地", bundle: .appLanguage)

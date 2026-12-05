@@ -57,18 +57,27 @@ struct CountryChoice: Identifiable, Hashable {
 /// The passport's country, set beside the passport: who issues it, and so what counts as going
 /// abroad. Left on automatic, the country with the most time spent in it stands in.
 struct NationalitySection: View {
+    var body: some View {
+        CardSection {
+            NationalityRow(systemImage: "flag.fill")
+        } footer: {
+            Text("护照的签发国。去这个国家以外的地方才算出国，护照上也不会给它盖入境章。")
+        }
+    }
+}
+
+/// The nationality row itself, kept in step with every device.
+struct NationalityRow: View {
+    var systemImage: String?
     @State private var nationality = Nationality.code ?? ""
 
     var body: some View {
-        CardSection {
-            CountryPickerRow(title: "国籍", selection: $nationality,
-                             leading: [CountryChoice(code: "", flag: "", name: String(localized: "自动（停留最久的国家）", bundle: .appLanguage))])
-            .onChange(of: nationality) { _, code in
-                Nationality.code = code.isEmpty ? nil : code
-                PlaceSummaries.shared.refresh()
-            }
-        } footer: {
-            Text("护照的签发国。去这个国家以外的地方才算出国，护照上也不会给它盖入境章。")
+        CountryPickerRow(title: "国籍", selection: $nationality,
+                         leading: [CountryChoice(code: "", flag: "", name: String(localized: "自动（停留最久的国家）", bundle: .appLanguage))],
+                         systemImage: systemImage)
+        .onChange(of: nationality) { _, code in
+            Nationality.code = code.isEmpty ? nil : code
+            PlaceSummaries.shared.refresh()
         }
     }
 }
@@ -79,6 +88,8 @@ struct CountryPickerRow: View {
     let title: LocalizedStringKey
     @Binding var selection: String
     var leading: [CountryChoice] = []
+    /// An icon beside the title, for pages whose rows all carry one.
+    var systemImage: String?
 
     @State private var choices: [CountryChoice] = []
 
@@ -90,7 +101,9 @@ struct CountryPickerRow: View {
         CardLinkRow {
             CountryList(title: title, selection: $selection, leading: leading, countries: choices)
         } label: {
-            CardValueRow(title) {
+            CardValueRow {
+                if let systemImage { Label(title, systemImage: systemImage) } else { Text(title) }
+            } value: {
                 if let current {
                     Text(verbatim: [current.flag, current.name].filter { !$0.isEmpty }.joined(separator: " "))
                 } else if !selection.isEmpty {

@@ -236,8 +236,6 @@ struct StampBookView: View {
             PassportBook(book: passportBook) { stamp in
                 openCountry = summaries.world.countries.first { $0.code == stamp.countryCode }
             }
-            // Whose passport it is, set right under the passport it issues.
-            NationalitySection()
             WorldStampMap(visited: mapCountries, countries: summaries.world.countries,
                           cities: mapCountries == insights.countries ? book.cities : [], continentsVisited: insights.continentsVisited) { openCountry = $0 }
                 .padding(.top, 6)
