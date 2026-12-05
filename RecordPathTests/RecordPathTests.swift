@@ -1180,6 +1180,20 @@ struct TripFinderTests {
         #expect(TripFinder.find(home + first + back + second).count == 2)
     }
 
+    @Test func quietDaysInTheSamePlaceStayOneTrip() {
+        let before = [12, 13, 14, 15].map { visit(day: $0, month: 9, lat: 38.49, lon: 106.23, city: "银川") }
+        let after = [visit(day: 18, month: 9, lat: 38.47, lon: 106.27, city: "银川")]
+        let found = TripFinder.find(home + before + after)
+        #expect(found.count == 1)
+        #expect(found.first?.days == 7)
+    }
+
+    @Test func quietDaysBetweenDifferentPlacesSplit() {
+        let first = [12, 13].map { visit(day: $0, month: 9, lat: 38.49, lon: 106.23, city: "银川") }
+        let second = [17, 18].map { visit(day: $0, month: 9, lat: 36.06, lon: 103.83, city: "兰州") }
+        #expect(TripFinder.find(home + first + second).count == 2)
+    }
+
     @Test func aJumpAcrossTheWorldIsAnotherTrip() {
         let tokyo = [20, 21].map { visit(day: $0, lat: 35.68, lon: 139.76, city: "東京", code: "JP") }
         let paris = [22, 23].map { visit(day: $0, lat: 48.86, lon: 2.35, city: "Paris", code: "FR") }

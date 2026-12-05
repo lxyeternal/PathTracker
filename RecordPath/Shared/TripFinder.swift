@@ -100,8 +100,12 @@ enum TripFinder {
                     calendar.date(byAdding: .day, value: offset, to: previous).map(homeDays.contains) ?? false
                 }
                 // A jump to another part of the world is another trip, even on the next day.
-                let jumped = centre(of: awayDays[previous] ?? []).distance(from: centre(of: awayDays[day] ?? [])) > 2_500_000
-                if gap > 2 || wentHome || jumped { close() }
+                let apart = centre(of: awayDays[previous] ?? []).distance(from: centre(of: awayDays[day] ?? []))
+                let jumped = apart > 2_500_000
+                // Quiet days in the same far-off place, with no sign of going home, are still the
+                // same stay: a few days without photos in 银川 don't make two trips there.
+                let quietStay = gap <= 5 && apart < 100_000
+                if (gap > 2 && !quietStay) || wentHome || jumped { close() }
             }
             run.append(day)
         }

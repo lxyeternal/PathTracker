@@ -157,7 +157,9 @@ final class Trip {
 
     /// "2026年10月5日" for one day, "2026年9月22日至25日" for several. A trip ending exactly at
     /// midnight doesn't count the next day.
-    var dateRangeText: String {
+    var dateRangeText: String { Self.rangeText(interval) }
+
+    static func rangeText(_ interval: DateInterval) -> String {
         let calendar = Calendar.current
         let lastMoment = max(interval.start, interval.end.addingTimeInterval(-1))
         if calendar.isDate(interval.start, inSameDayAs: lastMoment) {

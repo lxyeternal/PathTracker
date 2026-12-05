@@ -7,6 +7,16 @@ import CoreLocation
 
 struct TripDetailView: View {
     @Bindable var trip: Trip
+
+    var body: some View {
+        // The page reads the trip's days once, so new dates (an edit, a merge) build it afresh.
+        TripDetailContent(trip: trip)
+            .id([trip.startDate, trip.endDate ?? .distantFuture])
+    }
+}
+
+private struct TripDetailContent: View {
+    @Bindable var trip: Trip
     @Environment(\.modelContext) private var context
     @Environment(\.dismiss) private var dismiss
     @Environment(LocationEngine.self) private var engine
@@ -21,6 +31,9 @@ struct TripDetailView: View {
     @State private var showingEdit = false
     @State private var confirmingEnd = false
     @State private var confirmingDelete = false
+    @State private var merging: Trip?
+    @Query(filter: #Predicate<Trip> { $0.activityRaw == nil && $0.endDate != nil }, sort: \Trip.startDate)
+    private var finishedTrips: [Trip]
     @State private var isImporting = false
     /// Photos in the library from the trip's days, read on the device.
     @State private var libraryPhotos: [PHAsset] = []
@@ -90,6 +103,15 @@ struct TripDetailView: View {
                               preview: SharePreview("\(trip.title).gpx")) {
                         Label("导出 GPX", systemImage: "square.and.arrow.up")
                     }
+                    if !neighbours.isEmpty {
+                        Divider()
+                        ForEach(neighbours) { other in
+                            Button { merging = other } label: {
+                                Label("与“\(other.title)”合并", systemImage: "arrow.triangle.merge")
+                                Text(other.dateRangeText)
+                            }
+                        }
+                    }
                     Divider()
                     Button(trip.isRecording ? "删除记录" : "删除旅程", systemImage: "trash", role: .destructive) { confirmingDelete = true }
                 }
@@ -119,7 +141,45 @@ struct TripDetailView: View {
         } message: {
             Text("照片和备注会被删除，轨迹和地点仍保留在每天的记录里。")
         }
+        .confirmationDialog("把“\(merging?.title ?? "")”并进这段旅程？", isPresented: Binding(
+            get: { merging != nil }, set: { if !$0 { merging = nil } }), titleVisibility: .visible, presenting: merging) { other in
+            Button("合并") { merge(other) }
+        } message: { other in
+            Text("合并后是\(Self.mergedRange(trip, other))，两段的照片和备注都会留下。")
+        }
         .onChange(of: pickerItems) { _, items in importPhotos(items) }
+    }
+
+    /// The finished trips just before and just after this one, within a few days of it, that it
+    /// could be joined with: often one stay split in two where no photos were taken.
+    private var neighbours: [Trip] {
+        guard !trip.isRecording, !trip.isActive else { return [] }
+        let others = finishedTrips.filter { $0.id != trip.id }
+        let reach: TimeInterval = 6 * 86_400
+        let before = others.last { $0.interval.end <= trip.startDate && trip.startDate.timeIntervalSince($0.interval.end) <= reach }
+        let after = others.first { $0.startDate >= trip.interval.end && $0.startDate.timeIntervalSince(trip.interval.end) <= reach }
+        return [before, after].compactMap { $0 }
+    }
+
+    private static func mergedRange(_ a: Trip, _ b: Trip) -> String {
+        Trip.rangeText(DateInterval(start: min(a.startDate, b.startDate), end: max(a.interval.end, b.interval.end)))
+    }
+
+    /// Keeps this trip's name, stretches it over both, and brings the other's photos and notes in.
+    private func merge(_ other: Trip) {
+        let start = min(trip.startDate, other.startDate)
+        let end = max(trip.interval.end, other.interval.end)
+        for photo in other.photos ?? [] { photo.trip = trip }
+        let note = other.notes.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !note.isEmpty {
+            trip.notes = trip.notes.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? note : trip.notes + "\n\n" + note
+        }
+        PostcardMail.cancel(for: other.id)
+        context.delete(other)
+        trip.startDate = start
+        trip.endDate = end
+        try? context.save()
+        UINotificationFeedbackGenerator().notificationOccurred(.success)
     }
 
     /// The trip day by day, each day opening its full timeline.

@@ -6,6 +6,16 @@ What changed in each version of Waytrace: what's new, what was adjusted and what
 
 ---
 
+## 1.1.1 · In progress
+
+**Added**
+
+- A trip's “…” menu can merge it with a trip a few days before or after: it keeps this trip's name, joins the dates and keeps the photos and notes of both.
+
+**Changed**
+
+- Trips found from photos stay one trip when a few days in the same city have no photos, instead of splitting in two (a week in Yinchuan with two days without photos, say).
+
 ## 1.1.0 · 2026-12-05
 
 **Added**
