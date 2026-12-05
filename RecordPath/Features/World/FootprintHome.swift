@@ -26,22 +26,36 @@ struct FootprintGlobe: View {
     let dots: [MapDot]
     let home: CLLocationCoordinate2D?
     let cities: [CitySummary]
+    /// Faces China instead of home when the page is counting China.
+    var china = false
 
     @State private var position: MapCameraPosition
     @State private var arrived = false
+    /// How far it has been spun east or west by a swipe, in degrees of longitude.
+    @State private var spin: Double = 0
+    @State private var spinAtStart: Double = 0
+    /// Decided at the start of each drag: a sideways one turns the Earth, an upright one is
+    /// left to the page's scrolling.
+    @State private var dragIsSideways: Bool?
 
     /// From this far out the Earth is a whole ball in the frame.
     private static let distance: CLLocationDistance = 23_000_000
 
-    init(dots: [MapDot], home: CLLocationCoordinate2D?, cities: [CitySummary]) {
+    init(dots: [MapDot], home: CLLocationCoordinate2D?, cities: [CitySummary], china: Bool = false) {
         self.dots = dots
         self.home = home
         self.cities = cities
-        let center = Self.center(home: home, dots: dots)
+        self.china = china
+        let center = china ? Self.chinaCenter : Self.center(home: home, dots: dots)
         // Starts turned a little to the west and settles on home, as if the globe had been spun.
         _position = State(initialValue: .camera(MapCamera(centerCoordinate: CLLocationCoordinate2D(latitude: center.latitude, longitude: center.longitude - 60),
                                                           distance: Self.distance)))
     }
+
+    /// China seen whole, a little south of its middle like home.
+    private static let chinaCenter = CLLocationCoordinate2D(latitude: 27, longitude: 104)
+
+    private var facing: CLLocationCoordinate2D { china ? Self.chinaCenter : Self.center(home: home, dots: dots) }
 
     private static func center(home: CLLocationCoordinate2D?, dots: [MapDot]) -> CLLocationCoordinate2D {
         // A little south of home, so home sits in the upper half where the eye lands.
@@ -98,13 +112,36 @@ struct FootprintGlobe: View {
         .environment(\.colorScheme, .dark)
         // The map itself takes no touches, so the whole area is made the button's.
         .contentShape(.rect)
+        // A sideways swipe turns the Earth, and it runs on a little after the finger lifts.
+        // Only a sideways one: an upright swipe is left to the page's scrolling.
+        .overlay { Color.clear.contentShape(.rect).gesture(SidewaysPan { phase, translation, velocity in
+            switch phase {
+            case .began:
+                spinAtStart = spin
+                dragIsSideways = true
+            case .changed:
+                spin = spinAtStart - translation * Self.degreesPerPoint
+                position = camera(spin: spin)
+            case .ended:
+                dragIsSideways = nil
+                // Carried on as far as the finger was moving, settling slowly.
+                spin -= max(-120, min(120, velocity * 0.25 * Self.degreesPerPoint))
+                withAnimation(.smooth(duration: 1.4)) { position = camera(spin: spin) }
+            }
+        }) }
+        .sensoryFeedback(.impact(weight: .light, intensity: 0.5), trigger: dragIsSideways) { _, sideways in sideways == true }
         .task {
             guard !arrived else { return }
             arrived = true
             try? await Task.sleep(for: .milliseconds(250))
             withAnimation(.smooth(duration: 2.8)) {
-                position = .camera(MapCamera(centerCoordinate: Self.center(home: home, dots: dots), distance: Self.distance))
+                position = .camera(MapCamera(centerCoordinate: facing, distance: Self.distance))
             }
+        }
+        // Switching between the world and China turns it back to face the one chosen.
+        .onChange(of: china) {
+            spin = 0
+            withAnimation(.smooth(duration: 1.2)) { position = camera(spin: 0) }
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("全部足迹")
@@ -112,14 +149,27 @@ struct FootprintGlobe: View {
     }
 
     static let glow = FootprintNight.glow
+
+    /// A swipe across the whole globe turns it about a third of the way round.
+    private static let degreesPerPoint = 0.35
+
+    private func camera(spin: Double) -> MapCameraPosition {
+        let center = facing
+        var longitude = (center.longitude + spin).truncatingRemainder(dividingBy: 360)
+        if longitude > 180 { longitude -= 360 } else if longitude < -180 { longitude += 360 }
+        return .camera(MapCamera(centerCoordinate: CLLocationCoordinate2D(latitude: center.latitude, longitude: longitude),
+                                 distance: Self.distance))
+    }
 }
 
 /// The counts as figures written on the night: no tiles around them. A switch above them
 /// turns the page from the whole world to China, and under them is how much of it has been
 /// seen and how far that was.
-struct FootprintFigures: View {
+struct FootprintFigures<Places: View>: View {
     @Binding var scope: ExploreProgress.Scope
     let progress: ExploreProgress
+    /// The countries, between the figures and how much has been explored.
+    @ViewBuilder var places: Places
 
     var body: some View {
         VStack(spacing: 14) {
@@ -136,6 +186,7 @@ struct FootprintFigures: View {
                 figure(progress.days, Text(verbatim: daysHeading))
             }
             .padding(.vertical, 6)
+            places.padding(.bottom, 8)
             explored
         }
         .animation(.snappy, value: scope)
@@ -163,38 +214,34 @@ struct FootprintFigures: View {
         .sensoryFeedback(.selection, trigger: scope)
     }
 
-    /// The share explored, what it is a share of, and the distance behind it.
+    /// The share explored, a row of fine ticks lit in gold for it, and the distance behind it.
     private var explored: some View {
-        VStack(spacing: 8) {
-            HStack(alignment: .firstTextBaseline, spacing: 6) {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .firstTextBaseline) {
                 Text(scope == .world ? "已探索世界" : "已探索中国")
-                    .font(.footnote).foregroundStyle(FootprintNight.secondary)
+                    .font(.subheadline).foregroundStyle(.white.opacity(0.85))
+                Spacer(minLength: 8)
                 Text(verbatim: progress.shareText)
-                    .font(.system(.title3, design: .rounded, weight: .semibold))
+                    .font(.system(size: 26, weight: .semibold, design: .rounded))
                     .foregroundStyle(FootprintNight.glow)
                     .contentTransition(.numericText())
+            }
+            ExploreTicks(share: progress.share, started: progress.reached > 0)
+                .frame(height: 16)
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                if progress.distance >= 1_000 {
+                    Text(scope == .world
+                         ? String(localized: "走过 \(Format.distance(progress.distance))，约绕地球 \(progress.lapsText) 圈", bundle: .appLanguage)
+                         : String(localized: "在中国走过 \(Format.distance(progress.distance))，约横穿中国 \(progress.lapsText) 次", bundle: .appLanguage))
+                        .lineLimit(1).minimumScaleFactor(0.8)
+                        .contentTransition(.opacity)
+                }
                 Spacer(minLength: 8)
                 Text(verbatim: "\(progress.reached.formatted(.number.locale(appLocale))) / \(progress.total.formatted(.number.locale(appLocale)))")
-                    .font(.footnote).monospacedDigit().foregroundStyle(FootprintNight.tertiary)
+                    .monospacedDigit()
                     .contentTransition(.numericText())
             }
-            GeometryReader { bar in
-                ZStack(alignment: .leading) {
-                    Capsule().fill(.white.opacity(0.1))
-                    // Never less than a dot: one country in 243 is still a start.
-                    Capsule().fill(FootprintNight.glow)
-                        .frame(width: progress.reached > 0 ? max(6, bar.size.width * progress.share) : 0)
-                }
-            }
-            .frame(height: 3)
-            if progress.distance >= 1_000 {
-                Text(scope == .world
-                     ? String(localized: "走过 \(Format.distance(progress.distance))，约绕地球 \(progress.lapsText) 圈", bundle: .appLanguage)
-                     : String(localized: "在中国走过 \(Format.distance(progress.distance))，约横穿中国 \(progress.lapsText) 次", bundle: .appLanguage))
-                    .font(.footnote).foregroundStyle(FootprintNight.secondary)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .contentTransition(.opacity)
-            }
+            .font(.footnote).foregroundStyle(FootprintNight.secondary)
         }
         .padding(.horizontal, 4)
         .accessibilityElement(children: .combine)
@@ -203,7 +250,7 @@ struct FootprintFigures: View {
     private func figure(_ value: Int, _ label: Text) -> some View {
         VStack(spacing: 2) {
             Text(value, format: .number)
-                .font(.system(size: 34, weight: .light, design: .rounded))
+                .font(.system(size: 30, weight: .semibold, design: .rounded))
                 .foregroundStyle(.white)
                 .monospacedDigit()
                 .contentTransition(.numericText())
@@ -218,6 +265,60 @@ struct FootprintFigures: View {
         }
         .frame(maxWidth: .infinity)
         .accessibilityElement(children: .combine)
+    }
+}
+
+/// The share explored as a row of fine ticks, as many lit in gold as it comes to: never fewer
+/// than one once you've been somewhere.
+private struct ExploreTicks: View {
+    let share: Double
+    let started: Bool
+
+    var body: some View {
+        GeometryReader { proxy in
+            let count = max(1, Int((proxy.size.width + 4) / 6))
+            let lit = started ? max(1, Int((share * Double(count)).rounded())) : 0
+            HStack(spacing: 0) {
+                ForEach(0..<count, id: \.self) { index in
+                    Capsule()
+                        .fill(index < lit ? FootprintNight.glow : .white.opacity(0.12))
+                        .frame(width: 2)
+                        .shadow(color: index < lit ? FootprintNight.glow.opacity(0.7) : .clear, radius: 3)
+                        .frame(maxWidth: .infinity)
+                }
+            }
+            .animation(.smooth(duration: 0.6), value: lit)
+        }
+        .accessibilityHidden(true)
+    }
+}
+
+/// A country's flag on a flat round badge: the whole flag, small, on a plain disc.
+struct RoundFlag: View {
+    let flag: String
+    var size: CGFloat = 40
+    /// The colour of whatever it sits on, for the thin ring that parts it from the one beside.
+    var ring: Color = .black
+
+    var body: some View {
+        Text(flag)
+            .font(.system(size: size * 0.5))
+            .frame(width: size, height: size)
+            .background(Color(white: 0.15), in: .circle)
+            .overlay(Circle().strokeBorder(.white.opacity(0.1), lineWidth: 0.5))
+            .padding(2)
+            .background(ring, in: .circle)
+    }
+}
+
+/// A country as a small flat round flag, one of a row swiped through.
+struct CountryCoin: View {
+    let country: CountrySummary
+
+    var body: some View {
+        RoundFlag(flag: country.flag, size: 38, ring: .clear)
+            .contentShape(.circle)
+            .accessibilityLabel(Text(verbatim: country.name))
     }
 }
 
@@ -240,36 +341,6 @@ struct NightHeader<Trailing: View>: View {
     }
 }
 
-/// A country by its flag, standing on the night with nothing around it.
-struct CountryFlag: View {
-    let country: CountrySummary
-
-    var body: some View {
-        VStack(spacing: 8) {
-            Text(country.flag)
-                .font(.system(size: 50))
-                .shadow(color: .black.opacity(0.5), radius: 8, y: 4)
-                .frame(height: 56)
-            VStack(spacing: 1) {
-                // A long name takes a second line; shrunk to fit one, it sat beside the others
-                // in a smaller type.
-                Text(country.name)
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(.white)
-                    .multilineTextAlignment(.center)
-                    .lineLimit(2)
-                    .minimumScaleFactor(0.9)
-                    .fixedSize(horizontal: false, vertical: true)
-                Text("\(country.days.count) 天")
-                    .font(.caption2)
-                    .foregroundStyle(FootprintNight.secondary)
-            }
-        }
-        .frame(width: 76)
-        .contentShape(.rect)
-    }
-}
-
 /// One of the things you collect along the way: the passport, the visas, the places worth a
 /// lifetime and the blind box. Four of them side by side, alike, each with its own small picture.
 struct CollectionTile<Art: View>: View {
@@ -284,7 +355,7 @@ struct CollectionTile<Art: View>: View {
                 .frame(height: 64, alignment: .leading)
             Spacer(minLength: 12)
             Text(value)
-                .font(.system(size: 24, weight: .light, design: .rounded))
+                .font(.system(size: 22, weight: .semibold, design: .rounded))
                 .foregroundStyle(.white)
                 .monospacedDigit()
                 .lineLimit(1)
@@ -362,7 +433,7 @@ struct FootprintCollections: View {
                 Text(title).font(.subheadline.weight(.semibold)).foregroundStyle(FootprintNight.secondary)
                 Spacer(minLength: 4)
                 Text(verbatim: "\(count)")
-                    .font(.system(size: 26, weight: .light, design: .rounded))
+                    .font(.system(size: 24, weight: .semibold, design: .rounded))
                     .foregroundStyle(LinearGradient(colors: [Color(red: 1, green: 0.86, blue: 0.5), .orange], startPoint: .top, endPoint: .bottom))
                     .contentTransition(.numericText())
                 Text(verbatim: "/ 100").font(.caption.weight(.medium)).foregroundStyle(FootprintNight.tertiary)
@@ -400,8 +471,16 @@ struct FootprintCollections: View {
                 .shadow(color: .black.opacity(0.5), radius: 6, y: 3)
         } text: {
             Text("护照与印章").font(.headline).foregroundStyle(.white)
-            // English names three counts in more words than fit one line beside the stamps.
-            Text(passportNote).font(.footnote).foregroundStyle(FootprintNight.secondary).lineLimit(2)
+            // Abroad on one line, at home on the next: three counts on one line ran onto a
+            // second at its last number.
+            VStack(alignment: .leading, spacing: 1) {
+                Text(entriesNote)
+                Text(homeNote)
+            }
+            .font(.footnote)
+            .lineLimit(1)
+            .minimumScaleFactor(0.85)
+            .foregroundStyle(FootprintNight.secondary)
         } trailing: {
             ZStack(alignment: .trailing) {
                 ForEach(Array(latestStamps.enumerated()), id: \.element.id) { index, stamp in
@@ -423,11 +502,13 @@ struct FootprintCollections: View {
             Text(visaNote).font(.footnote).foregroundStyle(FootprintNight.secondary)
         } trailing: {
             if validVisas > 0 {
-                VStack(alignment: .trailing, spacing: 0) {
-                    Text("\(validVisas)")
-                        .font(.system(size: 28, weight: .light, design: .rounded))
-                        .foregroundStyle(.white)
-                    Text("张有效").font(.caption2).foregroundStyle(FootprintNight.secondary)
+                VStack(alignment: .trailing, spacing: 6) {
+                    validFlags
+                    Text("\(validVisas) 张有效")
+                        .font(.caption)
+                        .monospacedDigit()
+                        .foregroundStyle(FootprintNight.secondary)
+                        .lineLimit(1)
                 }
             }
         }
@@ -437,9 +518,43 @@ struct FootprintCollections: View {
         book.passport.filter { $0.kind == .entry }.count + book.provinces.count + book.cities.count + book.specials.count
     }
 
-    private var passportNote: String {
-        String(localized: "入境 \(book.passport.filter { $0.kind == .entry }.count) · 省份 \(book.provinces.count) · 城市 \(book.cities.count)", bundle: .appLanguage)
+    private var entriesNote: String {
+        String(localized: "入境 \(book.passport.filter { $0.kind == .entry }.count)", bundle: .appLanguage)
     }
+
+    private var homeNote: String {
+        String(localized: "省份 \(book.provinces.count) · 城市 \(book.cities.count)", bundle: .appLanguage)
+    }
+
+    /// Where the visas still in date let you go, one flag each, laid over one another: the
+    /// first few, then how many more. A Schengen visa shows Europe's.
+    private var validFlags: some View {
+        var seen = Set<String>()
+        let codes = documents.sorted
+            .filter { $0.kind != .passport && !$0.isExpired }
+            .map { $0.isSchengen ? "EU" : $0.country }
+            .filter { seen.insert($0).inserted }
+        let shown = codes.prefix(Self.visaFlagsShown)
+        let more = codes.count - shown.count
+        return HStack(spacing: -7) {
+            ForEach(Array(shown.enumerated()), id: \.element) { index, code in
+                RoundFlag(flag: .flag(for: code), size: 24, ring: Color(white: 0.07))
+                    .zIndex(Double(Self.visaFlagsShown - index))
+            }
+            if more > 0 {
+                Text(verbatim: "+\(more)")
+                    .font(.caption2.weight(.semibold)).monospacedDigit()
+                    .foregroundStyle(.white.opacity(0.75))
+                    .frame(width: 24, height: 24)
+                    .background(Color(white: 0.15), in: .circle)
+                    .padding(2)
+                    .background(Color(white: 0.07), in: .circle)
+            }
+        }
+        .accessibilityHidden(true)
+    }
+
+    private static let visaFlagsShown = 3
 
     private var validVisas: Int { documents.all.filter { $0.kind != .passport && !$0.isExpired }.count }
 
@@ -573,13 +688,7 @@ struct CityCard: View {
         }
         .frame(width: Self.size.width, height: Self.size.height)
         .clipShape(.rect(cornerRadius: 12, style: .continuous))
-        .overlay {
-            Circle()
-                .fill(FootprintNight.glow)
-                .frame(width: 7, height: 7)
-                .shadow(color: FootprintNight.glow, radius: 6)
-                .offset(y: -22)
-        }
+        .overlay { CityBeacon().offset(y: -28) }
         .contentShape(.rect(cornerRadius: 12, style: .continuous))
         .task(id: city.key) {
             if let image = await Self.snapshot(of: city) {
@@ -603,6 +712,24 @@ struct CityCard: View {
         guard let image = try? await MKMapSnapshotter(options: options).start().image else { return nil }
         cache.setObject(image, forKey: key)
         return image
+    }
+}
+
+/// Where the city is on its card: a bright bead ringed in light, like a lamp seen from above.
+private struct CityBeacon: View {
+    var body: some View {
+        let glow = FootprintNight.glow
+        ZStack {
+            Circle().fill(RadialGradient(colors: [glow.opacity(0.32), glow.opacity(0)], center: .center, startRadius: 4, endRadius: 22))
+                .frame(width: 44, height: 44)
+            Circle().strokeBorder(glow.opacity(0.55), lineWidth: 1)
+                .frame(width: 24, height: 24)
+            Circle().fill(glow)
+                .frame(width: 11, height: 11)
+                .overlay(Circle().strokeBorder(.white.opacity(0.95), lineWidth: 2))
+                .shadow(color: glow.opacity(0.9), radius: 5)
+        }
+        .accessibilityHidden(true)
     }
 }
 
@@ -659,4 +786,37 @@ struct SightPoster: View {
 struct CityRoute: Hashable {
     let key: String
     let name: String
+}
+
+/// A pan that starts only when the finger moves more sideways than up or down, so the page
+/// around it still scrolls.
+private struct SidewaysPan: UIGestureRecognizerRepresentable {
+    enum Phase { case began, changed, ended }
+    let action: (Phase, CGFloat, CGFloat) -> Void
+
+    func makeUIGestureRecognizer(context: Context) -> UIPanGestureRecognizer {
+        let pan = UIPanGestureRecognizer()
+        pan.delegate = context.coordinator
+        return pan
+    }
+
+    func handleUIGestureRecognizerAction(_ pan: UIPanGestureRecognizer, context: Context) {
+        let view = pan.view
+        switch pan.state {
+        case .began: action(.began, pan.translation(in: view).x, 0)
+        case .changed: action(.changed, pan.translation(in: view).x, 0)
+        case .ended, .cancelled: action(.ended, pan.translation(in: view).x, pan.velocity(in: view).x)
+        default: break
+        }
+    }
+
+    func makeCoordinator(converter: CoordinateSpaceConverter) -> Coordinator { Coordinator() }
+
+    final class Coordinator: NSObject, UIGestureRecognizerDelegate {
+        func gestureRecognizerShouldBegin(_ recognizer: UIGestureRecognizer) -> Bool {
+            guard let pan = recognizer as? UIPanGestureRecognizer else { return false }
+            let velocity = pan.velocity(in: pan.view)
+            return abs(velocity.x) > abs(velocity.y) * 1.2
+        }
+    }
 }

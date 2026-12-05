@@ -19,8 +19,16 @@ struct PlacePicture: View {
     var body: some View {
         GeometryReader { proxy in
             ZStack {
-                // While the picture loads: the night it will be drawn in.
-                Color(red: 0.05, green: 0.08, blue: 0.14)
+                // While the picture loads, or if no map comes: the night with the place's mark
+                // on it, so a card is never an empty block.
+                LinearGradient(colors: [Color(red: 0.08, green: 0.12, blue: 0.21), Color(red: 0.03, green: 0.05, blue: 0.10)],
+                               startPoint: .topLeading, endPoint: .bottomTrailing)
+                    .overlay {
+                        Image(systemName: stay.isLandmark ? "star.fill" : stay.category.symbol)
+                            .font(.system(size: min(proxy.size.width, proxy.size.height) * 0.18, weight: .semibold))
+                            .foregroundStyle(.white.opacity(0.12))
+                            .offset(y: markOffset)
+                    }
                 if let photo = (stay.photos ?? []).min(by: { $0.takenAt < $1.takenAt }) {
                     PhotoThumbnail(photo: photo, square: false)
                 } else if let asset {

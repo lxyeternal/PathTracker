@@ -98,6 +98,8 @@ final class AppServices {
             DemoData.generate(in: container.mainContext)
             if ProcessInfo.processInfo.arguments.contains("-stressData") { DemoData.photoStress(in: container.mainContext) }
         }
+        // Launched with -demoWorld: travels to many countries and cities on top, to fill the rows on Places.
+        if ProcessInfo.processInfo.arguments.contains("-demoWorld") { DemoData.worldTravels(in: container.mainContext) }
         // Launched with -demoNames en, ja, zh-Hant (or zh): the sample data's names in that language.
         if let flag = ProcessInfo.processInfo.arguments.firstIndex(of: "-demoNames"), flag + 1 < ProcessInfo.processInfo.arguments.count {
             DemoData.rename(to: ProcessInfo.processInfo.arguments[flag + 1], in: container.mainContext)

@@ -13,12 +13,19 @@ What changed in each version of Waytrace: what's new, what was adjusted and what
 - A trip's “…” menu can merge it with a trip a few days before or after: it keeps this trip's name, joins the dates and keeps the photos and notes of both.
 - The last page of the Year in Review lets you choose what to share: the year poster, this year's passport (the footprint map and visa page, as in the app's passport), your roads drawn on a map, and the places you went. Pick several to share them together.
 - Sharing works the same way everywhere: one page shows the picture first, then Share. Trip postcards, milestones, province seals, the Traveller Portrait and route cards all use it.
+- The globe on Places turns with a sideways swipe without opening it, and spins on a little after you let go. Switching to China turns it to face China, and switching back to World turns it back. A tap or a pull down still opens it full screen.
 
 **Changed**
 
 - Trips found from photos stay one trip when a few days in the same city have no photos, instead of splitting in two (a week in Yinchuan with two days without photos, say).
 - The Every Road card in Stats has a lighter fade at the top and shows only the distance under its title, without repeating the days.
 - The fade at the bottom of the map on Today is softer, and the figures under it are clearer.
+- On Places, a row of round flags sits under the figures: the countries you stayed in longest first, and a last circle saying how many more there are that opens the full list. How much you've explored is now a row of fine gold ticks.
+- The figures on Places use the same bold rounded type as the rest of the app instead of a thin one.
+- Passport & Stamps takes two lines: entries on the first, provinces and cities on the second, so the last number no longer drops to a line of its own.
+- The Visa Wallet card shows where your visas still in date are for: a few small round flags laid over one another, “+” how many more, and how many are valid under them. A Schengen visa shows the EU flag.
+- On the City cards, the small yellow dot that marked the city is now a lamp: a bright bead inside a thin ring of light with a soft glow.
+- A place with no photo shows its kind of place until its map loads, instead of an empty block.
 
 **Fixed**
 

@@ -43,13 +43,12 @@ struct WorldView: View {
                         // The globe, the figures and the flags are one picture: the world at
                         // night with what you've seen of it written across the sky.
                         VStack(spacing: 18) {
-                            FootprintFigures(scope: $scope, progress: progress)
+                            FootprintFigures(scope: $scope, progress: progress) { places }
                                 .padding(.top, 4)
                                 .task(id: stays.count) {
                                     await RouteAtlas.shared.load()
                                     travelled = ExploreProgress.distances(lines: RouteAtlas.shared.lines, stays: stays)
                                 }
-                            if !insights.countries.isEmpty { countries.padding(.top, 10) }
                         }
                         FootprintCollections(book: summaries.stamps)
                         if !insights.cities.isEmpty { cities }
@@ -131,7 +130,8 @@ struct WorldView: View {
         Button { showingMap = true } label: {
             FootprintGlobe(dots: summaries.dots,
                            home: insights.frequentPlaces.first?.representative.coordinate,
-                           cities: insights.cities)
+                           cities: insights.cities,
+                           china: scope == .china)
                 .frame(height: 290)
                 .frame(maxWidth: .infinity)
                 // The page's title is written in the sky above the Earth.
@@ -147,35 +147,43 @@ struct WorldView: View {
         .matchedTransitionSource(id: "world", in: namespace)
     }
 
-    /// Countries by their flags, most days first, swiped through.
-    private var countries: some View {
+    /// The countries where you stayed longest, by their round flags in one row that fits the
+    /// screen; the last circle says how many more there are and opens the whole list.
+    private var places: some View {
         let all = insights.countries
-        return VStack(alignment: .leading, spacing: 14) {
-            NightHeader(title: "国家和地区") {
-                NavigationLink(value: CountriesRoute(continent: "")) {
-                    HStack(spacing: 3) {
-                        // How many is already written under the globe.
-                        Text("全部")
-                        Image(systemName: "chevron.forward").font(.caption.weight(.semibold))
+        let shown = Array(all.prefix(Self.flagsShown))
+        let more = all.count - shown.count
+        // A full row runs edge to edge; a short one keeps to the left.
+        let full = shown.count == Self.flagsShown
+        return HStack(spacing: full ? 0 : 10) {
+            ForEach(Array(shown.enumerated()), id: \.element.id) { index, country in
+                if index > 0, full { Spacer(minLength: 4) }
+                NavigationLink(value: country) { CountryCoin(country: country) }
+                    .buttonStyle(PressableStyle())
+            }
+            if full { Spacer(minLength: 4) }
+            NavigationLink(value: CountriesRoute(continent: "")) {
+                Group {
+                    if more > 0 {
+                        Text(verbatim: "+\(more)")
+                            .font(.footnote.weight(.semibold)).monospacedDigit()
+                    } else {
+                        Image(systemName: "chevron.forward").font(.footnote.weight(.semibold))
                     }
                 }
+                .foregroundStyle(.white.opacity(0.75))
+                .frame(width: 38, height: 38)
+                .background(Circle().fill(.white.opacity(0.06)).overlay(Circle().strokeBorder(FootprintNight.hairline, lineWidth: 0.5)))
+                .padding(2)
+                .accessibilityLabel("全部")
             }
-            ScrollView(.horizontal) {
-                HStack(alignment: .top, spacing: 8) {
-                    ForEach(all.prefix(Self.countriesShown)) { country in
-                        NavigationLink(value: country) { CountryFlag(country: country) }
-                            .buttonStyle(PressableStyle())
-                    }
-                }
-                .scrollTargetLayout()
-            }
-            .scrollIndicators(.hidden)
-            .scrollTargetBehavior(.viewAligned)
-            .scrollClipDisabled()
+            .buttonStyle(PressableStyle())
+            if !full { Spacer(minLength: 0) }
         }
+        .padding(.horizontal, 4)
     }
 
-    private static let countriesShown = 20
+    private static let flagsShown = 6
 
     /// Cities as small night maps, most days first.
     private var cities: some View {

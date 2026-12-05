@@ -373,6 +373,60 @@ private extension CLLocationCoordinate2D {
 
 #if DEBUG
 extension DemoData {
+    /// Made-up travels over the last few years, a few days in each of many cities around the
+    /// world, as if found from photos: enough countries and cities to fill the rows on Places.
+    /// Added once, on top of whatever is there.
+    @MainActor
+    static func worldTravels(in context: ModelContext) {
+        let marker = "FR"
+        let existing = (try? context.fetchCount(FetchDescriptor<Stay>(predicate: #Predicate { $0.countryCode == marker }))) ?? 0
+        guard existing == 0 else { return }
+        // Country, city, region, latitude, longitude, days.
+        let cities: [(String, String, String, Double, Double, Int)] = [
+            ("CN", "成都", "中国四川成都", 30.66, 104.06, 4), ("CN", "西安", "中国陕西西安", 34.34, 108.94, 3),
+            ("CN", "厦门", "中国福建厦门", 24.48, 118.09, 3), ("CN", "昆明", "中国云南昆明", 25.04, 102.71, 2),
+            ("CN", "大理", "中国云南大理", 25.61, 100.27, 3), ("CN", "广州", "中国广东广州", 23.13, 113.26, 2),
+            ("CN", "重庆", "中国重庆", 29.56, 106.55, 3), ("CN", "青岛", "中国山东青岛", 36.07, 120.38, 2),
+            ("HK", "香港", "香港", 22.30, 114.17, 3), ("TW", "台北", "台湾台北", 25.03, 121.56, 4),
+            ("KR", "首尔", "首尔", 37.57, 126.98, 4), ("KR", "釜山", "釜山", 35.18, 129.08, 2),
+            ("TH", "曼谷", "Bangkok", 13.75, 100.50, 4), ("TH", "清迈", "Chiang Mai", 18.79, 98.98, 3),
+            ("SG", "新加坡", "Singapore", 1.29, 103.85, 3), ("MY", "吉隆坡", "Kuala Lumpur", 3.14, 101.69, 2),
+            ("VN", "河内", "Hà Nội", 21.03, 105.85, 3), ("ID", "巴厘岛", "Bali", -8.65, 115.22, 5),
+            ("FR", "巴黎", "Paris", 48.86, 2.35, 5), ("IT", "罗马", "Roma", 41.90, 12.50, 3),
+            ("IT", "佛罗伦萨", "Firenze", 43.77, 11.26, 2), ("ES", "巴塞罗那", "Barcelona", 41.39, 2.17, 3),
+            ("GB", "伦敦", "London", 51.51, -0.13, 4), ("CH", "因特拉肯", "Interlaken", 46.69, 7.86, 2),
+            ("US", "旧金山", "San Francisco, CA", 37.77, -122.42, 4), ("US", "纽约", "New York, NY", 40.71, -74.01, 5),
+            ("AU", "悉尼", "Sydney NSW", -33.87, 151.21, 4), ("NZ", "皇后镇", "Queenstown", -45.03, 168.66, 3),
+        ]
+        var generator = SystemRandomNumberGenerator()
+        let calendar = Calendar.current
+        // From about two months back, a trip every few weeks going back in time.
+        var start = calendar.date(byAdding: .day, value: -60, to: calendar.startOfDay(for: Date())) ?? Date()
+        for city in cities {
+            for day in 0..<city.5 {
+                guard let date = calendar.date(byAdding: .day, value: day, to: start) else { continue }
+                for visit in 0..<3 {
+                    let arrival = date.addingTimeInterval(Double(9 + visit * 4) * 3600 + Double.random(in: 0...1800, using: &generator))
+                    let coordinate = CLLocationCoordinate2D(latitude: city.3 + Double.random(in: -0.04...0.04, using: &generator),
+                                                            longitude: city.4 + Double.random(in: -0.04...0.04, using: &generator))
+                    let stay = Stay(arrival: arrival, coordinate: coordinate)
+                    stay.departure = arrival.addingTimeInterval(Double.random(in: 1800...7200, using: &generator))
+                    stay.sourceRaw = PhotoFootprints.source
+                    stay.countryCode = city.0
+                    stay.country = city.0
+                    stay.city = city.1
+                    stay.region = city.2
+                    stay.tagState = .tagged
+                    context.insert(stay)
+                }
+            }
+            start = calendar.date(byAdding: .day, value: -(city.5 + 18), to: start) ?? start
+        }
+        try? context.save()
+    }
+}
+
+extension DemoData {
     /// Thousands of named photo visits over ten years and dozens of cities, like a big library
     /// after import, for checking the app stays smooth.
     @MainActor
