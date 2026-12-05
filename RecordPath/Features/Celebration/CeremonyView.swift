@@ -150,7 +150,7 @@ private struct MilestoneCeremony: View {
     @State private var appeared = false
     @State private var burst: Date?
     @State private var flash = false
-    @State private var share: Image?
+    @State private var share: UIImage?
 
     var body: some View {
         let colors = milestone.kind.colors
@@ -262,7 +262,7 @@ private struct PlaceCeremony: View {
     @State private var pulse = false
     @State private var ripple = false
     @State private var burst: Date?
-    @State private var share: Image?
+    @State private var share: UIImage?
 
     /// Cities light themselves; countries and provinces are lit by hand.
     private var isHeld: Bool { item.kind != .city }
@@ -480,7 +480,7 @@ private struct StampCeremony: View {
     @State private var shake: CGFloat = 0
     @State private var splash: Date?
     @State private var appeared = false
-    @State private var share: Image?
+    @State private var share: UIImage?
     /// Ready for the finger: the seal has been inked, the date has stopped rolling.
     @State private var ready = false
     // Seal
@@ -1054,7 +1054,7 @@ private struct ReunionCeremony: View {
     @State private var shown = false
     @State private var days = 0
     @State private var counted = false
-    @State private var share: Image?
+    @State private var share: UIImage?
 
     private let warm = Color(red: 1, green: 0.78, blue: 0.5)
     private var totalDays: Int {
@@ -1188,7 +1188,7 @@ private struct PostcardCeremony: View {
     @State private var content: PostcardContent?
     @State private var landed = false
     @State private var flipped = false
-    @State private var share: Image?
+    @State private var share: UIImage?
 
     var body: some View {
         ZStack {
@@ -1279,13 +1279,13 @@ private struct PostcardCeremony: View {
 private struct CeremonyActions: View {
     let isLit: Bool
     let isLast: Bool
-    let share: Image?
+    let share: UIImage?
     let next: () -> Void
 
     var body: some View {
         HStack(spacing: 12) {
             if let share {
-                ShareLink(item: share, preview: SharePreview(AppInfo.name, image: share)) {
+                ShareImageButton(card: { ShareImage(id: "ceremony", title: AppInfo.name, image: share) }) {
                     Image(systemName: "square.and.arrow.up")
                         .font(.headline)
                         .frame(width: 54, height: 54)
@@ -1384,7 +1384,7 @@ private struct Confetti: View {
 /// The picture shared from a ceremony.
 enum CeremonyShareCard {
     @MainActor
-    static func render<Art: View>(title: String, subtitle: String, @ViewBuilder art: () -> Art) -> Image? {
+    static func render<Art: View>(title: String, subtitle: String, @ViewBuilder art: () -> Art) -> UIImage? {
         let card = VStack(spacing: 18) {
             art()
             VStack(spacing: 6) {
@@ -1401,7 +1401,7 @@ enum CeremonyShareCard {
         .environment(\.locale, appLocale)
         let renderer = ImageRenderer(content: card)
         renderer.scale = 3
-        return renderer.uiImage.map { Image(uiImage: $0) }
+        return renderer.uiImage
     }
 }
 

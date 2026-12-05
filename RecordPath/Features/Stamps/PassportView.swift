@@ -1088,3 +1088,41 @@ struct PassportCard: View {
         .background(.background.secondary, in: .rect(cornerRadius: 14, style: .continuous))
     }
 }
+
+/// The passport lying open, as a picture to share: the atlas inside the cover above, a page of
+/// stamps below, the cover's leather round both, as the book shows them on the Footprints page.
+struct PassportSpread: View {
+    let book: StampBook
+    let stamps: [Stamp]
+    let theme: PassportTheme
+
+    private static let rim: CGFloat = 5
+
+    /// How tall the open book is at a width.
+    static func height(width: CGFloat) -> CGFloat { (width - 2 * rim) / PassportBook.pageAspect * 2 + 2 * rim }
+
+    var body: some View {
+        GeometryReader { proxy in
+            let pageWidth = proxy.size.width - 2 * Self.rim
+            let pageHeight = pageWidth / PassportBook.pageAspect
+            VStack(spacing: 0) {
+                PassportAtlasPage(book: book, theme: theme)
+                    .frame(width: pageWidth, height: pageHeight)
+                    .clipShape(UnevenRoundedRectangle(cornerRadii: .init(topLeading: 12, topTrailing: 12)))
+                    .overlay(alignment: .bottom) { crease(top: false) }
+                PassportStampPage(stamps: Array(stamps.prefix(PassportBook.perPage)), number: 1, theme: theme, onSelect: { _ in })
+                    .frame(width: pageWidth, height: pageHeight)
+                    .clipShape(UnevenRoundedRectangle(cornerRadii: .init(bottomLeading: 12, bottomTrailing: 12)))
+                    .overlay(alignment: .top) { crease(top: true) }
+            }
+            .padding(Self.rim)
+            .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(theme.leather.gradient))
+        }
+    }
+
+    private func crease(top: Bool) -> some View {
+        LinearGradient(colors: [.black.opacity(0.16), .black.opacity(0.04), .clear],
+                       startPoint: top ? .top : .bottom, endPoint: top ? .bottom : .top)
+            .frame(height: 18)
+    }
+}

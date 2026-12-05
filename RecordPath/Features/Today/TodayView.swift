@@ -278,8 +278,8 @@ struct DayContentView: View {
                          twoFingers: true, moved: $mapMoved, recentre: mapRecentre)
                     // The route is framed in the clear middle, below the title and above the figures.
                     .safeAreaPadding(.top, 104)
-                    .safeAreaPadding(.bottom, 124)
-                    .overlay(Color.black.opacity(0.16).allowsHitTesting(false))
+                    .safeAreaPadding(.bottom, 110)
+                    .overlay(Color.black.opacity(0.08).allowsHitTesting(false))
                     .simultaneousGesture(TapGesture().onEnded {
                         opensReplay = false
                         showingFullMap = true
@@ -291,9 +291,12 @@ struct DayContentView: View {
 
             VStack(spacing: 0) {
                 Spacer(minLength: 0)
-                LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: Color(.systemBackground).opacity(0.9), location: 0.36),
-                                       .init(color: Color(.systemBackground), location: 0.58)], startPoint: .top, endPoint: .bottom)
-                    .frame(height: 176)
+                // A late, soft fade: the map runs on under the figures and only meets the page
+                // at its very edge.
+                LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: Color(.systemBackground).opacity(0.66), location: 0.4),
+                                       .init(color: Color(.systemBackground).opacity(0.94), location: 0.74),
+                                       .init(color: Color(.systemBackground), location: 1)], startPoint: .top, endPoint: .bottom)
+                    .frame(height: 160)
             }
             .allowsHitTesting(false)
 
@@ -332,9 +335,9 @@ struct DayContentView: View {
                 }
             }
             .padding(.horizontal, 20)
-            .padding(.bottom, 14)
+            .padding(.bottom, 10)
         }
-        .frame(height: 440)
+        .frame(height: 460)
         .clipped()
         // Read here so the map, built as it opens, sees the choice just made and not the last one.
         .onChange(of: opensReplay) {}
@@ -374,6 +377,8 @@ struct DayContentView: View {
                     .contentTransition(.numericText())
             }
         }
+        // Legible on the map now that the fade under them is lighter.
+        .shadow(color: .black.opacity(0.5), radius: 8)
         .animation(.smooth, value: activity)
         .accessibilityElement(children: .combine)
     }

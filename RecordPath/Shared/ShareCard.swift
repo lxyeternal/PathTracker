@@ -148,6 +148,7 @@ struct ShareCardButton: View {
     @State private var image: UIImage?
     @State private var isRendering = false
     @State private var showingNothing = false
+    @State private var content: ShareCardContent?
 
     var body: some View {
         Button {
@@ -160,9 +161,9 @@ struct ShareCardButton: View {
             }
         }
         .disabled(isRendering)
-        .sheet(item: Binding(get: { image.map(RenderedImage.init) }, set: { if $0 == nil { image = nil } })) { rendered in
-            ShareCardPreview(image: rendered.image)
-        }
+        .shareCards(Binding(get: { image.map { [ShareImage(id: "card", title: content?.title ?? "", image: $0)] } ?? [] },
+                            set: { if $0.isEmpty { image = nil } }),
+                    note: PrivacyZones.shared.zones.isEmpty ? nil : "隐私区域内的轨迹和地点已隐藏")
         .alert("没有可以分享的内容", isPresented: $showingNothing) {
             Button("好", role: .cancel) {}
         } message: {
@@ -173,47 +174,9 @@ struct ShareCardButton: View {
     private func prepare() async {
         let content = makeContent()
         guard !content.isEmpty else { showingNothing = true; return }
+        self.content = content
         isRendering = true
         image = await content.render(colorScheme: colorScheme)
         isRendering = false
-    }
-}
-
-private struct RenderedImage: Identifiable {
-    let image: UIImage
-    var id: ObjectIdentifier { ObjectIdentifier(image) }
-}
-
-private struct ShareCardPreview: View {
-    let image: UIImage
-    @Environment(\.dismiss) private var dismiss
-
-    var body: some View {
-        NavigationStack {
-            Image(uiImage: image)
-                .resizable()
-                .scaledToFit()
-                .clipShape(.rect(cornerRadius: 20, style: .continuous))
-                .shadow(color: .black.opacity(0.15), radius: 16, y: 6)
-                .padding(24)
-                .frame(maxHeight: .infinity)
-                .navigationTitle("分享")
-                .navigationBarTitleDisplayMode(.inline)
-                .toolbar {
-                    ToolbarItem(placement: .cancellationAction) {
-                        Button("关闭", systemImage: "xmark") { dismiss() }
-                    }
-                    ToolbarItem(placement: .primaryAction) {
-                        ShareLink(item: Image(uiImage: image), preview: SharePreview(AppInfo.name, image: Image(uiImage: image)))
-                    }
-                }
-                .safeAreaInset(edge: .bottom) {
-                    if !PrivacyZones.shared.zones.isEmpty {
-                        Label("隐私区域内的轨迹和地点已隐藏", systemImage: "eye.slash")
-                            .font(.footnote).foregroundStyle(.secondary).padding(.bottom, 8)
-                    }
-                }
-        }
-        .presentationDetents([.large])
     }
 }

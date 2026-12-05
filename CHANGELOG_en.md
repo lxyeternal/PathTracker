@@ -11,10 +11,18 @@ What changed in each version of Waytrace: what's new, what was adjusted and what
 **Added**
 
 - A trip's “…” menu can merge it with a trip a few days before or after: it keeps this trip's name, joins the dates and keeps the photos and notes of both.
+- The last page of the Year in Review lets you choose what to share: the year poster, this year's passport (the footprint map and visa page, as in the app's passport), your roads drawn on a map, and the places you went. Pick several to share them together.
+- Sharing works the same way everywhere: one page shows the picture first, then Share. Trip postcards, milestones, province seals, the Traveller Portrait and route cards all use it.
 
 **Changed**
 
 - Trips found from photos stay one trip when a few days in the same city have no photos, instead of splitting in two (a week in Yinchuan with two days without photos, say).
+- The Every Road card in Stats has a lighter fade at the top and shows only the distance under its title, without repeating the days.
+- The fade at the bottom of the map on Today is softer, and the figures under it are clearer.
+
+**Fixed**
+
+- Sharing the Traveller Portrait showed blank document icons in place of the moon, sun and centre symbol; the shared picture now carries the Waytrace name.
 
 ## 1.1.0 · 2026-12-05
 

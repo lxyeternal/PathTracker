@@ -9,6 +9,8 @@ struct PortraitFace: View {
     var large = false
     /// How much of the dial has lit, 0…1: the rays come on around the clock as the card is first seen.
     var drawn = 1.0
+    /// As the picture that's shared: square-cornered and edge to edge, the app's name on it.
+    var sharing = false
 
     var body: some View {
         let archetype = portrait.archetype
@@ -72,11 +74,15 @@ struct PortraitFace: View {
         }
         .overlay(alignment: .topLeading) {
             // The portrait covers the past 365 days, not the calendar year.
-            StoryLabel(text: "\(String(localized: "旅人画像", bundle: .appLanguage)) · \(String(localized: "过去一年", bundle: .appLanguage))")
-                .padding(.horizontal, large ? 24 : 20).padding(.top, large ? 22 : 18)
+            HStack {
+                StoryLabel(text: "\(String(localized: "旅人画像", bundle: .appLanguage)) · \(String(localized: "过去一年", bundle: .appLanguage))")
+                Spacer()
+                if sharing { Text(AppInfo.name).font(.subheadline.weight(.bold)).foregroundStyle(.white.opacity(0.8)) }
+            }
+            .padding(.horizontal, large ? 24 : 20).padding(.top, large ? 22 : 18)
         }
-        .clipShape(.rect(cornerRadius: large ? 18 : 16, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: large ? 18 : 16, style: .continuous).strokeBorder(.white.opacity(0.1), lineWidth: 1))
+        .clipShape(.rect(cornerRadius: sharing ? 0 : large ? 18 : 16, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: large ? 18 : 16, style: .continuous).strokeBorder(.white.opacity(sharing ? 0 : 0.1), lineWidth: 1))
         .accessibilityElement(children: .combine)
     }
 
@@ -136,12 +142,26 @@ struct HourDial: View, Animatable {
                 context.draw(Text(verbatim: text).font(.system(size: radius * 0.1, weight: .semibold, design: .rounded))
                     .foregroundStyle(tint.opacity(0.55)), at: point(hour, radius * 0.95))
             }
-            for (hour, name) in [(0.0, "moon.fill"), (12.0, "sun.max.fill")] {
-                context.draw(Text(Image(systemName: name)).font(.system(size: radius * 0.1, weight: .semibold))
-                    .foregroundStyle(tint.opacity(0.6)), at: point(hour, radius * 0.95))
+        }
+        // The symbols as views over the canvas: drawn inside it, a share picture made with
+        // ImageRenderer gets blank placeholders in their place.
+        .overlay {
+            GeometryReader { proxy in
+                let radius = min(proxy.size.width, proxy.size.height) / 2
+                let centre = CGPoint(x: proxy.size.width / 2, y: proxy.size.height / 2)
+                Image(systemName: "moon.fill")
+                    .font(.system(size: radius * 0.1, weight: .semibold))
+                    .foregroundStyle(tint.opacity(0.6))
+                    .position(x: centre.x, y: centre.y - radius * 0.95)
+                Image(systemName: "sun.max.fill")
+                    .font(.system(size: radius * 0.1, weight: .semibold))
+                    .foregroundStyle(tint.opacity(0.6))
+                    .position(x: centre.x, y: centre.y + radius * 0.95)
+                Image(systemName: symbol)
+                    .font(.system(size: radius * 0.3, weight: .semibold))
+                    .foregroundStyle(tint.opacity(min(1, progress * 2)))
+                    .position(centre)
             }
-            context.draw(Text(Image(systemName: symbol)).font(.system(size: radius * 0.3, weight: .semibold))
-                .foregroundStyle(tint.opacity(min(1, progress * 2))), at: centre)
         }
         .accessibilityHidden(true)
     }
@@ -187,7 +207,7 @@ struct PortraitCard: View {
 struct PortraitSheet: View {
     let portrait: TravellerPortrait
     @Environment(\.dismiss) private var dismiss
-    @State private var image: Image?
+    @State private var image: UIImage?
     @State private var appeared = false
     @State private var drawn = 0.0
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -213,7 +233,9 @@ struct PortraitSheet: View {
                 }
                 if let image {
                     ToolbarItem(placement: .primaryAction) {
-                        ShareLink(item: image, preview: SharePreview(portrait.archetype.title, image: image))
+                        ShareImageButton(card: { ShareImage(id: "portrait", title: portrait.archetype.title, image: image) }) {
+                            Label("分享", systemImage: "square.and.arrow.up")
+                        }
                     }
                 }
             }
@@ -221,13 +243,11 @@ struct PortraitSheet: View {
         .onAppear {
             withAnimation(.spring(response: 0.6, dampingFraction: 0.75)) { appeared = true }
             if reduceMotion { drawn = 1 } else { withAnimation(.easeOut(duration: 1.5).delay(0.25)) { drawn = 1 } }
-            let renderer = ImageRenderer(content: PortraitFace(portrait: portrait, large: true)
-                .frame(width: 360)
-                .padding(20)
-                .background(Color.black)
+            let renderer = ImageRenderer(content: PortraitFace(portrait: portrait, large: true, sharing: true)
+                .frame(width: 390)
                 .environment(\.locale, appLocale))
             renderer.scale = 3
-            image = renderer.uiImage.map { Image(uiImage: $0) }
+            image = renderer.uiImage
         }
     }
 }

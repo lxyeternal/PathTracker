@@ -751,7 +751,7 @@ struct StoryPassportPage: View {
     static func hasStamps(year: Int) -> Bool { YearStamps.count(year: year) > 0 }
 
     /// Where the stamps land, three to a row, nudged off the grid.
-    private static let slots: [CGPoint] = [
+    static let slots: [CGPoint] = [
         CGPoint(x: 0.22, y: 0.2), CGPoint(x: 0.55, y: 0.16), CGPoint(x: 0.8, y: 0.27),
         CGPoint(x: 0.27, y: 0.48), CGPoint(x: 0.6, y: 0.47), CGPoint(x: 0.82, y: 0.6),
         CGPoint(x: 0.2, y: 0.78), CGPoint(x: 0.5, y: 0.8), CGPoint(x: 0.78, y: 0.86),
@@ -789,7 +789,7 @@ struct StoryPassportPage: View {
                 Kicker(text: "今年的护照", tint: Color(red: 0.95, green: 0.8, blue: 0.5)).comesIn(isActive, after: 0.2)
                 StoryNumber(value: isActive ? Double(all.count) : 0, unit: String(localized: "枚印章", bundle: .appLanguage), size: 64)
                     .animation(.easeOut(duration: 1.6).delay(0.4), value: isActive)
-                Text(summary(all))
+                Text(Self.summary(all))
                     .font(.title3.weight(.semibold))
                     .opacity(0.85)
                     .comesIn(isActive, after: 0.8)
@@ -805,7 +805,7 @@ struct StoryPassportPage: View {
         }
     }
 
-    private func summary(_ all: [Stamp]) -> String {
+    static func summary(_ all: [Stamp]) -> String {
         let counts: [(Stamp.Kind, String)] = [(.entry, String(localized: "入境章", bundle: .appLanguage)),
                                               (.province, String(localized: "省份印", bundle: .appLanguage)),
                                               (.city, String(localized: "城市章", bundle: .appLanguage))]

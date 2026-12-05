@@ -669,7 +669,7 @@ struct PostcardSheet: View {
     @State private var message = ""
     @State private var sending = false
     @State private var sent: Postcard?
-    @State private var share: Image?
+    @State private var share: UIImage?
     @State private var photos: [PostcardPhoto] = []
     @State private var thumbnails: [String: UIImage] = [:]
     @State private var picked: PhotosPickerItem?
@@ -930,7 +930,7 @@ struct PostcardSheet: View {
                 .disabled(content == nil)
             }
             if let share {
-                ShareLink(item: share, preview: SharePreview(trip.title, image: share)) {
+                ShareImageButton(card: { ShareImage(id: "postcard", title: trip.title, image: share) }) {
                     Label("分享明信片", systemImage: "square.and.arrow.up")
                         .font(.headline).frame(maxWidth: .infinity).frame(height: 50)
                 }
@@ -1047,7 +1047,7 @@ struct PostcardSheet: View {
 /// Both sides of the card, one above the other, as a picture to share.
 enum PostcardImage {
     @MainActor
-    static func render(_ content: PostcardContent) -> Image? {
+    static func render(_ content: PostcardContent) -> UIImage? {
         let view = VStack(spacing: 24) {
             PostcardView(content: content, flipped: .constant(false), recipient: "")
             PostcardView(content: content, flipped: .constant(true), recipient: "")
@@ -1058,7 +1058,7 @@ enum PostcardImage {
         .environment(\.locale, appLocale)
         let renderer = ImageRenderer(content: view)
         renderer.scale = 3
-        return renderer.uiImage.map { Image(uiImage: $0) }
+        return renderer.uiImage
     }
 }
 

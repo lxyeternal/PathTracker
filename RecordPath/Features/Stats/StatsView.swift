@@ -486,11 +486,11 @@ private struct RoutesPanel: View {
             } else {
                 ProgressView().tint(.white).padding(.top, 70)
             }
-            // Dusk gathers at the top, for the words to sit on.
-            LinearGradient(stops: [.init(color: Color(red: 0.02, green: 0.03, blue: 0.08).opacity(0.96), location: 0),
-                                   .init(color: Color(red: 0.02, green: 0.03, blue: 0.08).opacity(0.86), location: 0.62),
+            // A light dusk at the top, just enough for the words; the map shows through it.
+            LinearGradient(stops: [.init(color: Color(red: 0.02, green: 0.03, blue: 0.08).opacity(0.92), location: 0),
+                                   .init(color: Color(red: 0.02, green: 0.03, blue: 0.08).opacity(0.72), location: 0.55),
                                    .init(color: .clear, location: 1)], startPoint: .top, endPoint: .bottom)
-                .frame(height: 170)
+                .frame(height: 124)
                 .frame(maxHeight: .infinity, alignment: .top)
                 .allowsHitTesting(false)
             heading.allowsHitTesting(false)
@@ -567,35 +567,30 @@ private struct RoutesPanel: View {
     }
 
     private var heading: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 4) {
             HStack(alignment: .firstTextBaseline) {
-                Text("走过的路").font(.system(.title3, design: .serif, weight: .bold))
+                Text("走过的路").font(.system(.headline, design: .serif, weight: .bold))
                 Spacer(minLength: 8)
                 Text(verbatim: rangeText)
                     .font(.footnote.weight(.medium)).opacity(0.65)
                     .lineLimit(1).minimumScaleFactor(0.8)
                     .contentTransition(.opacity)
             }
-            HStack(alignment: .firstTextBaseline, spacing: 22) {
-                stat(Format.distance(shown.reduce(0) { $0 + $1.distance }), caption: "走过")
-                stat("\(days)", caption: LocalizedStringKey(daysHeading))
-            }
+            // The distance alone: the dates beside the title already say which days these are.
+            let distance = Format.distance(shown.reduce(0) { $0 + $1.distance })
+            Text(verbatim: distance)
+                .font(.system(.title2, design: .rounded, weight: .bold))
+                .monospacedDigit()
+                .contentTransition(.numericText())
+                .animation(.snappy, value: distance)
         }
-        .padding(.horizontal, 18).padding(.top, 16)
+        .padding(.horizontal, 18).padding(.top, 14)
+        // Words read on the map without a dark band behind them.
+        .shadow(color: .black.opacity(0.55), radius: 6)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .animation(.snappy, value: rangeText)
     }
 
-    private func stat(_ value: String, caption: LocalizedStringKey) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Text(value)
-                .font(.system(.title, design: .rounded, weight: .bold))
-                .monospacedDigit()
-                .contentTransition(.numericText())
-                .animation(.snappy, value: value)
-            Text(caption).font(.caption).opacity(0.6)
-        }
-    }
 
     /// The stretch being recorded now isn't a saved chunk yet; it's drawn all the same.
     private var live: AtlasLine? {
@@ -607,11 +602,6 @@ private struct RoutesPanel: View {
     private func update() {
         let all = atlas.lines + (live.map { [$0] } ?? [])
         shown = everything ? all : all.filter { $0.start >= start }
-    }
-
-    private var days: Int {
-        let calendar = Calendar.current
-        return Set(shown.map { calendar.startOfDay(for: $0.start) }).count
     }
 
     /// The same days the charts below cover; for all of it, since when.

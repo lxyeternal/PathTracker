@@ -17,7 +17,7 @@ struct YearReportView: View {
     @State private var choseYear = false
     @State private var data: StoryData?
     @State private var page = 0
-    @State private var shareImage: Image?
+    @State private var shareCards: [ShareImage] = []
 
     struct StoryData {
         var report: YearReport
@@ -32,6 +32,8 @@ struct YearReportView: View {
         /// Countries too far from the rest to fit on the map.
         var placesElsewhere: [String] = []
         var dayMap: MapBackdrop?
+        /// For the share card of the year's roads: them on a map.
+        var routesMap: MapBackdrop?
         /// Photos from the library this year: the ones to show, and how many there were.
         var libraryPhotos: [PHAsset] = []
         var libraryCount = 0
@@ -179,17 +181,19 @@ struct YearReportView: View {
         let lightUp = LightUpInsights(stays: stays.filter { $0.arrival >= start && $0.arrival < end })
         let story = StoryData(report: report, routes: routes, longestDayRoutes: longest, photos: photos, lightUp: lightUp)
         withAnimation(.smooth) { data = story }
-        shareImage = render(story)
+        shareCards = render(story)
 
         let yearStays = stays.filter { $0.arrival >= start && $0.arrival < end }
         let cities = CityGlow.glows(for: yearStays)
         let size = UIScreen.main.bounds.size
         if let cover = await YearCover.render(cities: cities, routes: routes, size: size), data?.report.year == year {
             withAnimation(.easeOut(duration: 0.8)) { data?.cover = cover }
-            if let data { shareImage = render(data) }
+            if let data { shareCards = render(data) }
         }
         await loadPictures(yearStays: yearStays, interval: DateInterval(start: start, end: min(end, Date())),
                            longest: longest, report: report, size: size)
+        await loadShareMaps(report: report, routes: routes)
+        if let data, data.report.year == year { shareCards = render(data) }
     }
 
     /// Works the report out on a background context, so years with thousands of places don't
@@ -263,6 +267,17 @@ struct YearReportView: View {
         data?.favoritePhotos = favoritePhotos
     }
 
+    /// The map behind the share card of the year's roads, drawn at the size it's shared at.
+    private func loadShareMaps(report: YearReport, routes: [RouteImage.Line]) async {
+        let year = report.year
+        let lines = routes.map(\.coordinates).filter { $0.count > 1 }
+        let size = CGSize(width: 390, height: 640)
+        if let region = MapBackdrop.region(around: lines.flatMap { $0 }, size: size, minimumSpan: 0.03, lift: 0.04),
+           let map = await MapBackdrop.render(region: region, size: size, lines: lines), data?.report.year == year {
+            data?.routesMap = map
+        }
+    }
+
     /// The routes around where most of the year was spent, so the cover shows a web of
     /// streets rather than a few specks spread over a continent.
     private static func homeArea(_ chunks: [TrackChunk]) -> [TrackChunk] {
@@ -277,11 +292,40 @@ struct YearReportView: View {
         return near.isEmpty ? chunks : near
     }
 
+    /// The cards the last page offers, each drawn at the size it's shared at.
     @MainActor
-    private func render(_ data: StoryData) -> Image? {
-        let renderer = ImageRenderer(content: YearPoster(data: data).frame(width: 390, height: 640).environment(\.locale, appLocale))
-        renderer.scale = 3
-        return renderer.uiImage.map { Image(uiImage: $0) }
+    private func render(_ data: StoryData) -> [ShareImage] {
+        func image(_ card: some View) -> UIImage? {
+            let renderer = ImageRenderer(content: card.frame(width: 390, height: 640).environment(\.locale, appLocale))
+            renderer.scale = 3
+            return renderer.uiImage
+        }
+        let r = data.report
+        var cards: [ShareImage] = []
+        if let poster = image(YearPoster(data: data)) {
+            cards.append(ShareImage(id: "poster", title: String(localized: "年度海报", bundle: .appLanguage), image: poster))
+        }
+        let stamps = StoryPassportPage(year: r.year, isActive: false).stamps
+        if !stamps.isEmpty {
+            // The year's own passport: its countries on the atlas, its stamps on the page. City
+            // stamps carry the first day's walk, which has to be loaded before drawing.
+            let calendar = Calendar.current
+            var book = PlaceSummaries.shared.stamps
+            book.countries = Set(r.countries)
+            book.passport = book.passport.filter { calendar.component(.year, from: $0.date) == r.year }
+            let pressed = Array(stamps.prefix(PassportBook.perPage))
+            for stamp in pressed { _ = StampRoute.load(stamp, context: context) }
+            if let passport = image(YearPassportCard(year: r.year, book: book, stamps: pressed, theme: PassportStyle.shared.theme)) {
+                cards.append(ShareImage(id: "passport", title: String(localized: "护照", bundle: .appLanguage), image: passport))
+            }
+        }
+        if data.routes.flatMap(\.coordinates).count > 40, let routes = image(YearRoutesCard(report: r, routes: data.routes, map: data.routesMap)) {
+            cards.append(ShareImage(id: "routes", title: String(localized: "路线", bundle: .appLanguage), image: routes))
+        }
+        if !r.cities.isEmpty, let places = image(YearPlacesCard(report: r, backdrop: data.placesMap)) {
+            cards.append(ShareImage(id: "places", title: String(localized: "地点", bundle: .appLanguage), image: places))
+        }
+        return cards
     }
 
     // MARK: Pages
@@ -314,8 +358,8 @@ struct YearReportView: View {
         if data.libraryPhotos.count >= 3 {
             pages.append(StoryPage { AnyView(StoryPhotosPage(assets: data.libraryPhotos, total: data.libraryCount, isActive: $0)) })
         }
-        let image = shareImage
-        pages.append(StoryPage { _ in AnyView(SharePage(data: data, image: image)) })
+        let cards = shareCards
+        pages.append(StoryPage { _ in AnyView(SharePage(data: data, cards: cards)) })
         return pages
     }
 }
@@ -460,7 +504,7 @@ private struct CoverPage: View {
 
 private struct SharePage: View {
     let data: YearReportView.StoryData
-    let image: Image?
+    let cards: [ShareImage]
 
     var body: some View {
         ZStack {
@@ -468,28 +512,16 @@ private struct SharePage: View {
             if let cover = data.cover {
                 Color.clear.overlay { Image(uiImage: cover).resizable().scaledToFill() }.clipped().blur(radius: 24).opacity(0.6).ignoresSafeArea()
             }
-            VStack(spacing: 22) {
-                Spacer(minLength: 80)
-                // Laid out at the size it is shared at, shown smaller.
-                YearPoster(data: data)
-                    .frame(width: 390, height: 640)
-                    .clipShape(.rect(cornerRadius: 38, style: .continuous))
-                    .scaleEffect(300 / 390)
-                    .frame(width: 300, height: 492)
-                    .shadow(color: .black.opacity(0.4), radius: 30, y: 14)
-                if let image {
-                    ShareLink(item: image, preview: SharePreview(String(localized: "我的年度足迹", bundle: .appLanguage), image: image)) {
-                        Label("分享年度足迹", systemImage: "square.and.arrow.up")
-                            .font(.headline)
-                            .foregroundStyle(.black)
-                            .frame(maxWidth: .infinity)
-                            .frame(height: 52)
-                            .background(.white, in: .capsule)
-                    }
-                    .padding(.horizontal, 40)
+            VStack(spacing: 0) {
+                Spacer(minLength: 84)
+                if cards.isEmpty {
+                    ProgressView().tint(.white)
+                } else {
+                    ShareCardsPicker(cards: cards, height: 470)
                 }
-                Spacer(minLength: 40)
+                Spacer(minLength: 36)
             }
+            .foregroundStyle(.white)
         }
     }
 }
@@ -550,6 +582,173 @@ private struct YearPoster: View {
         VStack(alignment: .leading, spacing: 1) {
             Text(value).font(.system(.title2, design: .rounded, weight: .heavy)).monospacedDigit()
             Text(label).font(.caption.weight(.semibold)).opacity(0.75)
+        }
+    }
+}
+
+/// The top of every year card: the year large, the card's name under it, the app's name.
+private struct YearCardHeader: View {
+    let year: Int
+    let title: LocalizedStringKey
+    var tint: Color = .white
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(alignment: .firstTextBaseline) {
+                Text(verbatim: String(year)).font(.system(size: 52, weight: .black, design: .rounded))
+                Spacer()
+                Text(AppInfo.name).font(.subheadline.weight(.bold)).opacity(0.8)
+            }
+            Text(title).font(.title3.weight(.bold)).foregroundStyle(tint).opacity(0.9)
+        }
+    }
+}
+
+/// The year's passport, as the passport itself looks: lying open on its leather, the year's
+/// countries lit on the atlas inside the cover, the year's stamps on the page below.
+private struct YearPassportCard: View {
+    let year: Int
+    let book: StampBook
+    let stamps: [Stamp]
+    let theme: PassportTheme
+
+    private static let foil = Color(red: 0.95, green: 0.82, blue: 0.55)
+    private static let width: CGFloat = 342
+
+    var body: some View {
+        ZStack(alignment: .top) {
+            LinearGradient(colors: [theme.leather.mix(with: .black, by: 0.35), Color(red: 0.04, green: 0.03, blue: 0.05)],
+                           startPoint: .top, endPoint: .bottom)
+            RadialGradient(colors: [.white.opacity(0.1), .clear], center: .top, startRadius: 0, endRadius: 360)
+            VStack(alignment: .leading, spacing: 0) {
+                YearCardHeader(year: year, title: "今年的护照", tint: Self.foil)
+                Spacer(minLength: 12)
+                PassportSpread(book: book, stamps: stamps, theme: theme)
+                    .frame(width: Self.width, height: PassportSpread.height(width: Self.width))
+                    .shadow(color: .black.opacity(0.45), radius: 18, y: 10)
+                Spacer(minLength: 12)
+            }
+            .foregroundStyle(.white)
+            .padding(24)
+        }
+    }
+}
+
+/// The year's roads on the map they were travelled on, in gold, the distance under them.
+private struct YearRoutesCard: View {
+    let report: YearReport
+    let routes: [RouteImage.Line]
+    let map: MapBackdrop?
+
+    private static let gold = Color(red: 1, green: 0.8, blue: 0.45)
+
+    var body: some View {
+        ZStack(alignment: .topLeading) {
+            LinearGradient(colors: [Color(red: 0.03, green: 0.04, blue: 0.1), Color(red: 0.02, green: 0.02, blue: 0.05)], startPoint: .top, endPoint: .bottom)
+            if let map {
+                Image(uiImage: map.image).resizable()
+                // A little darker, so the gold reads first.
+                Color.black.opacity(0.28)
+                Canvas { context, size in
+                    var path = Path()
+                    for line in map.lines where line.count > 1 {
+                        path.addLines(line.map { CGPoint(x: $0.x * size.width, y: $0.y * size.height) })
+                    }
+                    var glow = context
+                    glow.addFilter(.blur(radius: 5))
+                    glow.stroke(path, with: .color(Self.gold.opacity(0.6)), style: StrokeStyle(lineWidth: 4, lineCap: .round, lineJoin: .round))
+                    context.stroke(path, with: .color(Self.gold), style: StrokeStyle(lineWidth: 1.6, lineCap: .round, lineJoin: .round))
+                }
+            } else {
+                RouteArt(lines: routes, color: Self.gold, lineWidth: 1.1)
+                    .padding(.top, 120).padding(.bottom, 130).padding(.horizontal, 8)
+            }
+            LinearGradient(stops: [.init(color: .black.opacity(0.6), location: 0), .init(color: .clear, location: 0.22),
+                                   .init(color: .clear, location: 0.68), .init(color: .black.opacity(0.85), location: 0.92)],
+                           startPoint: .top, endPoint: .bottom)
+            VStack(alignment: .leading, spacing: 0) {
+                YearCardHeader(year: report.year, title: "走过的路", tint: Self.gold)
+                Spacer()
+                HStack(alignment: .firstTextBaseline, spacing: 22) {
+                    figure(Format.distance(report.groundDistance), String(localized: "移动距离", bundle: .appLanguage))
+                    figure("\(report.daysRecorded)", String(localized: "记录天数", bundle: .appLanguage))
+                    if report.trips > 0 { figure("\(report.trips)", String(localized: "段旅程", bundle: .appLanguage)) }
+                }
+            }
+            .foregroundStyle(.white)
+            .padding(24)
+            // Clear of the map's maker mark in the corner.
+            .padding(.bottom, 18)
+        }
+    }
+
+    private func figure(_ value: String, _ label: String) -> some View {
+        VStack(alignment: .leading, spacing: 1) {
+            Text(value).font(.system(.title2, design: .rounded, weight: .heavy)).monospacedDigit()
+            Text(label).font(.caption.weight(.semibold)).opacity(0.7)
+        }
+    }
+}
+
+/// Where the year went: the countries pinned on a dark map, their flags, the cities by name.
+private struct YearPlacesCard: View {
+    let report: YearReport
+    let backdrop: MapBackdrop?
+
+    var body: some View {
+        ZStack(alignment: .topLeading) {
+            LinearGradient(colors: [Color(red: 0.04, green: 0.06, blue: 0.14), Color(red: 0.02, green: 0.03, blue: 0.07)], startPoint: .top, endPoint: .bottom)
+            if let backdrop {
+                Color.clear
+                    .overlay {
+                        ZStack {
+                            Image(uiImage: backdrop.image).resizable()
+                            GeometryReader { geo in
+                                ForEach(backdrop.pins.indices, id: \.self) { index in
+                                    let pin = backdrop.pins[index]
+                                    Circle().fill(Color(red: 1, green: 0.8, blue: 0.45))
+                                        .frame(width: 9, height: 9)
+                                        .shadow(color: Color(red: 1, green: 0.6, blue: 0.25), radius: 8)
+                                        .position(x: pin.x * geo.size.width, y: pin.y * geo.size.height)
+                                }
+                            }
+                        }
+                        .aspectRatio(backdrop.image.size, contentMode: .fill)
+                    }
+                    .clipped()
+                LinearGradient(stops: [.init(color: .black.opacity(0.5), location: 0), .init(color: .clear, location: 0.3),
+                                       .init(color: .black.opacity(0.35), location: 0.5), .init(color: .black.opacity(0.9), location: 0.8)],
+                               startPoint: .top, endPoint: .bottom)
+            }
+            VStack(alignment: .leading, spacing: 10) {
+                YearCardHeader(year: report.year, title: "去过的地方")
+                Spacer()
+                HStack(alignment: .firstTextBaseline, spacing: 22) {
+                    if !report.countries.isEmpty {
+                        figure("\(report.countries.count)", String(localized: "国家和地区", bundle: .appLanguage))
+                    }
+                    figure("\(report.cities.count)", String(localized: "城市", bundle: .appLanguage))
+                    if !report.newCities.isEmpty {
+                        figure("\(report.newCities.count)", String(localized: "第一次去", bundle: .appLanguage))
+                    }
+                }
+                if report.countries.count > 1 {
+                    Text(report.countries.prefix(10).map { String.flag(for: $0) }.joined(separator: " ")).font(.title3)
+                }
+                Text(report.cities.prefix(16).joined(separator: " · "))
+                    .font(.subheadline.weight(.semibold))
+                    .opacity(0.8)
+                    .lineLimit(3)
+            }
+            .foregroundStyle(.white)
+            .padding(24)
+        }
+    }
+
+    private func figure(_ value: String, _ label: String) -> some View {
+        VStack(alignment: .leading, spacing: 1) {
+            Text(value).font(.system(.title2, design: .rounded, weight: .heavy)).monospacedDigit()
+            Text(label).font(.caption.weight(.semibold)).opacity(0.7)
         }
     }
 }

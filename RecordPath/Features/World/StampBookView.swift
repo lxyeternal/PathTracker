@@ -65,7 +65,7 @@ struct StampBookView: View {
     @State private var openStamp: Stamp?
     @State private var showCity: CityRoute?
     @State private var showDay: DayRoute?
-    @State private var shareImage: Image?
+    @State private var shareImage: UIImage?
 
     enum Scope: Hashable { case passport, provinces, cities, keepsakes }
 
@@ -96,7 +96,7 @@ struct StampBookView: View {
         .toolbar {
             if let shareImage, scope == .provinces {
                 ToolbarItem(placement: .topBarTrailing) {
-                    ShareLink(item: shareImage, preview: SharePreview(String(localized: "我的省份印", bundle: .appLanguage), image: shareImage)) {
+                    ShareImageButton(card: { ShareImage(id: "provinces", title: String(localized: "我的省份印", bundle: .appLanguage), image: shareImage) }) {
                         Label("分享", systemImage: "square.and.arrow.up")
                     }
                 }
@@ -240,7 +240,7 @@ struct StampBookView: View {
             .environment(\.locale, appLocale)
         let renderer = ImageRenderer(content: card)
         renderer.scale = 3
-        shareImage = renderer.uiImage.map { Image(uiImage: $0) }
+        shareImage = renderer.uiImage
     }
 }
 
