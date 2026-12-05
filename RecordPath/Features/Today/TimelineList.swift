@@ -325,12 +325,17 @@ private struct GapConnector: View {
 private struct NowRing: View {
     let color: Color
     @State private var breathe = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         Circle()
             .stroke(color.opacity(breathe ? 0 : 0.55), lineWidth: 2)
             .scaleEffect(breathe ? 1.5 : 1)
-            .onAppear { withAnimation(.easeOut(duration: 1.8).repeatForever(autoreverses: false)) { breathe = true } }
+            .onAppear {
+                // With Reduce Motion the ring stays still around the place.
+                guard !reduceMotion else { return }
+                withAnimation(.easeOut(duration: 1.8).repeatForever(autoreverses: false)) { breathe = true }
+            }
             .allowsHitTesting(false)
     }
 }

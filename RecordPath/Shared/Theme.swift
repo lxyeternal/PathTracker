@@ -125,6 +125,7 @@ struct PlaceIcon: View {
 struct PulsingDot: View {
     var color: Color = .green
     @State private var animate = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         Circle()
@@ -137,6 +138,8 @@ struct PulsingDot: View {
                     .opacity(animate ? 0 : 1)
             )
             .onAppear {
+                // With Reduce Motion the dot stays still; its colour alone says it's recording.
+                guard !reduceMotion else { return }
                 withAnimation(.easeOut(duration: 1.4).repeatForever(autoreverses: false)) { animate = true }
             }
     }

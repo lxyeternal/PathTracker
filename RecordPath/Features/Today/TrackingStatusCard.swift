@@ -129,7 +129,7 @@ struct TrackingStatusCard: View {
                 Image(systemName: "timer")
                     .font(.body)
                     .foregroundStyle(.secondary)
-                    .frame(width: 32, height: 32)
+                    .frame(width: 44, height: 44)
                     .contentShape(.rect)
             }
             .accessibilityLabel("自动恢复")
@@ -169,7 +169,7 @@ struct TrackingStatusCard: View {
                     Image(systemName: "pause.circle")
                         .font(.title3)
                         .foregroundStyle(.secondary)
-                        .frame(width: 32, height: 32)
+                        .frame(width: 44, height: 44)
                         .contentShape(.rect)
                 } primaryAction: {
                     withAnimation { engine.pause() }
@@ -179,8 +179,8 @@ struct TrackingStatusCard: View {
             }
         }
         .padding(.leading, 16)
-        .padding(.trailing, 8)
-        .padding(.vertical, 8)
+        .padding(.trailing, 4)
+        .padding(.vertical, 2)
         .background(.background.secondary, in: .capsule)
     }
 

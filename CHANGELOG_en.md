@@ -6,6 +6,15 @@ What changed in each version of Waytrace: what's new, what was adjusted and what
 
 ---
 
+## 1.1.2 · Unreleased
+
+**Changed**
+
+- On Today, the pause button beside "Recording" and the auto-resume button on the paused card are larger and easier to hit.
+- On Today, the record button at the top right no longer repeats when the "Start recording" card below already shows it.
+- The distance over Today's map no longer has a shadow behind it.
+- With Reduce Motion on, the recording dot and the "Now" ring on the timeline no longer pulse.
+
 ## 1.1.1 · 2026-12-05
 
 **Added**

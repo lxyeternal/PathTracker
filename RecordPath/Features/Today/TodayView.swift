@@ -58,7 +58,8 @@ struct TodayView: View {
                         Button("后一天", systemImage: "chevron.right") { shift(by: 1) }
                             .disabled(Calendar.current.isDateInToday(day))
                     }
-                    if engine.activeTripID == nil {
+                    // Not while today's card below already offers the same big button.
+                    if engine.activeTripID == nil && !startPromptShowing {
                         ToolbarItem(placement: .topBarTrailing) {
                             Button("开始记录", systemImage: "record.circle") { showingNewRecording = true }
                                 .tint(.orange)
@@ -87,6 +88,13 @@ struct TodayView: View {
     private func backToToday() {
         swipeEdge = .trailing
         withAnimation(.smooth) { navigator.day = Calendar.current.startOfDay(for: Date()) }
+    }
+
+    /// Today's status card is asking to start a recording (the same test it uses).
+    private var startPromptShowing: Bool {
+        guard Calendar.current.isDateInToday(day) else { return false }
+        let paused = engine.pausedUntil != nil && engine.isPaused && engine.activeTripID == nil
+        return !paused && !engine.isRecording
     }
 
     private func shift(by days: Int) {
@@ -377,8 +385,6 @@ struct DayContentView: View {
                     .contentTransition(.numericText())
             }
         }
-        // Legible on the map now that the fade under them is lighter.
-        .shadow(color: .black.opacity(0.5), radius: 8)
         .animation(.smooth, value: activity)
         .accessibilityElement(children: .combine)
     }
