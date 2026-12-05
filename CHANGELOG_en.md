@@ -23,7 +23,7 @@ What changed in each version of Waytrace: what's new, what was adjusted and what
 - On Places, a row of round flags sits under the figures: the countries you stayed in longest first, and a last circle saying how many more there are that opens the full list. How much you've explored is now a row of fine gold ticks.
 - The figures on Places use the same bold rounded type as the rest of the app instead of a thin one.
 - Passport & Stamps takes two lines: entries on the first, provinces and cities on the second, so the last number no longer drops to a line of its own.
-- The Visa Wallet card shows where your visas still in date are for: a few small round flags laid over one another, “+” how many more, and how many are valid under them. A Schengen visa shows the EU flag.
+- The Visa Wallet card shows where your visas still in date are for: a few small round flags laid over one another, “+” how many more, and how many are valid under them. A Schengen visa shows the EU flag, and a visa running out is named on two lines when one is too short beside the flags.
 - On the City cards, the small yellow dot that marked the city is now a lamp: a bright bead inside a thin ring of light with a soft glow.
 - A place with no photo shows its kind of place until its map loads, instead of an empty block.
 

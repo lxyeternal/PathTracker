@@ -499,7 +499,9 @@ struct FootprintCollections: View {
             visaStack
         } text: {
             Text("签证夹").font(.headline).foregroundStyle(.white)
-            Text(visaNote).font(.footnote).foregroundStyle(FootprintNight.secondary)
+            // A visa running out names its country, too long in some languages for one line
+            // beside the flags.
+            Text(visaNote).font(.footnote).foregroundStyle(FootprintNight.secondary).lineLimit(2)
         } trailing: {
             if validVisas > 0 {
                 VStack(alignment: .trailing, spacing: 6) {
