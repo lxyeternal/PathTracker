@@ -24,9 +24,9 @@ struct PlacePicture: View {
                 LinearGradient(colors: [Color(red: 0.08, green: 0.12, blue: 0.21), Color(red: 0.03, green: 0.05, blue: 0.10)],
                                startPoint: .topLeading, endPoint: .bottomTrailing)
                     .overlay {
-                        Image(systemName: stay.isLandmark ? "star.fill" : stay.category.symbol)
-                            .font(.system(size: min(proxy.size.width, proxy.size.height) * 0.18, weight: .semibold))
-                            .foregroundStyle(.white.opacity(0.12))
+                        // The same mark the map will carry, in the same place, so the map
+                        // arrives under it rather than replacing an empty card.
+                        PlaceMark(category: stay.category, isLandmark: stay.isLandmark)
                             .offset(y: markOffset)
                     }
                 if let photo = (stay.photos ?? []).min(by: { $0.takenAt < $1.takenAt }) {

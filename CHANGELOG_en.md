@@ -25,7 +25,8 @@ What changed in each version of Waytrace: what's new, what was adjusted and what
 - Passport & Stamps takes two lines: entries on the first, provinces and cities on the second, so the last number no longer drops to a line of its own.
 - The Visa Wallet card shows where your visas still in date are for: a few small round flags laid over one another, “+” how many more, and how many are valid under them. A Schengen visa shows the EU flag, and a visa running out is named on two lines when one is too short beside the flags.
 - On the City cards, the small yellow dot that marked the city is now a lamp: a bright bead inside a thin ring of light with a soft glow.
-- A place with no photo shows its kind of place until its map loads, instead of an empty block.
+- Frequent Places on Places now match the city cards above: the map fills the card, with the name, visits and time across the bottom. Places and sights with no photo show their mark, in its colour and where the map will put it, before the map loads, instead of an empty block.
+- The filters above Sights are a line of words, the chosen one in bold with a gold line under it.
 
 **Fixed**
 

@@ -789,7 +789,8 @@ struct SightPoster: View {
             }
             .padding(.horizontal, 12)
             .padding(.top, 12)
-            .padding(.bottom, 26)
+            // Above the map's own attribution in the corner.
+            .padding(.bottom, 34)
         }
         .overlay(alignment: .topLeading) {
             if must != nil {

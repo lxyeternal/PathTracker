@@ -288,21 +288,24 @@ struct WorldView: View {
             }
             if filters.count > 1 {
                 ScrollView(.horizontal) {
-                    HStack(spacing: 8) {
+                    HStack(spacing: 20) {
                         ForEach(filters, id: \.id) { option in
                             Button {
                                 withAnimation(.smooth) { sightFilter = option.id }
                             } label: {
+                                // Words, the one chosen lit and underlined in gold: a quiet
+                                // choice that leaves the pictures below to speak.
+                                let on = sightFilter == option.id
                                 Text(verbatim: option.title)
-                                    .font(.subheadline.weight(.medium))
-                                    .foregroundStyle(sightFilter == option.id ? Color.black : .white)
-                                    .padding(.horizontal, 14)
-                                    .padding(.vertical, 7)
-                                    .background {
-                                        if sightFilter == option.id { Capsule().fill(.white) }
-                                        else { Capsule().strokeBorder(FootprintNight.hairline, lineWidth: 1) }
+                                    .font(.subheadline.weight(on ? .semibold : .regular))
+                                    .foregroundStyle(on ? Color.white : FootprintNight.secondary)
+                                    .padding(.vertical, 6)
+                                    .overlay(alignment: .bottom) {
+                                        Capsule().fill(FootprintNight.glow)
+                                            .frame(height: 2)
+                                            .opacity(on ? 1 : 0)
                                     }
-                                    .contentShape(.capsule)
+                                    .contentShape(.rect)
                             }
                             .buttonStyle(.plain)
                         }
@@ -332,27 +335,33 @@ struct WorldView: View {
     }
 }
 
+/// A place you keep going back to, drawn like the cities above it: its map or photo to the
+/// edges, its mark lifted clear of the words across the bottom.
 struct FrequentPlaceCard: View {
     let place: FrequentPlace
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            PlacePicture(stay: place.representative)
-                .frame(height: 96)
+        ZStack(alignment: .bottomLeading) {
+            PlacePicture(stay: place.representative, markOffset: -30)
+                .environment(\.colorScheme, .dark)
+            LinearGradient(colors: [.clear, .black.opacity(0.35), .black.opacity(0.8)], startPoint: .top, endPoint: .bottom)
             VStack(alignment: .leading, spacing: 2) {
                 Text(place.representative.displayName)
                     .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(.white)
                     .lineLimit(1)
                 Text("\(place.visits) 次 · \(Format.duration(place.totalTime))")
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.white.opacity(0.75))
+                    .lineLimit(1)
             }
             .padding(.horizontal, 12)
-            .padding(.vertical, 10)
+            // Above the map's own attribution in the corner.
+            .padding(.bottom, 34)
         }
-        .frame(width: 150, alignment: .leading)
-        .background(.background.secondary)
+        .frame(width: 150, height: 150)
         .clipShape(.rect(cornerRadius: 12, style: .continuous))
+        .contentShape(.rect(cornerRadius: 12, style: .continuous))
     }
 }
 
