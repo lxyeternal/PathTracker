@@ -342,14 +342,15 @@ struct FrequentPlaceCard: View {
 
     var body: some View {
         ZStack(alignment: .bottomLeading) {
-            PlacePicture(stay: place.representative, markOffset: -30)
+            PlacePicture(stay: place.representative, markOffset: -40)
                 .environment(\.colorScheme, .dark)
             LinearGradient(colors: [.clear, .black.opacity(0.35), .black.opacity(0.8)], startPoint: .top, endPoint: .bottom)
             VStack(alignment: .leading, spacing: 2) {
+                // A long name takes a second line rather than losing its end.
                 Text(place.representative.displayName)
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(.white)
-                    .lineLimit(1)
+                    .lineLimit(2)
                 Text("\(place.visits) 次 · \(Format.duration(place.totalTime))")
                     .font(.caption)
                     .foregroundStyle(.white.opacity(0.75))
