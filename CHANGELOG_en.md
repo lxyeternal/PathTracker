@@ -15,6 +15,8 @@ What changed in each version of Waytrace: what's new, what was adjusted and what
 **Changed**
 
 - The World / China switch on Places follows your nationality: China appears only for people from mainland China, Hong Kong, Macao or Taiwan, and everyone else sees the world alone. With no nationality set, the country you've spent most time in decides.
+- The Provinces page in Passport & Stamps follows nationality too: people from elsewhere get Passport, Cities and Keepsakes.
+- Nationality moved from the profile to Passport & Stamps, right under the passport.
 
 ## 1.1.1 · 2026-12-05
 

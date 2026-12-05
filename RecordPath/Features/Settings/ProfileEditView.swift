@@ -14,7 +14,6 @@ struct ProfileEditView: View {
     @State private var showingPhotoPicker = false
     @State private var confirmingSignOut = false
     @State private var isLoadingPhoto = false
-    @State private var nationality = Nationality.code ?? ""
 
     private var emailIsValid: Bool {
         let trimmed = email.trimmingCharacters(in: .whitespaces)
@@ -25,7 +24,6 @@ struct ProfileEditView: View {
         CardForm {
             avatarSection
             infoSection
-            nationalitySection
             appleSection
         }
         .navigationTitle("个人资料")
@@ -109,19 +107,6 @@ struct ProfileEditView: View {
             } else {
                 Text("邮箱格式不正确").foregroundStyle(.red)
             }
-        }
-    }
-
-    private var nationalitySection: some View {
-        CardSection {
-            CountryPickerRow(title: "国籍", selection: $nationality,
-                             leading: [CountryChoice(code: "", flag: "", name: String(localized: "自动（停留最久的国家）", bundle: .appLanguage))])
-            .onChange(of: nationality) { _, code in
-                Nationality.code = code.isEmpty ? nil : code
-                PlaceSummaries.shared.refresh()
-            }
-        } footer: {
-            Text("护照的签发国。去这个国家以外的地方才算出国，护照上也不会给它盖入境章。")
         }
     }
 

@@ -54,6 +54,25 @@ struct CountryChoice: Identifiable, Hashable {
     static var all: [CountryChoice] { Nationality.all.map { CountryChoice(code: $0.code, name: $0.name) } }
 }
 
+/// The passport's country, set beside the passport: who issues it, and so what counts as going
+/// abroad. Left on automatic, the country with the most time spent in it stands in.
+struct NationalitySection: View {
+    @State private var nationality = Nationality.code ?? ""
+
+    var body: some View {
+        CardSection {
+            CountryPickerRow(title: "国籍", selection: $nationality,
+                             leading: [CountryChoice(code: "", flag: "", name: String(localized: "自动（停留最久的国家）", bundle: .appLanguage))])
+            .onChange(of: nationality) { _, code in
+                Nationality.code = code.isEmpty ? nil : code
+                PlaceSummaries.shared.refresh()
+            }
+        } footer: {
+            Text("护照的签发国。去这个国家以外的地方才算出国，护照上也不会给它盖入境章。")
+        }
+    }
+}
+
 /// A form row that opens every country as a list to search, instead of one to scroll through.
 /// `leading` are the choices listed before the countries.
 struct CountryPickerRow: View {

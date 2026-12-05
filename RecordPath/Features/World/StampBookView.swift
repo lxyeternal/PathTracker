@@ -76,18 +76,22 @@ struct StampBookView: View {
 
     enum Scope: Hashable { case passport, provinces, cities, keepsakes }
 
+    /// The province seals are China's: only people from there get the page for them.
+    private var showsProvinces: Bool { ExploreProgress.showsChina(home: summaries.stamps.home) }
+    private var shownScope: Scope { scope == .provinces && !showsProvinces ? .passport : scope }
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
-                Picker("范围", selection: $scope.animation(.snappy)) {
+                Picker("范围", selection: Binding(get: { shownScope }, set: { scope = $0 }).animation(.snappy)) {
                     Text("护照").tag(Scope.passport)
-                    Text("省份").tag(Scope.provinces)
+                    if showsProvinces { Text("省份").tag(Scope.provinces) }
                     Text("城市").tag(Scope.cities)
                     Text("纪念").tag(Scope.keepsakes)
                 }
                 .pickerStyle(.segmented)
 
-                switch scope {
+                switch shownScope {
                 case .passport: world
                 case .provinces: china
                 case .cities: cities
@@ -101,7 +105,7 @@ struct StampBookView: View {
         .navigationBarTitleDisplayMode(.inline)
         .navigationDestination(item: $openCountry) { CountryDetailView(country: $0) }
         .toolbar {
-            if let shareImage, scope == .provinces {
+            if let shareImage, shownScope == .provinces {
                 ToolbarItem(placement: .topBarTrailing) {
                     ShareImageButton(card: { ShareImage(id: "provinces", title: String(localized: "我的省份印", bundle: .appLanguage), image: shareImage) }) {
                         Label("分享", systemImage: "square.and.arrow.up")
@@ -232,6 +236,8 @@ struct StampBookView: View {
             PassportBook(book: passportBook) { stamp in
                 openCountry = summaries.world.countries.first { $0.code == stamp.countryCode }
             }
+            // Whose passport it is, set right under the passport it issues.
+            NationalitySection()
             WorldStampMap(visited: mapCountries, countries: summaries.world.countries,
                           cities: mapCountries == insights.countries ? book.cities : [], continentsVisited: insights.continentsVisited) { openCountry = $0 }
                 .padding(.top, 6)

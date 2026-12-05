@@ -549,8 +549,11 @@ struct FootprintCollections: View {
         String(localized: "入境 \(book.passport.filter { $0.kind == .entry }.count)", bundle: .appLanguage)
     }
 
+    /// Province seals are China's, so only people from there have them counted.
     private var homeNote: String {
-        String(localized: "省份 \(book.provinces.count) · 城市 \(book.cities.count)", bundle: .appLanguage)
+        ExploreProgress.showsChina(home: book.home)
+            ? String(localized: "省份 \(book.provinces.count) · 城市 \(book.cities.count)", bundle: .appLanguage)
+            : String(localized: "城市 \(book.cities.count)", bundle: .appLanguage)
     }
 
     /// Where the visas still in date let you go, one flag each, laid over one another: the

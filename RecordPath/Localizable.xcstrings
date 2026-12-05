@@ -32466,6 +32466,28 @@
         }
       }
     },
+    "城市 %lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cities %lld"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "都市 %lld"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "城市 %lld"
+          }
+        }
+      }
+    },
     "%lld 张有效": {
       "localizations": {
         "en": {
