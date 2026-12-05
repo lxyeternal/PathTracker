@@ -12,6 +12,10 @@ What changed in each version of Waytrace: what's new, what was adjusted and what
 
 - The link `waytrace://year` opens this year's Year in Review, so the Year in Footprints event on the App Store leads straight to it.
 
+**Changed**
+
+- The World / China switch on Places follows your nationality: China appears only for people from mainland China, Hong Kong, Macao or Taiwan, and everyone else sees the world alone. With no nationality set, the country you've spent most time in decides.
+
 ## 1.1.1 · 2026-12-05
 
 **Added**

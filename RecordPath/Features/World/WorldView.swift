@@ -10,10 +10,13 @@ struct WorldView: View {
     private var insights: WorldInsights { summaries.world }
     /// The figures under the globe are the whole world's, or China's.
     @AppStorage("footprint.scope") private var scope = ExploreProgress.Scope.world
+    /// Only people from China get the switch to China; for everyone else the page is the world.
+    private var showsChina: Bool { ExploreProgress.showsChina(home: summaries.stamps.home) }
+    private var shownScope: ExploreProgress.Scope { showsChina ? scope : .world }
     @State private var travelled: [ExploreProgress.Scope: Double] = [:]
     private var progress: ExploreProgress {
-        ExploreProgress(scope: scope, world: insights, provinces: summaries.stamps.provinces.count,
-                        countryTotal: Continent.all.reduce(0) { $0 + $1.regions.count }, distance: travelled[scope] ?? 0)
+        ExploreProgress(scope: shownScope, world: insights, provinces: summaries.stamps.provinces.count,
+                        countryTotal: Continent.all.reduce(0) { $0 + $1.regions.count }, distance: travelled[shownScope] ?? 0)
     }
     @State private var importingPhotos = false
     @State private var selectedStay: Stay?
@@ -43,7 +46,8 @@ struct WorldView: View {
                         // The globe, the figures and the flags are one picture: the world at
                         // night with what you've seen of it written across the sky.
                         VStack(spacing: 18) {
-                            FootprintFigures(scope: $scope, progress: progress) { places }
+                            FootprintFigures(scope: Binding(get: { shownScope }, set: { scope = $0 }), progress: progress,
+                                             showsScopes: showsChina) { places }
                                 .padding(.top, 4)
                                 .task(id: stays.count) {
                                     await RouteAtlas.shared.load()
@@ -131,7 +135,7 @@ struct WorldView: View {
             FootprintGlobe(dots: summaries.dots,
                            home: insights.frequentPlaces.first?.representative.coordinate,
                            cities: insights.cities,
-                           china: scope == .china)
+                           china: shownScope == .china)
                 .frame(height: 290)
                 .frame(maxWidth: .infinity)
                 // The page's title is written in the sky above the Earth.
@@ -151,7 +155,7 @@ struct WorldView: View {
     /// countries by their flags, or in China its provinces by their seals. The last circle says
     /// how many more there are and opens them all.
     @ViewBuilder private var places: some View {
-        if scope == .china {
+        if shownScope == .china {
             let visits = summaries.lightUp.provinces
             let provinces = Province.all.filter { visits[$0.id] != nil }
                 .sorted { (visits[$0.id]?.days.count ?? 0) > (visits[$1.id]?.days.count ?? 0) }
@@ -196,7 +200,7 @@ struct WorldView: View {
             if !full { Spacer(minLength: 0) }
         }
         .padding(.horizontal, 4)
-        .animation(.smooth, value: scope)
+        .animation(.smooth, value: shownScope)
     }
 
     private static let flagsShown = 6

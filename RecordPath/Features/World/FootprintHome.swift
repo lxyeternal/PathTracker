@@ -168,12 +168,14 @@ struct FootprintGlobe: View {
 struct FootprintFigures<Places: View>: View {
     @Binding var scope: ExploreProgress.Scope
     let progress: ExploreProgress
+    /// Off for people not from China: the page is the world, with nothing to switch.
+    var showsScopes = true
     /// The countries, between the figures and how much has been explored.
     @ViewBuilder var places: Places
 
     var body: some View {
         VStack(spacing: 14) {
-            scopePicker
+            if showsScopes { scopePicker }
             // Written straight across the sky under the globe, with no plate or rules: four
             // numbers read in one go need nothing around them.
             HStack(alignment: .center, spacing: 0) {

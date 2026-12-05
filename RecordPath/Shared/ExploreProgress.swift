@@ -10,6 +10,14 @@ struct ExploreProgress: Equatable {
 
     /// China as the province seals have it: the mainland, Hong Kong, Macao and Taiwan.
     static let chinaCodes: Set<String> = ["CN", "HK", "MO", "TW"]
+
+    /// The China page is for people from there: by nationality, or, unset, the country they've
+    /// spent most time in, or, before anything is recorded, the phone's region. Everyone else
+    /// sees the world alone.
+    static func showsChina(home: String?) -> Bool {
+        guard let code = home ?? Locale.current.region?.identifier else { return true }
+        return chinaCodes.contains(code)
+    }
     static let chinaProvinces = 34
     /// Cities at prefecture level and above: 333 prefecture-level divisions and 4
     /// municipalities on the mainland, Hong Kong, Macao, and Taiwan's 22 cities and counties.
