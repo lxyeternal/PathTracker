@@ -36,7 +36,7 @@ What changed in each version of Waytrace: what's new, what was adjusted and what
 **Fixed**
 
 - Sharing the Traveller Portrait showed blank document icons in place of the moon, sun and centre symbol; the shared picture now carries the Waytrace name.
-- West Lake, Crescent Lake and Hawaiʻi showed photos of other places (a lake in India, a lake in the United States and the Italian coast); they now show their own, with the credits to match.
+- Sixteen Places for a Lifetime had a wrong or unrecognisable photo and now show their own, with the credits to match: West Lake, Crescent Lake and Hawaiʻi showed a lake in India, a lake in the United States and the Italian coast; Ejina's poplars, Qinghai Lake, the Jungfrau and Table Mountain didn't show the place itself; Wutai Shan, Sanqingshan, Gulangyu, Putuoshan, Yamdrok, Sun Moon Lake, the Grand Palace, Victoria Falls and Rio were hard to make out.
 - Opening Firsts from Stats could freeze the whole app with no way back: its many must-see photos were all decoded at once, taking every shared thread while a map waited on them. Photos are now decoded two at a time on a queue of their own, so the page scrolls, goes back and shows its photos.
 
 ## 1.1.0 · 2026-12-05

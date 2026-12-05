@@ -67,25 +67,22 @@
 
 ### 此版本的新增内容 What's New（4000）
 新增
-• 繁体中文和日语：整个 App、小组件和手表都有，景点、城市的名字和“此生必去”的介绍也跟着语言走。
-• 桌面小组件：转向你足迹的夜色地球、点亮去过国家的地图、今天走过的路线。
-• 添加去过的地方：搜一座城市或一个景点，选去的那一天，就点亮它的城市、省份和国家。
-• “走过的路”可以自选起止时间，也可以只看一个国家、省份或城市。
-• 灵敢足迹等应用导出的 CSV 可以直接导入。
-• 记录被系统中断或暂停太久时，可以通知你。
-• 从“健康”导入的体能训练归进“运动”；地点多了九种类型。
+• 旅程可以和前后几天的旅程合并，两段的照片和备注都留下。
+• 年度足迹最后一页可以挑要分享的卡片：年度海报、今年的护照、走过的路、去过的地点，一次分享几张。
+• 分享统一成一个页面：先看到要分享的图，再点“分享”。
+• 足迹页的地球不用点开就能滑动转动；切到“中国”时转到中国这一面。
 
 调整
-• 护照重新设计成横着拿的一本，可以翻页，入境出境的章形状、大小和角度各不相同；省份、城市和纪念章都换成夜色。
-• “今天”围绕当天的地图重新设计，时间线是一条光。
-• 地点、城市、国家、省份、一段路程的页面都重新设计。
-• 统计、旅程、旅行盲盒和签证夹更紧凑。
+• 足迹页的数字下面是一排国旗，切到“中国”时换成去过省份的小圆印，比如“沪”“蜀”。
+• “常去的地方”和城市卡一样铺满地图；“景点”的筛选改成一行文字。
+• 统计里“你的故事”几张卡都配上了图：第一次的照片、里程那条路的风景、平行足迹和最近得到的奖章。
+• 签证夹显示还有效的签证是哪些国家；城市卡上的小点换成一盏亮灯。
+• 从照片找回的旅程，中间几天没拍照也不再拆成两段。
 
 修复
-• 同一座城市有时被拆成两座（比如“上海”和“上海市”）。
-• 定位在远处基站之间跳动留下的偏移点。
-• 久停之后补上的那一段不再一律标成“地铁”。
-• 英文界面里几处没有翻译和排版不齐的文字。
+• 从统计进入“第一次”后应用卡住、无法返回。
+• “此生必去”里 16 处地方的照片放错了或认不出来，比如西湖、青海湖、少女峰，都换成了那里真正的照片。
+• 分享旅人画像时，图标显示成空白。
 
 ---
 
@@ -142,25 +139,22 @@ About battery: continued use of location in the background can decrease battery 
 
 ### What's New (4000)
 New
-• Traditional Chinese and Japanese: the whole app, its widgets and the Watch, with the names of sights and cities and the Places for a Lifetime write-ups in the same language.
-• Home Screen widgets: the Earth at night turned to your footprints, a map with the countries you've visited lit up, and today's route.
-• Add a Place You've Been: search for a city or sight, pick the day, and it lights up its city, province and country.
-• Every Road can show a start and end you choose, or just one country, province or city.
-• CSV files exported by other footprint apps can be imported as they are.
-• A notification when recording is cut off by iOS or paused too long.
-• Workouts imported from Health join your own on the Workouts page; nine more kinds of place.
+• Merge a trip with one a few days before or after, keeping the photos and notes of both.
+• The last page of the Year in Review lets you choose what to share: the year poster, this year's passport, your roads and the places you went, several at once.
+• Sharing works the same way everywhere: you see the picture first, then tap Share.
+• The globe on Places turns with a swipe without opening it, and faces China when you switch to China.
 
 Changed
-• The passport is redrawn as a book held sideways that you leaf through, its entry and exit stamps in different shapes, sizes and angles; the province, city and keepsake pages are on the night sky.
-• Today is built around the day's map, with the timeline as a line of light.
-• New pages for a place, a city, a country, a province and a stretch of travel.
-• Stats, Trips, the Travel Blind Box and the Visa Wallet are tighter.
+• A row of flags sits under the figures on Places; switched to China, it shows small round seals for the provinces you've been to.
+• Frequent Places fill the card with the map, like the city cards; the filters above Sights are a line of words.
+• The cards under Your Story in Stats now carry pictures: the photo of your latest first, the road you'd have walked, Parallel Footprints and your latest medals.
+• The Visa Wallet shows where your valid visas are for; the dot on city cards is now a lamp.
+• Trips found from photos stay one trip when a few days in the middle have no photos.
 
 Fixed
-• One city sometimes split in two (“上海” and “上海市”, say).
-• Stray points from a fix jumping between far cell towers.
-• A stretch filled in after a long stay is no longer always marked as a subway ride.
-• Untranslated and uneven English in several places.
+• Opening Firsts from Stats could freeze the app with no way back.
+• Sixteen Places for a Lifetime had a wrong or unrecognisable photo, such as West Lake, Qinghai Lake and the Jungfrau; they now show the place itself.
+• Sharing the Traveller Portrait showed blank icons.
 
 ---
 
@@ -217,25 +211,22 @@ Fixed
 
 ### 此版本的新增內容 What's New（4000）
 新增
-• 繁體中文和日文：整個 App、小工具和手錶都有，景點、城市的名字和「此生必去」的介紹也跟著語言走。
-• 主畫面小工具：轉向你足跡的夜色地球、點亮去過國家的地圖、今天走過的路線。
-• 新增去過的地方：搜尋一座城市或一個景點，選去的那一天，就點亮它的城市、省份和國家。
-• 「走過的路」可以自選起訖時間，也可以只看一個國家、省份或城市。
-• 其他足跡 App 匯出的 CSV 可以直接匯入。
-• 記錄被系統中斷或暫停太久時，可以通知你。
-• 從「健康」匯入的體能訓練歸進「運動」；地點多了九種類型。
+• 旅程可以和前後幾天的旅程合併，兩段的照片和備註都留下。
+• 年度足跡最後一頁可以挑要分享的卡片：年度海報、今年的護照、走過的路、去過的地點，一次分享幾張。
+• 分享統一成一個頁面：先看到要分享的圖，再點「分享」。
+• 足跡頁的地球不用點開就能滑動轉動；切到「中國」時轉到中國這一面。
 
 調整
-• 護照重新設計成橫著拿的一本，可以翻頁，入境出境的章形狀、大小和角度各不相同；省份、城市和紀念章都換成夜色。
-• 「今天」圍繞當天的地圖重新設計，時間軸是一條光。
-• 地點、城市、國家、省份、一段路程的頁面都重新設計。
-• 統計、旅程、旅行盲盒和簽證夾更緊湊。
+• 足跡頁的數字下面是一排國旗，切到「中國」時換成去過省份的小圓印，比如「滬」「蜀」。
+• 「常去的地方」和城市卡一樣鋪滿地圖；「景點」的篩選改成一行文字。
+• 統計裡「你的故事」幾張卡都配上了圖：第一次的照片、里程那條路的風景、平行足跡和最近得到的獎章。
+• 簽證夾顯示還有效的簽證是哪些國家；城市卡上的小點換成一盞亮燈。
+• 從照片找回的旅程，中間幾天沒拍照也不再拆成兩段。
 
 修正
-• 同一座城市有時被拆成兩座（例如「上海」和「上海市」）。
-• 定位在遠處基地台之間跳動留下的偏移點。
-• 久停之後補上的那一段不再一律標成「地鐵」。
-• 英文介面裡幾處沒有翻譯和排版不齊的文字。
+• 從統計進入「第一次」後 App 卡住、無法返回。
+• 「此生必去」裡 16 處地方的照片放錯了或認不出來，比如西湖、青海湖、少女峰，都換成了那裡真正的照片。
+• 分享旅人畫像時，圖示顯示成空白。
 
 ---
 
@@ -292,25 +283,22 @@ Waytraceは独自のサーバを持ちません。ルート、場所、旅、写
 
 ### 新機能 What's New（4000）
 新機能
-• 日本語と繁体字中国語に対応：アプリ全体、ウィジェット、Apple Watchまで。名所や都市の名前、「一生に一度は行きたい場所」の紹介も言語に合わせて表示します。
-• ホーム画面ウィジェット：あなたの足あとへ向いた夜の地球、訪れた国が灯る地図、今日のルート。
-• 訪れた場所を追加：都市や名所を検索して日付を選ぶと、その都市・省・国が灯ります。
-• 「歩いた道」で開始と終了の時刻を選んだり、ひとつの国・省・都市だけを表示したりできます。
-• ほかの足あとアプリから書き出したCSVをそのまま読み込めます。
-• 記録がiOSに止められたり、一時停止が長く続いたりしたときに通知します。
-• 「ヘルスケア」から読み込んだワークアウトは「ワークアウト」にまとまります。場所の種類が9つ増えました。
+• 前後数日の旅をひとつにまとめられます。両方の写真とメモはそのまま残ります。
+• 「1年の足あと」の最後のページで、シェアするカードを選べます：年間ポスター、今年のパスポート、歩いた道、訪れた場所。まとめて何枚でも。
+• シェアはどこでも同じ画面に：まず画像を確認してから「シェア」をタップします。
+• 「足あと」の地球は開かなくてもスワイプで回せます。「中国」に切り替えると中国の側を向きます。
 
 変更
-• パスポートを横向きの一冊に。ページをめくれて、入国・出国のスタンプは形も大きさも角度もさまざまです。省、都市、記念スタンプのページも夜空に。
-• 「今日」をその日の地図を中心に作り直し、タイムラインは一本の光になりました。
-• 場所、都市、国、省、移動区間のページを作り直しました。
-• 統計、旅、旅のブラインドボックス、ビザウォレットをよりコンパクトに。
+• 「足あと」の数字の下に国旗が並びます。「中国」では訪れた省が「沪」「蜀」のような丸い印で並びます。
+• 「よく行く場所」は都市カードと同じく地図がカードいっぱいに。「名所」の絞り込みは一行の文字になりました。
+• 統計の「あなたの物語」のカードに絵が入りました：最新の「初めて」の写真、歩いた道の風景、パラレル足あと、最近のメダル。
+• ビザウォレットに有効なビザの国が並びます。都市カードの小さな点はランプになりました。
+• 写真から見つけた旅は、途中に写真のない日があっても二つに分かれません。
 
 修正
-• ひとつの都市が二つに分かれることがある問題（「上海」と「上海市」など）。
-• 遠くの基地局の間を行き来した位置のずれ。
-• 長い滞在のあとに補った区間が、いつも地下鉄と表示される問題。
-• 英語表示で翻訳されていない文字や不ぞろいな表記。
+• 統計から「初めて」を開くとアプリが固まり、戻れなくなることがある問題。
+• 「一生に一度は行きたい場所」のうち、西湖、青海湖、ユングフラウなど16か所の写真が違う場所だったり見分けにくかったりしたため、その場所の写真に差し替えました。
+• 旅人のポートレートをシェアするとアイコンが空白になる問題。
 
 ---
 
