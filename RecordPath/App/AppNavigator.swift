@@ -30,6 +30,21 @@ final class AppNavigator {
         today = now
     }
 
+    /// Set by `waytrace://year` (the Year in Footprints event on the App Store); Stats opens
+    /// the year's story and clears it.
+    var wantsYearReport = false
+
+    func showYearReport() {
+        section = .stats
+        jumpCount += 1
+        wantsYearReport = true
+    }
+
+    /// `waytrace://year`.
+    nonisolated static func isYearReportLink(_ url: URL) -> Bool {
+        url.scheme?.lowercased() == "waytrace" && url.host()?.lowercased() == "year"
+    }
+
     func show(day date: Date) {
         withAnimation(.smooth) {
             day = Calendar.current.startOfDay(for: min(date, Date()))

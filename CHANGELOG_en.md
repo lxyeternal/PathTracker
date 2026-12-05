@@ -6,6 +6,12 @@ What changed in each version of Waytrace: what's new, what was adjusted and what
 
 ---
 
+## 1.1.2 · In progress
+
+**Added**
+
+- The link `waytrace://year` opens this year's Year in Review, so the Year in Footprints event on the App Store leads straight to it.
+
 ## 1.1.1 · 2026-12-05
 
 **Added**

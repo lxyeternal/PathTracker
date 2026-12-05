@@ -34,6 +34,7 @@ struct StatsView: View {
     @State private var isLoading = true
     private var lifetime: WorldInsights { summaries.world }
     @State private var showingYearReport = false
+    @Environment(AppNavigator.self) private var navigator
     @State private var showingPortrait = false
     @State private var sharing = ParallelSharing.shared
     /// The map opened from the card, with the days it was showing. One value, so the map
@@ -110,6 +111,15 @@ struct StatsView: View {
                 await load()
             }
             .fullScreenCover(isPresented: $showingYearReport) { YearReportView() }
+            // waytrace://year: open the year's story once any sheet the jump closed is gone.
+            .onChange(of: navigator.wantsYearReport, initial: true) {
+                guard navigator.wantsYearReport else { return }
+                navigator.wantsYearReport = false
+                Task { @MainActor in
+                    try? await Task.sleep(for: .seconds(0.5))
+                    showingYearReport = true
+                }
+            }
             .sheet(isPresented: $showingPortrait) { PortraitSheet(portrait: summaries.portrait) }
             .fullScreenCover(item: $openedRoutes) { RouteAtlasScreen(span: $0.span) }
             .navigationDestination(for: MilestonesRoute.self) { _ in MilestonesView(progress: milestones) }

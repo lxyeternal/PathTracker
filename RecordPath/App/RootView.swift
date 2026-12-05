@@ -56,7 +56,16 @@ struct RootView: View {
         // Someone's invitation to 平行足迹 was just accepted: offer to share back.
         .sheet(item: Binding(get: { parallel.justAccepted }, set: { parallel.justAccepted = $0 })) { ShareBackSheet(friend: $0) }
         // Invitation links: the invite page's address, or waytrace://join from its button.
-        .onOpenURL { link in Task { await parallel.open(invite: link) } }
+        // waytrace://year, from the Year in Footprints event on the App Store, opens the year's story.
+        .onOpenURL { link in
+            if AppNavigator.isYearReportLink(link) {
+                guard onboardingCompleted else { return }
+                showingSettings = false
+                navigator.showYearReport()
+            } else {
+                Task { await parallel.open(invite: link) }
+            }
+        }
         .onContinueUserActivity(NSUserActivityTypeBrowsingWeb) { activity in
             if let link = activity.webpageURL { Task { await parallel.open(invite: link) } }
         }
