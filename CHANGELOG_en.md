@@ -6,19 +6,6 @@ What changed in each version of Waytrace: what's new, what was adjusted and what
 
 ---
 
-## 1.1.2 · In progress
-
-**Added**
-
-- The link `waytrace://year` opens this year's Year in Review, so the Year in Footprints event on the App Store leads straight to it.
-
-**Changed**
-
-- The World / China switch on Places follows your nationality: China appears only for people from mainland China, Hong Kong, Macao or Taiwan, and everyone else sees the world alone. With no nationality set, the country you've spent most time in decides.
-- The Provinces page in Passport & Stamps follows nationality too: people from elsewhere get Passport, Cities and Keepsakes.
-- Must-See follows nationality too: people from elsewhere see the World 100 alone.
-- Nationality moved from the profile to Settings, just above Passport Style. The first time the passport opens, it's picked along with the cover, and that card folds away once chosen.
-
 ## 1.1.1 · 2026-12-05
 
 **Added**
@@ -27,6 +14,7 @@ What changed in each version of Waytrace: what's new, what was adjusted and what
 - The last page of the Year in Review lets you choose what to share: the year poster, this year's passport (the footprint map and visa page, as in the app's passport), your roads drawn on a map, and the places you went. Pick several to share them together.
 - Sharing works the same way everywhere: one page shows the picture first, then Share. Trip postcards, milestones, province seals, the Traveller Portrait and route cards all use it.
 - The globe on Places turns with a sideways swipe without opening it, and spins on a little after you let go. Switching to China turns it to face China, and switching back to World turns it back. A tap or a pull down still opens it full screen.
+- The link `waytrace://year` opens this year's Year in Review, so the Year in Footprints event on the App Store leads straight to it.
 
 **Changed**
 
@@ -45,6 +33,10 @@ What changed in each version of Waytrace: what's new, what was adjusted and what
   - How far your distance would take you has a small painting of the road beside its title, the stretch you've walked lit;
   - Parallel Footprints draws its two roads across the whole tile;
   - Milestones shows your last three medals side by side.
+- The World / China switch on Places follows your nationality: China appears only for people from mainland China, Hong Kong, Macao or Taiwan, and everyone else sees the world alone. With no nationality set, the country you've spent most time in decides.
+- The Provinces page in Passport & Stamps follows nationality too: people from elsewhere get Passport, Cities and Keepsakes.
+- Must-See follows nationality too: people from elsewhere see the World 100 alone.
+- Nationality moved from the profile to Settings, just above Passport Style. The first time the passport opens, it's picked along with the cover, and that card folds away once chosen.
 
 **Fixed**
 

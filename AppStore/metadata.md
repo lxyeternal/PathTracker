@@ -78,6 +78,7 @@
 • 统计里“你的故事”几张卡都配上了图：第一次的照片、里程那条路的风景、平行足迹和最近得到的奖章。
 • 签证夹显示还有效的签证是哪些国家；城市卡上的小点换成一盏亮灯。
 • 从照片找回的旅程，中间几天没拍照也不再拆成两段。
+• “世界 / 中国”切换、护照的省份页和此生必去按国籍显示：国籍是中国大陆、香港、澳门或台湾时才有“中国”。国籍在设置里改，就在护照样式上面。
 
 修复
 • 从统计进入“第一次”后应用卡住、无法返回。
@@ -89,7 +90,7 @@
 ## English (U.S.)
 
 ### Name (30)
-Waytrace
+Waytrace - Footprint Journal
 
 ### Subtitle (30)
 Your footprints, all day long
@@ -150,6 +151,7 @@ Changed
 • The cards under Your Story in Stats now carry pictures: the photo of your latest first, the road you'd have walked, Parallel Footprints and your latest medals.
 • The Visa Wallet shows where your valid visas are for; the dot on city cards is now a lamp.
 • Trips found from photos stay one trip when a few days in the middle have no photos.
+• The World / China switch, the Provinces page of the passport and Places for a Lifetime follow your nationality: China appears only for people from mainland China, Hong Kong, Macao or Taiwan. Change it in Settings, just above Passport Style.
 
 Fixed
 • Opening Firsts from Stats could freeze the app with no way back.
@@ -222,6 +224,7 @@ Fixed
 • 統計裡「你的故事」幾張卡都配上了圖：第一次的照片、里程那條路的風景、平行足跡和最近得到的獎章。
 • 簽證夾顯示還有效的簽證是哪些國家；城市卡上的小點換成一盞亮燈。
 • 從照片找回的旅程，中間幾天沒拍照也不再拆成兩段。
+• 「世界 / 中國」切換、護照的省份頁和此生必去按國籍顯示：國籍是中國大陸、香港、澳門或台灣時才有「中國」。國籍在設定裡改，就在護照樣式上面。
 
 修正
 • 從統計進入「第一次」後 App 卡住、無法返回。
@@ -294,6 +297,7 @@ Waytraceは独自のサーバを持ちません。ルート、場所、旅、写
 • 統計の「あなたの物語」のカードに絵が入りました：最新の「初めて」の写真、歩いた道の風景、パラレル足あと、最近のメダル。
 • ビザウォレットに有効なビザの国が並びます。都市カードの小さな点はランプになりました。
 • 写真から見つけた旅は、途中に写真のない日があっても二つに分かれません。
+• 「世界 / 中国」の切り替え、パスポートの「省」ページ、「一生に一度は行きたい場所」は国籍に合わせて表示されます。国籍が中国本土、香港、マカオ、台湾のときだけ「中国」が出ます。国籍は設定の「パスポートのスタイル」の上で変えられます。
 
 修正
 • 統計から「初めて」を開くとアプリが固まり、戻れなくなることがある問題。
