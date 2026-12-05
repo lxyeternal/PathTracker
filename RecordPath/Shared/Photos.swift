@@ -61,7 +61,7 @@ struct PhotoThumbnail: View {
                 let key = photo.id as NSUUID
                 if let cached = Self.cache.object(forKey: key) { image = cached; return }
                 guard let data = photo.imageData else { return }
-                let thumbnail = await Task.detached { UIImage(data: data)?.preparingThumbnail(of: CGSize(width: 360, height: 360)) }.value
+                let thumbnail = await ImageDecoder.run { UIImage(data: data)?.preparingThumbnail(of: CGSize(width: 360, height: 360)) }
                 if let thumbnail { Self.cache.setObject(thumbnail, forKey: key) }
                 withAnimation(.easeOut(duration: 0.2)) { image = thumbnail }
             }

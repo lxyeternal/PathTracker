@@ -396,15 +396,28 @@ struct JourneyCard: View {
         let tint = progress.route.tint
         NavigationLink(value: JourneyRoute()) {
             StoryCard(label: String(localized: "你的里程能走多远", bundle: .appLanguage), tint: tint) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(progress.isComplete ? String(localized: "相当于走完了\(progress.route.localizedName)", bundle: .appLanguage)
-                                             : String(localized: "相当于走到了\(progress.lastStop.localizedName)", bundle: .appLanguage))
-                        .font(.system(.title2, design: .serif, weight: .bold))
+                HStack(alignment: .center, spacing: 14) {
+                    VStack(alignment: .leading, spacing: 4) {
+                        let title = progress.isComplete ? String(localized: "相当于走完了\(progress.route.localizedName)", bundle: .appLanguage)
+                                                        : String(localized: "相当于走到了\(progress.lastStop.localizedName)", bundle: .appLanguage)
+                        // One line, in the largest size that fits beside the picture.
+                        ViewThatFits(in: .horizontal) {
+                            ForEach([Font.TextStyle.title2, .title3, .headline], id: \.self) { style in
+                                Text(verbatim: title).font(.system(style, design: .serif, weight: .bold))
+                                    // The smallest size comes down a little rather than cut a long name off.
+                                    .minimumScaleFactor(style == .headline ? 0.75 : 1)
+                            }
+                        }
                         .foregroundStyle(.white)
                         .lineLimit(1)
-                        .minimumScaleFactor(0.7)
-                    Text("沿着\(progress.route.localizedName)")
-                        .font(.subheadline).foregroundStyle(.white.opacity(0.55))
+                        Text("沿着\(progress.route.localizedName)")
+                            .font(.subheadline).foregroundStyle(.white.opacity(0.55))
+                    }
+                    // The words take the room first; the picture keeps its own size beside them.
+                    .layoutPriority(1)
+                    Spacer(minLength: 0)
+                    RouteVignette(route: progress.route, fraction: progress.fraction)
+                        .frame(width: 88, height: 56)
                 }
                 JourneyStretch(progress: progress)
                     .padding(.top, -4)

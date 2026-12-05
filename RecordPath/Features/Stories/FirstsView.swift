@@ -77,6 +77,7 @@ struct FirstTicket: View {
                 Label(first.kind.label, systemImage: first.kind.symbol)
                     .font(.caption2.weight(.bold))
                     .foregroundStyle(tint)
+                    .lineLimit(1).minimumScaleFactor(0.8)
                 Text(first.title)
                     .font(.system(.headline, design: .serif))
                     .foregroundStyle(.primary)
@@ -89,6 +90,9 @@ struct FirstTicket: View {
             .padding(.horizontal, 16)
             .padding(.vertical, 14)
             Spacer(minLength: 0)
+            // The moment's own picture on the right of the ticket, so the card isn't all words.
+            FirstPicture(first: first, side: 66)
+                .padding(.trailing, 12)
         }
         .background(TicketShape().fill(LinearGradient(colors: [tint.opacity(0.18), tint.opacity(0.07)], startPoint: .leading, endPoint: .trailing)))
     }
@@ -214,13 +218,13 @@ struct FirstsView: View {
 /// The picture beside a first, so every one has one: the place's own photograph when it's
 /// worth a lifetime, otherwise a photo the person took there, otherwise the country's flag or
 /// a small map of the town.
-private struct FirstPicture: View {
+struct FirstPicture: View {
     let first: LifeFirst
+    var side: CGFloat = 56
     @State private var image: UIImage?
     @State private var asset: PHAsset?
     @Environment(\.colorScheme) private var colorScheme
 
-    private static let side: CGFloat = 56
     private static let maps = NSCache<NSString, UIImage>()
 
     private var isCountry: Bool { first.kind == .country || first.kind == .abroad }
@@ -228,7 +232,7 @@ private struct FirstPicture: View {
     var body: some View {
         Group {
             if let asset {
-                AssetThumbnail(asset: asset, side: Self.side)
+                AssetThumbnail(asset: asset, side: side)
             } else if let image {
                 Image(uiImage: image).resizable().scaledToFill()
             } else if isCountry, let code = first.countryCode {
@@ -241,7 +245,7 @@ private struct FirstPicture: View {
                     .background(first.kind.tint.opacity(0.12))
             }
         }
-        .frame(width: Self.side, height: Self.side)
+        .frame(width: side, height: side)
         .clipShape(.rect(cornerRadius: 12, style: .continuous))
         .task(id: "\(first.id)|\(colorScheme == .dark)") {
             if let id = first.mustSeeID {
@@ -268,7 +272,7 @@ private struct FirstPicture: View {
         if let cached = maps.object(forKey: key) { return cached }
         let options = MKMapSnapshotter.Options()
         options.region = MKCoordinateRegion(center: coordinate.onMap, latitudinalMeters: 6_000, longitudinalMeters: 6_000)
-        options.size = CGSize(width: side * 2, height: side * 2)
+        options.size = CGSize(width: 144, height: 144)
         options.traitCollection = UITraitCollection(userInterfaceStyle: dark ? .dark : .light)
         let configuration = MKStandardMapConfiguration(elevationStyle: .flat, emphasisStyle: .muted)
         configuration.pointOfInterestFilter = .excludingAll

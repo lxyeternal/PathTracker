@@ -21,11 +21,13 @@ enum MustSeePhotos {
     private static func load(_ name: String) async -> UIImage? {
         if let hit = cache.object(forKey: name as NSString) { return hit }
         guard let url = Bundle.main.url(forResource: name, withExtension: "heic") else { return nil }
-        let image = await Task.detached(priority: .userInitiated) {
-            UIImage(contentsOfFile: url.path)?.preparingForDisplay()
-        }.value
-        if let image { cache.setObject(image, forKey: name as NSString) }
-        return image
+        return await ImageDecoder.run {
+            // An earlier request for the same picture may have decoded it while this one waited.
+            if let hit = cache.object(forKey: name as NSString) { return hit }
+            let image = UIImage(contentsOfFile: url.path)?.preparingForDisplay()
+            if let image { cache.setObject(image, forKey: name as NSString) }
+            return image
+        }
     }
 
     private static let credits: [String: Credit] = [
@@ -59,7 +61,7 @@ enum MustSeePhotos {
         "chongqing": Credit(artist: "Jonashtand", license: "CC BY-SA 4.0", page: URL(string: "https://commons.wikimedia.org/wiki/File:202308_Hongya_Cave_at_night_from_Qiansimen_Bridge.jpg")!),
         "cinque-terre": Credit(artist: "Timothy A. Gonsalves", license: "CC BY-SA 4.0", page: URL(string: "https://commons.wikimedia.org/wiki/File:Manarola_NW_Cemetery_Corniglia_Monterosso_Cinque_Terre_Sep23_A7C_06872.jpg")!),
         "colosseum": Credit(artist: "Diliff", license: "CC BY-SA 2.5", page: URL(string: "https://commons.wikimedia.org/wiki/File:Colosseum_in_Rome,_Italy_-_April_2007.jpg")!),
-        "crescent-lake": Credit(artist: "Adbar", license: "CC BY-SA 3.0", page: URL(string: "https://commons.wikimedia.org/wiki/File:Lake_Crescent_spring.jpg")!),
+        "crescent-lake": Credit(artist: "Hiroki Ogawa", license: "CC BY 3.0", page: URL(string: "https://commons.wikimedia.org/wiki/File:Crescent_Moon_Spring_Yueyaquan_Mingshashan_Dunhuang_Gansu_China_%E6%95%A6%E7%85%8C_%E9%B8%A3%E6%B2%99%E5%B1%B1_%E6%9C%88%E7%89%99%E6%B3%89_-_panoramio.jpg")!),
         "dali": Credit(artist: "Ariel Steiner (Asteiner)", license: "CC BY 2.5", page: URL(string: "https://commons.wikimedia.org/wiki/File:Erhai_lake,_Yunnan,_China.jpg")!),
         "danxiashan": Credit(artist: "xiquinhosilva", license: "CC BY 2.0", page: URL(string: "https://commons.wikimedia.org/wiki/File:39002-Danxiashan_(48989060302).jpg")!),
         "dazu": Credit(artist: "G41rn8", license: "CC BY-SA 4.0", page: URL(string: "https://commons.wikimedia.org/wiki/File:Dazu_2007_685_full_view.jpg")!),
@@ -92,7 +94,7 @@ enum MustSeePhotos {
         "hallstatt": Credit(artist: "C.Stadler/Bwag", license: "CC BY-SA 4.0", page: URL(string: "https://commons.wikimedia.org/wiki/File:Hallstatt_-_Zentrum_.JPG")!),
         "harbin": Credit(artist: "LiYan", license: "CC BY-SA 3.0", page: URL(string: "https://commons.wikimedia.org/wiki/File:Harbin_Ice_Festival.jpg")!),
         "havana": Credit(artist: "Virtual-Pano", license: "CC BY 4.0", page: URL(string: "https://commons.wikimedia.org/wiki/File:09423_-_Havanna_Capitol_E_facade.jpg")!),
-        "hawaii": Credit(artist: "СССР", license: "CC BY-SA 2.5 ca", page: URL(string: "https://commons.wikimedia.org/wiki/File:Sentiero_Azzurro_near_Vernazza.jpg")!),
+        "hawaii": Credit(artist: "dronepicr", license: "CC BY 2.0", page: URL(string: "https://commons.wikimedia.org/wiki/File:Na_Pali_Coast_Kauai_Hawaii_(32406276598).jpg")!),
         "hoi-an": Credit(artist: "Steffen Schmitz", license: "CC BY-SA 4.0", page: URL(string: "https://commons.wikimedia.org/wiki/File:H%E1%BB%99i_An,_Ancient_Town,_2020-01_CN-06.jpg")!),
         "hongcun": Credit(artist: "Zhangzhugang", license: "CC BY-SA 4.0", page: URL(string: "https://commons.wikimedia.org/wiki/File:Yixian_Hongcun_2016.09.09_17-27-03.jpg")!),
         "huangguoshu": Credit(artist: "Kcx36", license: "CC BY-SA 4.0", page: URL(string: "https://commons.wikimedia.org/wiki/File:%E9%BB%84%E6%9E%9C%E6%A0%91%E7%80%91%E5%B8%83_2026-07-31_01.jpg")!),
@@ -204,7 +206,7 @@ enum MustSeePhotos {
         "victoria-falls": Credit(artist: "Matti Blume", license: "CC BY-SA 4.0", page: URL(string: "https://commons.wikimedia.org/wiki/File:Mosi-oa-Tunya,_Livingstone_(20260519-P1075700).jpg")!),
         "victoria-harbour": Credit(artist: "Wilfredor", license: "CC0", page: URL(string: "https://commons.wikimedia.org/wiki/File:International_Commerce_Centre_on_Victoria_Harbour.jpg")!),
         "victoria-peak": Credit(artist: "Ralf Roletschek", license: "CC BY-SA 3.0", page: URL(string: "https://commons.wikimedia.org/wiki/File:13-08-09-peak-by-RalfR-04.jpg")!),
-        "west-lake": Credit(artist: "Yoghya", license: "CC BY-SA 4.0", page: URL(string: "https://commons.wikimedia.org/wiki/File:Gurudongmar_Lake_Sikkim,_India_(edit).jpg")!),
+        "west-lake": Credit(artist: "CatOnMars", license: "CC BY-SA 4.0", page: URL(string: "https://commons.wikimedia.org/wiki/File:Boats_on_the_West_Lake.jpg")!),
         "wudangshan": Credit(artist: "xiquinhosilva", license: "CC BY 2.0", page: URL(string: "https://commons.wikimedia.org/wiki/File:Wudang_Mountain_(54131425234).jpg")!),
         "wulong": Credit(artist: "Brookqi", license: "Public domain", page: URL(string: "https://commons.wikimedia.org/wiki/File:Wulongtianshengsanqiao.JPG")!),
         "wutaishan": Credit(artist: "Zcm11", license: "CC BY-SA 3.0", page: URL(string: "https://commons.wikimedia.org/wiki/File:Mount_Wutai.JPG")!),

@@ -103,6 +103,35 @@ struct RouteScenery: View {
     }
 }
 
+/// The road as a little picture for its card: its sky and land, its shape in faint light and
+/// the part you have walked glowing, with a bright point where you are.
+struct RouteVignette: View {
+    let route: ClassicRoute
+    let fraction: Double
+
+    var body: some View {
+        let points = route.layout(aspect: 88 / 40, margin: 0.14)
+        let shape = RouteShape(points: points)
+        ZStack {
+            LinearGradient(colors: route.sky, startPoint: .top, endPoint: .bottom)
+            RouteScenery(scenery: route.scenery)
+            ZStack {
+                shape.stroke(.white.opacity(0.45), style: StrokeStyle(lineWidth: 1.5, lineCap: .round, lineJoin: .round, dash: [2, 3]))
+                shape.trim(from: 0, to: min(fraction, 1))
+                    .stroke(.white, style: StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
+                    .shadow(color: .white.opacity(0.8), radius: 3)
+            }
+            .frame(height: 40)
+            .frame(maxHeight: .infinity, alignment: .top)
+            .padding(.top, 2)
+        }
+        .clipShape(.rect(cornerRadius: 10, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(.white.opacity(0.15), lineWidth: 1))
+        .shadow(color: route.sky[1].opacity(0.3), radius: 8, y: 3)
+        .accessibilityHidden(true)
+    }
+}
+
 /// A road as a small travel poster: its sky and land, its shape drawn in light, the part
 /// you've walked glowing, its name and how far along you are.
 struct RoutePosterCard: View {

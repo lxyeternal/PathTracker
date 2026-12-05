@@ -27,10 +27,17 @@ What changed in each version of Waytrace: what's new, what was adjusted and what
 - On the City cards, the small yellow dot that marked the city is now a lamp: a bright bead inside a thin ring of light with a soft glow.
 - Frequent Places on Places now match the city cards above: the map fills the card, with the name, visits and time across the bottom. Places and sights with no photo show their mark, in its colour and where the map will put it, before the map loads, instead of an empty block.
 - The filters above Sights are a line of words, the chosen one in bold with a gold line under it.
+- The cards under Your Story in Stats are no longer only words:
+  - the Firsts ticket shows that first's picture on its right (a must-see's own photo, otherwise your photo from that day, the flag or a small map);
+  - How far your distance would take you has a small painting of the road beside its title, the stretch you've walked lit;
+  - Parallel Footprints draws its two roads across the whole tile;
+  - Milestones shows your last three medals side by side.
 
 **Fixed**
 
 - Sharing the Traveller Portrait showed blank document icons in place of the moon, sun and centre symbol; the shared picture now carries the Waytrace name.
+- West Lake, Crescent Lake and Hawaiʻi showed photos of other places (a lake in India, a lake in the United States and the Italian coast); they now show their own, with the credits to match.
+- Opening Firsts from Stats could freeze the whole app with no way back: its many must-see photos were all decoded at once, taking every shared thread while a map waited on them. Photos are now decoded two at a time on a queue of their own, so the page scrolls, goes back and shows its photos.
 
 ## 1.1.0 · 2026-12-05
 

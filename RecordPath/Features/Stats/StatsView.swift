@@ -328,11 +328,7 @@ struct StatsView: View {
                 NavigationLink(value: MilestonesRoute()) {
                     StoryTile(title: String(localized: "里程碑", bundle: .appLanguage),
                               detail: "\(milestones.reached.count) / \(milestones.all.count)") {
-                        if let item = milestones.reached.first {
-                            MilestoneBadge(milestone: item.milestone, size: 50)
-                        } else if let next = milestones.next.first {
-                            MilestoneBadge(milestone: next.milestone, isReached: false, progress: next.fraction, size: 50)
-                        }
+                        milestoneArt
                     }
                 }
             }
@@ -347,7 +343,25 @@ struct StatsView: View {
         return StoryTile(title: String(localized: "平行足迹", bundle: .appLanguage),
                          detail: mutual.isEmpty ? String(localized: "邀请一个朋友", bundle: .appLanguage)
                                                 : ListFormatter.localizedString(byJoining: mutual.prefix(3).map(\.name))) {
-            CrossingPaths(framed: false).frame(width: 52, height: 52)
+            // Two roads across the whole tile, meeting in the middle.
+            CrossingPaths(framed: false).frame(maxWidth: .infinity).frame(height: 56)
+        }
+    }
+
+    /// The last medals won, laid one over the next across the tile, the newest first and in front;
+    /// before the first, the one being worked towards with how far along.
+    @ViewBuilder private var milestoneArt: some View {
+        let recent = Array(milestones.reached.prefix(3))
+        if recent.isEmpty, let next = milestones.next.first {
+            MilestoneBadge(milestone: next.milestone, isReached: false, progress: next.fraction, size: 52)
+        } else {
+            HStack(spacing: -14) {
+                ForEach(Array(recent.enumerated()), id: \.offset) { index, item in
+                    MilestoneBadge(milestone: item.milestone, size: index == 0 ? 56 : 46)
+                        .opacity(index == 0 ? 1 : 0.85)
+                        .zIndex(Double(-index))
+                }
+            }
         }
     }
 

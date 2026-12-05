@@ -90,10 +90,10 @@ enum MemoryImages {
 
     static func image(_ url: URL, side: CGFloat) async -> UIImage? {
         if side <= 400, let cached = cache.object(forKey: url as NSURL) { return cached }
-        let image = await Task.detached(priority: .userInitiated) { () -> UIImage? in
+        let image = await ImageDecoder.run { () -> UIImage? in
             guard let full = UIImage(contentsOfFile: url.path) else { return nil }
             return side <= 400 ? full.preparingThumbnail(of: full.size.fitting(maxDimension: 400)) : full
-        }.value
+        }
         if side <= 400, let image { cache.setObject(image, forKey: url as NSURL) }
         return image
     }
