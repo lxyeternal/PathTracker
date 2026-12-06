@@ -7,6 +7,7 @@ import CoreLocation
 /// (walk to the stop, ride the bus, walk home), so it's split where the way changes.
 final class MotionClassifier {
     private let manager = CMMotionActivityManager()
+    private let pedometer = CMPedometer()
 
     /// One part of a track travelled one way. Neighbouring legs share their boundary point,
     /// so the line on the map stays unbroken.
@@ -53,14 +54,79 @@ final class MotionClassifier {
         static let trafficPace: Double = 4.5
         /// Still for less than this between two stretches of moving is one journey.
         static let journeyPause: TimeInterval = 5 * 60
+        /// Slower than this (2 km/h) with no word of walking from the motion chip, nobody is
+        /// going anywhere: a stop at a station, a red light, a jam. It belongs to whatever
+        /// came before and after, not to a walk.
+        static let pause: Double = 0.6
+        /// Fewer steps a second than this is not a walk (people walk at about two a second):
+        /// the motion chip felt the train sway, or GPS wandered while the phone sat still.
+        static let walkingSteps: Double = 0.4
+        /// A "walk" this short between two stretches of one ride, with no step count to go by,
+        /// is the GPS wandering at a stop (often underground): changing trains takes longer.
+        static let blipDuration: TimeInterval = 120
+        static let blipDistance: Double = 150
+        /// Faster than this on the ground (162 km/h), with fixes all the way, is a train: no
+        /// car goes that fast here. Faster than this (360 km/h) is a plane.
+        static let train: Double = 45
+        static let plane: Double = 100
     }
+
+    static let vehicles: Set<MovementMode> = [.cycling, .automotive, .subway, .train]
 
     func legs(of points: [TrackPoint]) async -> [Leg] {
         guard let first = points.first, let last = points.last, points.count >= 2 else {
             return [Leg(points: points, mode: Self.mode(forSpeeds: points.map(\.speed)))]
         }
         let readings = await history(from: first.timestamp.addingTimeInterval(-120), to: last.timestamp)
-        return Self.legs(of: points, readings: readings)
+        let legs = Self.legs(of: points, readings: readings)
+        // A walk is only a walk with steps in it. Asked only of walks beside a ride.
+        var rates: [Double?] = []
+        for (index, leg) in legs.enumerated() {
+            let besideRide = [index - 1, index + 1].contains { legs.indices.contains($0) && Self.vehicles.contains(legs[$0].mode) }
+            guard leg.mode == .walking, besideRide, let start = leg.points.first?.timestamp, let end = leg.points.last?.timestamp else {
+                rates.append(nil); continue
+            }
+            rates.append(await stepRate(from: start, to: end))
+        }
+        return Self.ridesThroughStepless(legs, stepRates: rates)
+    }
+
+    /// Steps a second between two moments, from the step count iOS keeps for a week whether or
+    /// not the app was running; nil when it can't be read.
+    func stepRate(from start: Date, to end: Date) async -> Double? {
+        let duration = end.timeIntervalSince(start)
+        guard duration > 0 else { return nil }
+        return await Self.steps(from: start, to: end, with: pedometer).map { Double($0) / duration }
+    }
+
+    /// Steps the phone counted between two moments (kept by iOS for a week), nil when it can't say.
+    static func steps(from start: Date, to end: Date, with pedometer: CMPedometer) async -> Int? {
+        guard end > start, CMPedometer.isStepCountingAvailable(),
+              CMPedometer.authorizationStatus() != .denied,
+              Date().timeIntervalSince(start) < 7 * 86_400 else { return nil }
+        return await withCheckedContinuation { continuation in
+            pedometer.queryPedometerData(from: start, to: end) { data, _ in
+                continuation.resume(returning: data?.numberOfSteps.intValue)
+            }
+        }
+    }
+
+    /// Whether the motion chip felt a ride (a car, a train, a bicycle) in the last few minutes.
+    /// GPS goes quiet underground and can look like a stop; this says it wasn't one. Walking
+    /// doesn't count: people walk about inside a place with no signal too.
+    func isRiding(within window: TimeInterval = 180) async -> Bool {
+        let now = Date()
+        let readings = await history(from: now.addingTimeInterval(-window - 30 * 60), to: now)
+        return Self.isRiding(readings, since: now.addingTimeInterval(-window), now: now)
+    }
+
+    static func isRiding(_ readings: [Reading], since: Date, now: Date) -> Bool {
+        let sorted = readings.sorted { $0.start < $1.start }
+        return sorted.indices.contains { index in
+            let end = index + 1 < sorted.count ? sorted[index + 1].start : now
+            guard end > since, let mode = sorted[index].mode, !sorted[index].still else { return false }
+            return [.automotive, .cycling].contains(mode)
+        }
     }
 
     /// The single way a stretch was mostly travelled.
@@ -75,6 +141,29 @@ final class MotionClassifier {
     func journey(from start: Date, to end: Date) async -> Journey? {
         let readings = await history(from: start.addingTimeInterval(-600), to: end)
         return Self.journey(in: readings, from: start, to: end)
+    }
+
+    /// Whether the phone has set off from a place: the motion chip has felt walking, running,
+    /// cycling or a ride for most of the last two minutes, and still does. Asked once a minute
+    /// while settled, so leaving is noticed after a minute or two on the way, not when the
+    /// geofence finally fires hundreds of metres later.
+    func hasSetOff() async -> Bool {
+        let now = Date()
+        let readings = await history(from: now.addingTimeInterval(-30 * 60), to: now)
+        return Self.hasSetOff(readings, now: now)
+    }
+
+    static func hasSetOff(_ readings: [Reading], now: Date, window: TimeInterval = 120, needed: TimeInterval = 60) -> Bool {
+        let sorted = readings.sorted { $0.start < $1.start }
+        guard let latest = sorted.last, latest.mode != nil, !latest.still else { return false }
+        let since = now.addingTimeInterval(-window)
+        var moving: TimeInterval = 0
+        for (index, reading) in sorted.enumerated() where reading.mode != nil && !reading.still {
+            let end = index + 1 < sorted.count ? sorted[index + 1].start : now
+            guard end > since else { continue }
+            moving += end.timeIntervalSince(max(reading.start, since))
+        }
+        return moving >= needed
     }
 
     /// Whether the phone is moving right now, as far as the motion chip can tell. GPS goes quiet
@@ -136,6 +225,7 @@ final class MotionClassifier {
         let speeds = windowSpeeds(points)
         let labels = labels(for: points, said: said, speeds: speeds)
         var runs = runs(of: labels)
+        runs = withoutPauses(runs, points: points)
         runs = merged(runs, points: points)
         runs = checked(runs, said: said, speeds: speeds)
         return runs.enumerated().map { index, run in
@@ -150,7 +240,8 @@ final class MotionClassifier {
     static func labels(for points: [TrackPoint], said: [MovementMode?], speeds: [Double]) -> [MovementMode] {
         points.indices.map { index in
             let speed = speeds[index]
-            if speed >= 60 { return .flying }
+            if speed >= Tuning.plane { return .flying }
+            if speed >= Tuning.train { return .train }
             switch said[index] {
             case .walking?:
                 return speed > Tuning.notOnFoot ? .automotive : speed > Tuning.notWalking ? .cycling : .walking
@@ -161,7 +252,8 @@ final class MotionClassifier {
             case let mode?:
                 return mode
             case nil:
-                return mode(forSpeed: speed)
+                // Standing still with no steps: a stop on the way, settled by its neighbours.
+                return speed < Tuning.pause ? .unknown : mode(forSpeed: speed)
             }
         }
     }
@@ -231,6 +323,139 @@ final class MotionClassifier {
         var mode: MovementMode
     }
 
+    /// Stops go to the way of travelling around them: a stop between two stretches of the same
+    /// ride is that ride (a train at a station, a bicycle at a red light, a car in a jam), and
+    /// one between two different ways goes to the longer of them.
+    static func withoutPauses(_ runs: [Run], points: [TrackPoint]) -> [Run] {
+        guard runs.contains(where: { $0.mode == .unknown }) else { return runs }
+        guard runs.contains(where: { $0.mode != .unknown }) else {
+            return [Run(range: 0...(points.count - 1), mode: mode(forSpeeds: points.map(\.speed)))]
+        }
+        func duration(_ run: Run) -> TimeInterval {
+            let end = min(run.range.upperBound + 1, points.count - 1)
+            return points[end].timestamp.timeIntervalSince(points[run.range.lowerBound].timestamp)
+        }
+        var runs = runs
+        for index in runs.indices where runs[index].mode == .unknown {
+            let before = runs[..<index].last { $0.mode != .unknown }
+            let after = runs[(index + 1)...].first { $0.mode != .unknown }
+            switch (before, after) {
+            case let (b?, a?): runs[index].mode = b.mode == a.mode || duration(b) >= duration(a) ? b.mode : a.mode
+            case let (b?, nil): runs[index].mode = b.mode
+            case let (nil, a?): runs[index].mode = a.mode
+            default: break
+            }
+        }
+        return joined(runs)
+    }
+
+    static func joined(_ runs: [Run]) -> [Run] {
+        var joined: [Run] = []
+        for run in runs {
+            if let last = joined.last, last.mode == run.mode {
+                joined[joined.count - 1].range = last.range.lowerBound...run.range.upperBound
+            } else {
+                joined.append(run)
+            }
+        }
+        return joined
+    }
+
+    /// A "walk" beside a ride with next to no steps in it was the ride: standing in a train,
+    /// sitting at a red light. It goes to the ride next to it, the longer one if both sides are.
+    static func ridesThroughStepless(_ legs: [Leg], stepRates: [Double?]) -> [Leg] {
+        guard legs.count > 1, stepRates.count == legs.count else { return legs }
+        func duration(_ leg: Leg) -> TimeInterval {
+            (leg.points.last?.timestamp ?? .distantPast).timeIntervalSince(leg.points.first?.timestamp ?? .distantPast)
+        }
+        var modes = legs.map(\.mode)
+        for index in legs.indices where legs[index].mode == .walking {
+            guard let rate = stepRates[index] else {
+                // No steps to go by: only a short blip between two stretches of one ride joins it.
+                let leg = legs[index]
+                if index > 0, index + 1 < legs.count, legs[index - 1].mode == legs[index + 1].mode,
+                   vehicles.contains(legs[index - 1].mode),
+                   isBlip(duration: duration(leg), distance: TrackPoint.distance(of: leg.points)) {
+                    modes[index] = legs[index - 1].mode
+                }
+                continue
+            }
+            guard rate < Tuning.walkingSteps else { continue }
+            let before = index > 0 && vehicles.contains(legs[index - 1].mode) ? legs[index - 1] : nil
+            let after = index + 1 < legs.count && vehicles.contains(legs[index + 1].mode) ? legs[index + 1] : nil
+            switch (before, after) {
+            case let (b?, a?): modes[index] = b.mode == a.mode || duration(b) >= duration(a) ? b.mode : a.mode
+            case let (b?, nil): modes[index] = b.mode
+            case let (nil, a?): modes[index] = a.mode
+            default: break
+            }
+        }
+        var result: [Leg] = []
+        for (leg, mode) in zip(legs, modes) {
+            if let last = result.last, last.mode == mode {
+                // Neighbouring legs share their boundary point.
+                result[result.count - 1] = Leg(points: last.points + leg.points.dropFirst(), mode: mode)
+            } else {
+                result.append(Leg(points: leg.points, mode: mode))
+            }
+        }
+        return result
+    }
+
+    /// One part of a journey for `journeyModes`: how it was labelled, how long it took and, for
+    /// a walk, how many steps a second the phone counted (nil when it couldn't tell).
+    struct Part {
+        let mode: MovementMode
+        let duration: TimeInterval
+        var stepRate: Double?
+        /// Set by hand: kept as it is, and never part of a ride around it.
+        var fixed = false
+        /// Metres covered, for telling a GPS blip at a stop from a walk when steps are unknown.
+        var distance: Double = .infinity
+    }
+
+    static func isBlip(duration: TimeInterval, distance: Double) -> Bool {
+        duration < Tuning.blipDuration && distance < Tuning.blipDistance
+    }
+
+    /// The ways of travelling across a whole journey, from one place to the next. Getting from
+    /// one ride to another takes a walk (off the train, across the platform, to the car), so
+    /// rides with no real walk between them are one ride: a subway with its stops, a bicycle
+    /// at its red lights, a car in its jams. Each such run takes the way it mostly went.
+    static func journeyModes(_ parts: [Part]) -> [MovementMode] {
+        func realWalk(_ index: Int) -> Bool {
+            let part = parts[index]
+            if part.fixed { return true }
+            switch part.mode {
+            case .running, .flying: return true
+            case .walking:
+                guard let rate = part.stepRate else {
+                    // Without a step count only a short blip between two stretches of one ride
+                    // is taken for the ride; anything longer stays a walk of its own.
+                    let sameRide = index > 0 && index + 1 < parts.count && parts[index - 1].mode == parts[index + 1].mode
+                        && vehicles.contains(parts[index - 1].mode)
+                    return !(sameRide && isBlip(duration: part.duration, distance: part.distance))
+                }
+                return rate >= Tuning.walkingSteps
+            default: return false
+            }
+        }
+        var modes = parts.map(\.mode)
+        var index = 0
+        while index < parts.count {
+            guard !realWalk(index) else { index += 1; continue }
+            var end = index
+            while end + 1 < parts.count, !realWalk(end + 1) { end += 1 }
+            var time: [MovementMode: TimeInterval] = [:]
+            for part in parts[index...end] where vehicles.contains(part.mode) { time[part.mode, default: 0] += part.duration }
+            if let ride = time.max(by: { $0.value < $1.value })?.key {
+                for i in index...end { modes[i] = ride }
+            }
+            index = end + 1
+        }
+        return modes
+    }
+
     static func runs(of labels: [MovementMode]) -> [Run] {
         var runs: [Run] = []
         for (index, label) in labels.enumerated() {
@@ -288,8 +513,9 @@ final class MotionClassifier {
 
     static func mode(forSpeed speed: Double) -> MovementMode {
         switch speed {
-        case 60...: return .flying
-        case Tuning.notOnFoot..<60: return .automotive
+        case Tuning.plane...: return .flying
+        case Tuning.train..<Tuning.plane: return .train
+        case Tuning.notOnFoot..<Tuning.train: return .automotive
         case 2.6..<Tuning.notOnFoot: return .cycling
         default: return .walking
         }

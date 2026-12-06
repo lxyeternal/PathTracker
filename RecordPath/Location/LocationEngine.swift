@@ -1,5 +1,6 @@
 import Foundation
 import CoreLocation
+import MapKit
 import SwiftData
 import UIKit
 import UserNotifications
@@ -82,6 +83,8 @@ final class LocationEngine {
     /// Whether fixes are coming in, from either source.
     private var isUpdating: Bool { updatesTask != nil || isUpdatingQuietly }
     private var anchor: (location: CLLocation, since: Date, latSum: Double, lonSum: Double, count: Int)?
+    /// The best accuracy among the anchor's fixes, handed to the tagger with the stay.
+    private var anchorAccuracy: CLLocationAccuracy = .infinity
     private var lastAcceptedLocation: CLLocation?
     private var rejectedJumps = 0
     private var dwellTask: Task<Void, Never>?
@@ -90,6 +93,12 @@ final class LocationEngine {
     private var lastFixAt: Date?
     /// Settled: a long stay where GPS is off and a geofence around the stay wakes us on leaving.
     private var isSettled = false
+    /// While settled with "Always": coarse updates that cost next to nothing keep the app
+    /// running, so the motion chip can be asked each minute whether we've left. Without them
+    /// iOS suspended the app and only the geofence, often late by hundreds of metres or more,
+    /// woke it; the way there came out as one straight line.
+    private var isKeepingAlive = false
+    private var keepAliveTask: Task<Void, Never>?
     private var settleTask: Task<Void, Never>?
     /// Keeps `RecordingWatch`'s notification ahead of us while GPS runs.
     private var watchTask: Task<Void, Never>?
@@ -521,13 +530,31 @@ final class LocationEngine {
     private func becameStill(at location: CLLocation?) {
         if activity != .stationary { Diagnostics.record("stationary") }
         activity = .stationary
-        if let location = stillLocation(location) { promoteAnchorIfStill(at: location) }
+        let still = stillLocation(location)
         flushChunk(carryOver: true)
-        scheduleSettle()
+        // A train at a station, a bicycle at a red light: still for a moment, but riding.
+        // Only a stop the motion chip agrees with becomes a place right away; otherwise the
+        // usual few minutes in one spot decide.
+        Task {
+            if let still, !(await classifier.isRiding(within: 120)), activity == .stationary {
+                promoteAnchorIfStill(at: still)
+            }
+            scheduleSettle()
+        }
     }
 
     /// Fixes from the plain location manager, oldest first.
     private func handleQuiet(_ locations: [CLLocation]) {
+        if isKeepingAlive {
+            // A coarse fix clearly outside the stay means we've gone.
+            if isSettled, let stay = openStay,
+               locations.contains(where: { $0.horizontalAccuracy > 0 && $0.horizontalAccuracy <= Tuning.coarseAccuracy
+                   && $0.distance(from: stay.location) > Tuning.fenceRadius + $0.horizontalAccuracy }) {
+                Diagnostics.record("left by coarse fix")
+                leftFence()
+            }
+            return
+        }
         guard isUpdatingQuietly else { return }
         var moved = stillTask == nil
         for location in locations {
@@ -735,13 +762,23 @@ final class LocationEngine {
                 start = known
                 end = location.timestamp
             }
-            // Without a signal and not on foot or a bike, it was a train underground, unless we
-            // were already driving fast when it went.
+            // A gap says nothing by itself: iOS stopping the app leaves one just like a tunnel.
+            // The motion chip says whether it was on foot, on a bike or a ride; a ride is a
+            // subway only when it began and ended at stations, and otherwise just a ride.
             let speed = distance / max(end.timeIntervalSince(start), 1)
-            var mode: MovementMode = drove ? .automotive : .subway
-            if let said = journey?.mode, [.walking, .running, .cycling].contains(said) { mode = said }
-            // With the app away it is whatever the motion chip felt, or what the speed allows.
-            else if wasAway { mode = journey?.mode ?? MotionClassifier.mode(forSpeeds: [speed]) }
+            let mode: MovementMode
+            if let said = journey?.mode, [.walking, .running, .cycling].contains(said) {
+                mode = said
+            } else if drove {
+                mode = .automotive
+            } else if journey?.mode == .automotive || (journey == nil && speed > 2.6) {
+                async let leftStation = TransitStations.isNear(from)
+                async let reachedStation = TransitStations.isNear(location)
+                let (left, reached) = await (leftStation, reachedStation)
+                mode = left && reached ? .subway : .automotive
+            } else {
+                mode = MotionClassifier.mode(forSpeeds: [speed])
+            }
             let points = [
                 TrackPoint(latitude: from.coordinate.latitude, longitude: from.coordinate.longitude, altitude: from.altitude,
                            speed: speed, accuracy: 1000, timestamp: start),
@@ -767,7 +804,35 @@ final class LocationEngine {
             }
             try? context.save()
             Diagnostics.record("gap filled \(mode.rawValue) \(start.formatted(.iso8601))-\(end.formatted(.iso8601))")
+            await joinJourney()
         }
+    }
+
+    /// Reads the journey since the last place again as a whole: rides with no real walk
+    /// between them (a train and its stops, a bicycle and its red lights, a car in a jam)
+    /// become one ride. Recordings started by hand are left as they are.
+    private func joinJourney() async {
+        let since = max(lastClosedStay()?.departure ?? .distantPast, Date().addingTimeInterval(-6 * 3600))
+        let descriptor = FetchDescriptor<TrackChunk>(predicate: #Predicate { $0.endDate > since && $0.tripID == nil },
+                                                     sortBy: [SortDescriptor(\.startDate)])
+        let chunks = ((try? context.fetch(descriptor)) ?? []).filter { $0.mode != .flying }
+        guard chunks.count > 1 else { return }
+        var parts: [MotionClassifier.Part] = []
+        for chunk in chunks {
+            var part = MotionClassifier.Part(mode: chunk.mode, duration: chunk.endDate.timeIntervalSince(chunk.startDate),
+                                             fixed: ManualModes.isMarked(chunk), distance: chunk.distance)
+            if chunk.mode == .walking { part.stepRate = await classifier.stepRate(from: chunk.startDate, to: chunk.endDate) }
+            parts.append(part)
+        }
+        var changed = 0
+        for (chunk, mode) in zip(chunks, MotionClassifier.journeyModes(parts))
+        where chunk.modelContext != nil && !chunk.isDeleted && chunk.mode != mode {
+            chunk.modeRaw = mode.rawValue
+            changed += 1
+        }
+        guard changed > 0 else { return }
+        try? context.save()
+        Diagnostics.record("journey joined=\(changed) of \(chunks.count)")
     }
 
     // MARK: Battery saver
@@ -885,6 +950,7 @@ final class LocationEngine {
             }
             Diagnostics.record("chunk points=\(points.count) distance=\(Int(TrackPoint.distance(of: points)))m legs=\(legs.map(\.mode.rawValue).joined(separator: ","))")
             try? context.save()
+            await joinJourney()
         }
     }
 
@@ -909,6 +975,7 @@ final class LocationEngine {
         current.lonSum += location.coordinate.longitude
         current.count += 1
         anchor = current
+        anchorAccuracy = min(anchorAccuracy, location.horizontalAccuracy)
         if location.timestamp.timeIntervalSince(current.since) >= Tuning.stayMinimumDwell {
             beginStay(from: current)
         }
@@ -918,11 +985,18 @@ final class LocationEngine {
     /// altogether, so the stay is confirmed by a timer rather than by the next fix.
     private func setAnchor(_ location: CLLocation) {
         anchor = (location, location.timestamp, location.coordinate.latitude, location.coordinate.longitude, 1)
+        anchorAccuracy = location.horizontalAccuracy
         dwellTask?.cancel()
         let since = location.timestamp
         dwellTask = Task { [weak self] in
             let wait = Tuning.stayMinimumDwell - Date().timeIntervalSince(since)
             try? await Task.sleep(for: .seconds(max(1, wait)))
+            // Fixes stop underground too. While the motion chip still feels a ride, the last
+            // fix is where the signal went, not a place we stopped at.
+            while !Task.isCancelled, let self, self.anchor?.since == since, await self.classifier.isRiding() {
+                Diagnostics.record("stay held: still riding")
+                try? await Task.sleep(for: .seconds(60))
+            }
             guard let self, !Task.isCancelled, self.openStay == nil,
                   let current = self.anchor, current.since == since, self.isRecording else { return }
             self.beginStay(from: current)
@@ -936,6 +1010,7 @@ final class LocationEngine {
         if let current = anchor, location.distance(from: current.location) <= Tuning.stayRadius {
             beginStay(from: current)
         } else {
+            anchorAccuracy = location.horizontalAccuracy
             beginStay(from: (location, location.timestamp, location.coordinate.latitude, location.coordinate.longitude, 1))
         }
     }
@@ -964,6 +1039,7 @@ final class LocationEngine {
         KnownPlaces.applyName(to: stay, in: context)
         context.insert(stay)
         openStay = stay
+        tagger.noteAccuracy(anchorAccuracy, for: stay)
         try? context.save()
         tagger.enqueue()
         scheduleSettle()
@@ -971,6 +1047,7 @@ final class LocationEngine {
 
     private func refine(_ stay: Stay, with location: CLLocation) {
         guard location.horizontalAccuracy <= 30, stay.sampleCount < 200 else { return }
+        tagger.noteAccuracy(location.horizontalAccuracy, for: stay)
         let n = Double(stay.sampleCount)
         stay.latitude = (stay.latitude * n + location.coordinate.latitude) / (n + 1)
         stay.longitude = (stay.longitude * n + location.coordinate.longitude) / (n + 1)
@@ -1026,12 +1103,46 @@ final class LocationEngine {
         updateFence(around: stay.location.coordinate)
         // A third way to notice leaving, after the geofence and significant changes.
         manager.startMonitoringVisits()
+        keepAliveWhileSettled()
         refreshWatch()
+    }
+
+    /// The first way to notice leaving: stay running on coarse updates (cell towers and Wi-Fi,
+    /// no GPS) and ask the motion chip each minute whether we've set off.
+    private func keepAliveWhileSettled() {
+        guard hasAlwaysPermission, !isKeepingAlive else { return }
+        quietManager.allowsBackgroundLocationUpdates = true
+        quietManager.showsBackgroundLocationIndicator = false
+        quietManager.pausesLocationUpdatesAutomatically = false
+        quietManager.desiredAccuracy = kCLLocationAccuracyThreeKilometers
+        quietManager.distanceFilter = kCLDistanceFilterNone
+        quietManager.startUpdatingLocation()
+        isKeepingAlive = true
+        keepAliveTask = Task { [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(60))
+                guard let self, !Task.isCancelled, self.isSettled else { return }
+                if await self.classifier.hasSetOff(), !Task.isCancelled, self.isSettled {
+                    Diagnostics.record("left by motion \(Diagnostics.battery)")
+                    self.leftFence()
+                    return
+                }
+            }
+        }
+    }
+
+    private func stopKeepingAlive() {
+        keepAliveTask?.cancel()
+        keepAliveTask = nil
+        guard isKeepingAlive else { return }
+        isKeepingAlive = false
+        if !isUpdatingQuietly { quietManager.stopUpdatingLocation() }
     }
 
     private func unsettle() {
         settleTask?.cancel()
         settleTask = nil
+        stopKeepingAlive()
         guard isSettled else {
             // After a relaunch the monitor may still hold a fence from before; clear it.
             if fenceMonitor == nil, isRecording { updateFence(around: nil) }
@@ -1160,5 +1271,15 @@ enum PendingTrackStore {
     static func load() -> [TrackPoint] {
         guard let data = try? Data(contentsOf: url) else { return [] }
         return TrackCodec.decode(data)
+    }
+}
+
+/// Whether a spot is at a station, to tell a subway ride from any other ride through a gap.
+enum TransitStations {
+    static func isNear(_ location: CLLocation, radius: CLLocationDistance = 400) async -> Bool {
+        let request = MKLocalPointsOfInterestRequest(center: location.coordinate, radius: radius)
+        request.pointOfInterestFilter = MKPointOfInterestFilter(including: [.publicTransport])
+        guard let response = try? await MKLocalSearch(request: request).start() else { return false }
+        return response.mapItems.contains { $0.pointOfInterestCategory == .publicTransport }
     }
 }

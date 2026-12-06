@@ -617,7 +617,7 @@ enum RouteKind: String, CaseIterable, Identifiable {
         case .all: true
         case .onFoot: mode == .walking || mode == .running
         case .cycling: mode == .cycling
-        case .driving: mode == .automotive || mode == .subway
+        case .driving: mode == .automotive || mode == .subway || mode == .train
         case .flying: mode == .flying
         }
     }

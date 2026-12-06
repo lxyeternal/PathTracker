@@ -65,6 +65,7 @@ struct DistanceTests {
         #expect(MotionClassifier.mode(forSpeeds: [4, 5, 5.5]) == .cycling)
         #expect(MotionClassifier.mode(forSpeeds: [12, 15, 20]) == .automotive)
         #expect(MotionClassifier.mode(forSpeeds: [220, 240]) == .flying)
+        #expect(MotionClassifier.mode(forSpeeds: [80, 85]) == .train)
         #expect(MotionClassifier.mode(forSpeeds: []) == .walking)
     }
 }
@@ -1482,6 +1483,130 @@ struct TravelModeTests {
         #expect(zip(alone, east).allSatisfy { abs($0.latitude - $1.latitude) < 1e-9 && abs($0.longitude - $1.longitude) < 1e-9 })
     }
 
+    @Test func aSubwayStoppingAtStationsIsOneRide() {
+        // Walk in, three stretches between stations with the train standing still at each, walk out.
+        let points = track([(300, 1.3), (120, 12), (45, 0), (120, 13), (45, 0), (120, 12), (300, 1.3)])
+        let t0 = points[0].timestamp
+        typealias R = MotionClassifier.Reading
+        let readings = [R(start: t0.addingTimeInterval(-60), mode: .walking), R(start: t0.addingTimeInterval(300), mode: .automotive),
+                        R(start: t0.addingTimeInterval(420), mode: nil, still: true), R(start: t0.addingTimeInterval(465), mode: .automotive),
+                        R(start: t0.addingTimeInterval(585), mode: nil, still: true), R(start: t0.addingTimeInterval(630), mode: .automotive),
+                        R(start: t0.addingTimeInterval(750), mode: .walking)]
+        #expect(MotionClassifier.legs(of: points, readings: readings).map(\.mode) == [.walking, .automotive, .walking])
+    }
+
+    @Test func aWalkWithNoStepsBetweenRidesIsTheRide() {
+        let points = track([(300, 1.3), (600, 12), (300, 1.2), (600, 12), (300, 1.3)])
+        let legs = MotionClassifier.legs(of: points, readings: [])
+        #expect(legs.map(\.mode) == [.walking, .automotive, .walking, .automotive, .walking])
+        // Standing in the carriage: the phone counted no steps for the "walk" in the middle.
+        let joined = MotionClassifier.ridesThroughStepless(legs, stepRates: [nil, nil, 0.05, nil, nil])
+        #expect(joined.map(\.mode) == [.walking, .automotive, .walking])
+        #expect(joined[1].points.first == legs[1].points.first && joined[1].points.last == legs[3].points.last)
+        // A real change of trains keeps its walk.
+        #expect(MotionClassifier.ridesThroughStepless(legs, stepRates: [nil, nil, 1.7, nil, nil]).count == 5)
+    }
+
+    typealias Part = MotionClassifier.Part
+
+    @Test func subwayRidesWithNoWalkBetweenAreOne() {
+        // Walk to the station; underground (a gap, called subway); a stop where the signal came
+        // back with no steps; sparse fixes between stations, read as a car; underground again; walk out.
+        let parts = [Part(mode: .walking, duration: 300, stepRate: 1.8), Part(mode: .subway, duration: 600),
+                     Part(mode: .walking, duration: 240, stepRate: 0.1), Part(mode: .automotive, duration: 180),
+                     Part(mode: .subway, duration: 900), Part(mode: .walking, duration: 400, stepRate: 1.9)]
+        #expect(MotionClassifier.journeyModes(parts) == [.walking, .subway, .subway, .subway, .subway, .walking])
+    }
+
+    @Test func aChangeOfTrainsKeepsItsWalk() {
+        let parts = [Part(mode: .walking, duration: 300, stepRate: 1.8), Part(mode: .subway, duration: 600),
+                     Part(mode: .walking, duration: 200, stepRate: 1.6), Part(mode: .subway, duration: 900),
+                     Part(mode: .walking, duration: 400, stepRate: 1.9)]
+        #expect(MotionClassifier.journeyModes(parts) == parts.map(\.mode))
+    }
+
+    @Test func aBicycleAtRedLightsAndACarInAJamStayOneRide() {
+        let ride = [Part(mode: .cycling, duration: 600), Part(mode: .walking, duration: 150, stepRate: 0),
+                    Part(mode: .cycling, duration: 500), Part(mode: .automotive, duration: 40), Part(mode: .cycling, duration: 400)]
+        #expect(MotionClassifier.journeyModes(ride) == Array(repeating: .cycling, count: 5))
+        // Stuck in a jam: no steps in the "walk", and a crawl that looked like a bicycle.
+        let drive = [Part(mode: .automotive, duration: 1200), Part(mode: .walking, duration: 60, stepRate: 0.1),
+                     Part(mode: .cycling, duration: 180), Part(mode: .automotive, duration: 600)]
+        #expect(MotionClassifier.journeyModes(drive) == Array(repeating: .automotive, count: 4))
+        // With no step count to go on and no distance to show it was a blip, the walk stays a walk.
+        let unsure = [Part(mode: .automotive, duration: 1200), Part(mode: .walking, duration: 60), Part(mode: .automotive, duration: 600)]
+        #expect(MotionClassifier.journeyModes(unsure) == unsure.map(\.mode))
+    }
+
+    @Test func aSubwayStopWithNoStepCountIsStillTheRide() {
+        // No Motion permission: the GPS wandered 60 m in 50 s at a station, between two
+        // stretches of the same subway ride.
+        let stop = [Part(mode: .subway, duration: 600), Part(mode: .walking, duration: 50, distance: 60),
+                    Part(mode: .subway, duration: 700)]
+        #expect(MotionClassifier.journeyModes(stop) == [.subway, .subway, .subway])
+        // A real change of trains takes longer, and a walk at the end isn't between rides.
+        let change = [Part(mode: .subway, duration: 600), Part(mode: .walking, duration: 240, distance: 260),
+                      Part(mode: .subway, duration: 700), Part(mode: .walking, duration: 60, distance: 70)]
+        #expect(MotionClassifier.journeyModes(change) == change.map(\.mode))
+        // Between a subway and a car it's a change, however short.
+        let other = [Part(mode: .subway, duration: 600), Part(mode: .walking, duration: 50, distance: 60),
+                     Part(mode: .automotive, duration: 700)]
+        #expect(MotionClassifier.journeyModes(other) == other.map(\.mode))
+    }
+
+    @Test func aStepCountlessBlipInsideOneChunkJoinsTheRide() {
+        let ride = track([(300, 15)]), blip = track([(40, 1.2)]), more = track([(300, 15)])
+        let legs = [MotionClassifier.Leg(points: ride, mode: .subway), MotionClassifier.Leg(points: blip, mode: .walking),
+                    MotionClassifier.Leg(points: more, mode: .subway)]
+        #expect(MotionClassifier.ridesThroughStepless(legs, stepRates: [nil, nil, nil]).map(\.mode) == [.subway])
+        let walk = track([(300, 1.3)])
+        let changed = [legs[0], MotionClassifier.Leg(points: walk, mode: .walking), legs[2]]
+        #expect(MotionClassifier.ridesThroughStepless(changed, stepRates: [nil, nil, nil]).map(\.mode) == [.subway, .walking, .subway])
+    }
+
+    @Test func settingOffIsAMinuteOrTwoOfMoving() {
+        typealias Reading = MotionClassifier.Reading
+        let now = Date()
+        func ago(_ seconds: TimeInterval) -> Date { now.addingTimeInterval(-seconds) }
+        // Walking out of the door for the last 90 s.
+        #expect(MotionClassifier.hasSetOff([Reading(start: ago(600), mode: nil, still: true),
+                                            Reading(start: ago(90), mode: .walking)], now: now))
+        // Driving off.
+        #expect(MotionClassifier.hasSetOff([Reading(start: ago(300), mode: nil, still: true),
+                                            Reading(start: ago(100), mode: .walking),
+                                            Reading(start: ago(40), mode: .automotive)], now: now))
+        // Across the room to the kitchen and sitting down again.
+        #expect(!MotionClassifier.hasSetOff([Reading(start: ago(600), mode: nil, still: true),
+                                             Reading(start: ago(80), mode: .walking),
+                                             Reading(start: ago(50), mode: nil, still: true)], now: now))
+        // Only just got up.
+        #expect(!MotionClassifier.hasSetOff([Reading(start: ago(600), mode: nil, still: true),
+                                             Reading(start: ago(20), mode: .walking)], now: now))
+    }
+
+    @Test func aWaySetByHandIsKept() {
+        // The person split a ride and said the first part was a drive and the second a bicycle.
+        let parts = [Part(mode: .automotive, duration: 1200, fixed: true), Part(mode: .cycling, duration: 900, fixed: true)]
+        #expect(MotionClassifier.journeyModes(parts) == [.automotive, .cycling])
+    }
+
+    @Test func aHighSpeedTrainIsNotAFlight() {
+        // Walk to the platform, 300 km/h with a stop at a station, walk out.
+        let points = track([(300, 1.3), (600, 83), (180, 0), (600, 80), (300, 1.3)])
+        #expect(MotionClassifier.legs(of: points, readings: []).map(\.mode) == [.walking, .train, .walking])
+        #expect(MotionClassifier.mode(forSpeeds: [230, 240]) == .flying)
+    }
+
+    @Test func ridingIsTheMotionChipFeelingWheels() {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        typealias R = MotionClassifier.Reading
+        let since = now.addingTimeInterval(-180)
+        #expect(MotionClassifier.isRiding([R(start: now.addingTimeInterval(-600), mode: .automotive)], since: since, now: now))
+        #expect(!MotionClassifier.isRiding([R(start: now.addingTimeInterval(-600), mode: .walking)], since: since, now: now))
+        #expect(!MotionClassifier.isRiding([R(start: now.addingTimeInterval(-600), mode: .automotive),
+                                           R(start: now.addingTimeInterval(-400), mode: nil, still: true)], since: since, now: now))
+    }
+
     @Test func aRedLightDoesNotEndTheDrive() {
         let points = track([(600, 12), (60, 0), (600, 12)])
         #expect(MotionClassifier.legs(of: points, readings: []).map(\.mode) == [.automotive])
@@ -1627,5 +1752,37 @@ struct StillnessTests {
         // A vague fix has to get further before it means anything.
         #expect(!LocationEngine.hasMoved(to: fix(15, accuracy: 40), from: fix(0), maxAccuracy: 65, minStep: 8))
         #expect(LocationEngine.hasMoved(to: fix(12), from: fix(0), maxAccuracy: 65, minStep: 8))
+    }
+}
+
+struct SightVisitTests {
+    @Test func aStopOnTheSubwayIsNoVisit() {
+        // Sitting in the train at a station: no steps, a poor fix underground.
+        #expect(!PlaceTagger.visitedOnFoot(steps: 0, accuracy: 120, large: false))
+        #expect(!PlaceTagger.visitedOnFoot(steps: 4, accuracy: 20, large: false))
+        // A good fix doesn't make a seat on the bus a visit either.
+        #expect(!PlaceTagger.visitedOnFoot(steps: 0, accuracy: 10, large: true))
+    }
+
+    @Test func walkingInIsAVisit() {
+        #expect(PlaceTagger.visitedOnFoot(steps: 400, accuracy: 15, large: false))
+        #expect(PlaceTagger.visitedOnFoot(steps: 60, accuracy: nil, large: false))
+        // A park needs a walk around it, not a few steps out of a car at its gate.
+        #expect(!PlaceTagger.visitedOnFoot(steps: 120, accuracy: 15, large: true))
+        #expect(PlaceTagger.visitedOnFoot(steps: 900, accuracy: 15, large: true))
+        // A fix too poor to tell the sight from its neighbour isn't enough.
+        #expect(!PlaceTagger.visitedOnFoot(steps: 900, accuracy: 45, large: true))
+        // Without a step count (no Motion permission) the fix decides.
+        #expect(PlaceTagger.visitedOnFoot(steps: nil, accuracy: 20, large: false))
+    }
+
+    @Test func areasReachFurtherThanBuildings() {
+        #expect(PlaceCategory.reach(category: .museum, name: "上海博物馆") == 50)
+        #expect(PlaceCategory.reach(category: .landmark, name: "东方明珠") == 50)
+        #expect(PlaceCategory.reach(category: .park, name: "Gardens by the Bay") == 300)
+        #expect(PlaceCategory.reach(category: .landmark, name: "西湖") == 300)
+        #expect(PlaceCategory.reach(category: .landmark, name: "颐和园") == 300)
+        #expect(PlaceCategory.reach(category: .landmark, name: "乌镇古镇") == 300)
+        #expect(PlaceCategory.reach(category: .landmark, name: "Merlion") == 50)
     }
 }

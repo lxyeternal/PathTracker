@@ -20568,6 +20568,28 @@
         }
       }
     },
+    "火车": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Train"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "電車"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "火車"
+          }
+        }
+      }
+    },
     "差不多是两个半马拉松": {
       "localizations": {
         "en": {
@@ -32506,6 +32528,138 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld 張有效"
+          }
+        }
+      }
+    },
+    "拆成两段": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Split in Two"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "2つに分ける"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "拆成兩段"
+          }
+        }
+      }
+    },
+    "在这个时间拆开": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Split At"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この時刻で分ける"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在這個時間拆開"
+          }
+        }
+      }
+    },
+    "前一段": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "First Part"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "前半"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "前一段"
+          }
+        }
+      }
+    },
+    "后一段": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Second Part"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "後半"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "後一段"
+          }
+        }
+      }
+    },
+    "拆分": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Split"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "分ける"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "拆分"
+          }
+        }
+      }
+    },
+    "这段路线的定位记录会一起删除，无法恢复。只是出行方式不对的话，可以改出行方式，或者拆成两段。停留记录不受影响。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The location data recorded along this route is deleted with it and can't be recovered. If only the way of travelling is wrong, change it or split the route in two. Places you stayed aren't affected."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このルートで記録された位置情報も一緒に削除され、元に戻せません。移動手段が違うだけなら、移動手段を変えるか、2つに分けてください。滞在の記録には影響しません。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "這段路線的定位記錄會一起刪除，無法恢復。只是出行方式不對的話，可以改出行方式，或者拆成兩段。停留記錄不受影響。"
           }
         }
       }

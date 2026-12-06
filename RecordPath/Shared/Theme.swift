@@ -8,6 +8,7 @@ extension MovementMode {
         case .cycling: .teal
         case .automotive: .blue
         case .subway: .indigo
+        case .train: .mint
         case .flying: .purple
         case .unknown: .gray
         }

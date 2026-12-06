@@ -1,5 +1,6 @@
 import Foundation
 import CoreLocation
+import CoreMotion
 import MapKit
 import SwiftData
 import os
@@ -17,6 +18,46 @@ final class PlaceTagger {
     /// Told once a batch of photo visits has been named, since one call per photo would be thousands.
     var onPhotosTagged: (() -> Void)?
     private let log = Logger(subsystem: "PathTracker", category: "PlaceTagger")
+    private let pedometer = CMPedometer()
+    /// The best GPS accuracy seen while each recorded stay was found, by stay id. Only kept
+    /// in memory: a stay named after a relaunch goes by its steps alone.
+    private var fixAccuracy: [UUID: CLLocationAccuracy] = [:]
+
+    func noteAccuracy(_ accuracy: CLLocationAccuracy, for stay: Stay) {
+        guard accuracy > 0 else { return }
+        fixAccuracy[stay.id] = min(fixAccuracy[stay.id] ?? .infinity, accuracy)
+    }
+
+    enum SightVisit {
+        /// Steps from ten minutes before arriving until leaving: a few to walk in, more to
+        /// walk around a park or a lake.
+        static let steps = 50
+        static let largeSightSteps = 300
+        /// A sight 50 m away can't be told from one across the road with a worse fix.
+        static let accuracy: CLLocationAccuracy = 30
+        static let lead: TimeInterval = 10 * 60
+    }
+
+    /// Whether a recorded stay was a visit to a sight: walked to and around on foot, with a
+    /// good fix. Sitting in a subway train or a bus at a stop counts no steps; underground the
+    /// fix is poor. Unknown steps (no Motion permission, older than a week) don't hold it back.
+    nonisolated static func visitedOnFoot(steps: Int?, accuracy: CLLocationAccuracy?, large: Bool) -> Bool {
+        if let accuracy, accuracy > SightVisit.accuracy { return false }
+        guard let steps else { return true }
+        return steps >= (large ? SightVisit.largeSightSteps : SightVisit.steps)
+    }
+
+    private func reachedOnFoot(_ stay: Stay, sight: MKMapItem) async -> Bool {
+        // Imported tracks and visits put in by hand have no steps to go by.
+        guard stay.sourceRaw == nil else { return true }
+        let large = PlaceCategory.isLargeSight(category: sight.pointOfInterestCategory, name: sight.name)
+        let steps = await MotionClassifier.steps(from: stay.arrival.addingTimeInterval(-SightVisit.lead),
+                                                 to: stay.departure ?? Date(), with: pedometer)
+        let accuracy = fixAccuracy[stay.id]
+        let visited = Self.visitedOnFoot(steps: steps, accuracy: accuracy, large: large)
+        Diagnostics.record("sight \(visited ? "kept" : "skipped") large=\(large) steps=\(steps.map(String.init) ?? "?") accuracy=\(accuracy.map { String(Int($0)) } ?? "?")")
+        return visited
+    }
 
     init(context: ModelContext) {
         self.context = context
@@ -377,7 +418,8 @@ final class PlaceTagger {
             // The user called this a sight; keep it one on every visit.
             if stay.categoryRaw == nil { stay.categoryRaw = MKPointOfInterestCategory.landmark.rawValue }
             stay.isLandmark = true
-        } else if !personal, !overnight, let landmark = await nearestLandmark(around: location) {
+        } else if !personal, !overnight, let landmark = await nearestLandmark(around: location),
+                  await reachedOnFoot(stay, sight: landmark) {
             guard !Self.isGone(stay) else { return .done }
             stay.placeName = landmark.name
             stay.categoryRaw = landmark.pointOfInterestCategory?.rawValue
@@ -418,12 +460,21 @@ final class PlaceTagger {
     }
 
     /// Nearby-POI search works well in most of the world but returns little in mainland China,
-    /// where a keyword search for sights finds them. Sights there are often one point for a
-    /// whole scenic area, hence the wider radius; the search can also wander to another
-    /// country entirely, so results are always held to it.
+    /// where a keyword search for sights finds them. Either way a sight counts only within its
+    /// reach of its map point: 50 m, or 300 m for a park, a lake or an old town. The search can
+    /// also wander to another country entirely, so results are always held to it.
     private func nearestLandmark(around location: CLLocation) async -> MKMapItem? {
-        if let item = await nearestPointOfInterest(around: location, radius: 200,
-                                                   filter: MKPointOfInterestFilter(including: PlaceCategory.landmarkCategories)) {
+        func nearest(_ items: [MKMapItem]) -> MKMapItem? {
+            items
+                .filter { PlaceCategory.isSight($0.pointOfInterestCategory) }
+                .map { ($0, $0.location.distance(from: location)) }
+                .filter { $0.1 <= PlaceCategory.reach(category: $0.0.pointOfInterestCategory, name: $0.0.name) }
+                .min { PlaceCategory.rankingScore($0.0.pointOfInterestCategory, distance: $0.1)
+                        < PlaceCategory.rankingScore($1.0.pointOfInterestCategory, distance: $1.1) }?.0
+        }
+        let nearby = MKLocalPointsOfInterestRequest(center: location.coordinate, radius: PlaceCategory.largeSightRadius)
+        nearby.pointOfInterestFilter = MKPointOfInterestFilter(including: PlaceCategory.landmarkCategories)
+        if let items = try? await MKLocalSearch(request: nearby).start().mapItems, let item = nearest(items) {
             return item
         }
         let request = MKLocalSearch.Request()
@@ -431,12 +482,7 @@ final class PlaceTagger {
         request.resultTypes = .pointOfInterest
         request.region = MKCoordinateRegion(center: location.coordinate, latitudinalMeters: 1000, longitudinalMeters: 1000)
         guard let response = try? await MKLocalSearch(request: request).start() else { return nil }
-        return response.mapItems
-            .filter { PlaceCategory.isSight($0.pointOfInterestCategory) }
-            .map { ($0, $0.location.distance(from: location)) }
-            .filter { $0.1 <= 500 }
-            .min { PlaceCategory.rankingScore($0.0.pointOfInterestCategory, distance: $0.1)
-                    < PlaceCategory.rankingScore($1.0.pointOfInterestCategory, distance: $1.1) }?.0
+        return nearest(response.mapItems)
     }
 
     private func nearestPointOfInterest(around location: CLLocation, radius: CLLocationDistance,

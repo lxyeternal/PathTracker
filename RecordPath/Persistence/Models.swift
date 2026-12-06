@@ -190,7 +190,7 @@ final class TripPhoto {
 }
 
 enum MovementMode: String, CaseIterable {
-    case walking, running, cycling, automotive, subway, flying, unknown
+    case walking, running, cycling, automotive, subway, train, flying, unknown
 
     var title: String {
         switch self {
@@ -199,6 +199,7 @@ enum MovementMode: String, CaseIterable {
         case .cycling: String(localized: "骑行", bundle: .appLanguage)
         case .automotive: String(localized: "乘车", bundle: .appLanguage)
         case .subway: String(localized: "地铁", bundle: .appLanguage)
+        case .train: String(localized: "火车", bundle: .appLanguage)
         case .flying: String(localized: "飞行", bundle: .appLanguage)
         case .unknown: String(localized: "移动", bundle: .appLanguage)
         }
@@ -211,6 +212,7 @@ enum MovementMode: String, CaseIterable {
         case .cycling: "bicycle"
         case .automotive: "car.fill"
         case .subway: "tram.fill.tunnel"
+        case .train: "lightrail.fill"
         case .flying: "airplane"
         case .unknown: "location.north.line.fill"
         }

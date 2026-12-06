@@ -72,6 +72,35 @@ enum PlaceCategory: Equatable {
         return landmarkCategories.contains(category) || category.rawValue == "MKPOICategoryScenicView"
     }
 
+    /// A sight's map point is one spot: a statue or a museum is right there, but a park, a lake
+    /// or an old town spreads far around its point, so those reach further.
+    static let sightRadius: CLLocationDistance = 50
+    static let largeSightRadius: CLLocationDistance = 300
+
+    /// Kinds of sight that are a whole area rather than a building.
+    static let largeSightCategories: Set<MKPointOfInterestCategory> = [
+        .nationalPark, .park, .amusementPark, .zoo, .beach, .stadium,
+    ]
+
+    /// Words in a sight's name that say it is an area: "西湖", "颐和园", "故宫", "乌镇古镇".
+    /// Many big sights in mainland China are filed only as a landmark, so the name decides.
+    static let largeSightWords = [
+        "景区", "景區", "风景", "風景", "公园", "公園", "园", "園", "湖", "山", "岛", "島",
+        "古镇", "古鎮", "古城", "森林", "湿地", "濕地", "宫", "宮", "庭園",
+        "park", "garden", "lake", "island", "mountain", "forest", "old town",
+    ]
+
+    static func isLargeSight(category: MKPointOfInterestCategory?, name: String?) -> Bool {
+        if let category, largeSightCategories.contains(category) { return true }
+        guard let name = name?.lowercased() else { return false }
+        return largeSightWords.contains { name.contains($0) }
+    }
+
+    /// How far from a sight's map point a stay still counts as being there.
+    static func reach(category: MKPointOfInterestCategory?, name: String?) -> CLLocationDistance {
+        isLargeSight(category: category, name: name) ? largeSightRadius : sightRadius
+    }
+
     /// Distance plus a handicap by how "famous" a kind of place is, for choosing among
     /// several points of interest around one spot.
     static func rankingScore(_ category: MKPointOfInterestCategory?, distance: CLLocationDistance) -> Double {

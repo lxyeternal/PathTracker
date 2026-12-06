@@ -13,6 +13,7 @@ struct MoveDetailView: View {
     @Environment(AppNavigator.self) private var navigator
     @State private var mode: MovementMode = .unknown
     @State private var confirmingDelete = false
+    @State private var splitting = false
     @State private var history: [RouteHistory.Trip] = []
     @State private var mapMoved = false
     @State private var mapRecentre = 0
@@ -53,6 +54,9 @@ struct MoveDetailView: View {
                                     Label(mode.title, systemImage: mode.symbol).tag(mode)
                                 }
                             }
+                            if move.end.timeIntervalSince(move.start) > 180 {
+                                Button("拆成两段", systemImage: "scissors") { splitting = true }
+                            }
                             Button("删除这段轨迹", systemImage: "trash", role: .destructive) { confirmingDelete = true }
                         }
                     }
@@ -84,7 +88,10 @@ struct MoveDetailView: View {
             .onChange(of: mode) { old, newValue in
                 // The first value is only what the picker shows; a change is the person's own.
                 guard old != .unknown, newValue != move.mode else { return }
-                for chunk in move.chunks { chunk.modeRaw = newValue.rawValue }
+                for chunk in move.chunks {
+                    chunk.modeRaw = newValue.rawValue
+                    ManualModes.mark(chunk)
+                }
                 try? context.save()
             }
             .confirmationDialog("删除这段轨迹？", isPresented: $confirmingDelete, titleVisibility: .visible) {
@@ -94,7 +101,10 @@ struct MoveDetailView: View {
                     dismiss()
                 }
             } message: {
-                Text("适合删除 GPS 漂移产生的乱线。停留记录不受影响。")
+                Text("这段路线的定位记录会一起删除，无法恢复。只是出行方式不对的话，可以改出行方式，或者拆成两段。停留记录不受影响。")
+            }
+            .sheet(isPresented: $splitting) {
+                SplitMoveSheet(move: move) { dismiss() }
             }
         }
     }

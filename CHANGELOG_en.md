@@ -8,12 +8,27 @@ What changed in each version of Waytrace: what's new, what was adjusted and what
 
 ## 1.1.2 · Unreleased
 
+**Added**
+
+- A stretch of travel can be split in two: pick a time and give each part its own way of travelling, such as a drive and then a bike ride. No more deleting it to start over.
+- A new way of travelling, Train: high-speed and other trains are no longer taken for flights.
+
 **Changed**
+
+- The way you travelled is worked out over the whole journey: a subway stopping at stations, a bike at red lights and a car in a jam stay one ride, with no stray walks cut out of them. Without Motion & Fitness access, a "walk" under 2 minutes and 150 m between two stretches of one ride counts as the ride. Getting off or changing counts only when the phone counted steps. When it can't tell, the parts stay apart.
+- A lost signal no longer means subway by itself: it's a subway only when both ends are near a station, and otherwise a ride.
+- Sights count only when you walked there: passing one on the subway, a bus or in a car no longer checks it in. An ordinary sight has to be within 50 m (it was up to 500 m); a park, a lake or an old town reaches 300 m, but only after a walk around it, and a poor location fix doesn't count.
+- Before deleting a stretch, the app says the location data goes with it for good, and that you can change the way of travelling or split it instead.
 
 - On Today, the pause button beside "Recording" and the auto-resume button on the paused card are larger and easier to hit.
 - On Today, the record button at the top right no longer repeats when the "Start recording" card below already shows it.
 - The distance over Today's map no longer has a shadow behind it.
 - With Reduce Motion on, the recording dot and the "Now" ring on the timeline no longer pulse.
+
+**Fixed**
+
+- Leaving a place after a long stay no longer draws one straight line from the door to hundreds of metres or kilometres away: while you stay, the app keeps running on coarse location that costs next to nothing, asks the phone each minute whether you have started walking or riding, and turns GPS back on as soon as you set off. Before, it waited for the system to say you had left, which often came late.
+- Losing the signal on the subway no longer counts as stopping there, so it no longer brings a "new sight" notification.
 
 ## 1.1.1 · 2026-12-05
 

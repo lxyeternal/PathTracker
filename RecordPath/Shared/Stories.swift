@@ -273,7 +273,7 @@ struct TravellerPortrait: Sendable {
             early = share { (4..<8).contains(calendar.component(.hour, from: $0.startDate)) }
             onFoot = share { $0.mode == .walking || $0.mode == .running }
             cycling = share { $0.mode == .cycling }
-            riding = share { $0.mode == .automotive || $0.mode == .subway }
+            riding = share { $0.mode == .automotive || $0.mode == .subway || $0.mode == .train }
         }
         let passingThrough = StampBook.passingThrough(stays)
         let year = stays.filter { $0.arrival >= yearAgo && !passingThrough.contains($0.persistentModelID) }
