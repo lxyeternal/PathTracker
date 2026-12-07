@@ -1284,12 +1284,14 @@ struct StampTests {
     }
 
     @Test func famousCitiesGetTheirOwnStampByNameOrPlace() {
-        let hangzhou = CityStampStyle.of(city: "杭州市", countryCode: "CN", coordinate: CLLocationCoordinate2D(latitude: 30.27, longitude: 120.15))
-        #expect(hangzhou.motto == "西子湖畔")
-        let kuta = CityStampStyle.of(city: "Kuta", countryCode: "ID", coordinate: CLLocationCoordinate2D(latitude: -8.72, longitude: 115.17))
-        #expect(kuta.title == "BALI")
-        let somewhere = CityStampStyle.of(city: "Smalltown", countryCode: "US", coordinate: CLLocationCoordinate2D(latitude: 44, longitude: -100))
-        #expect(somewhere.title == "Smalltown" && somewhere.motto == nil)
+        // The stamp's words follow the app's language, so this checks which stamp a city gets.
+        let hangzhou = CityStampStyle.match(city: "杭州市", countryCode: "CN", coordinate: CLLocationCoordinate2D(latitude: 30.27, longitude: 120.15))
+        #expect(hangzhou?.motto == "西子湖畔")
+        let kuta = CityStampStyle.match(city: "Kuta", countryCode: "ID", coordinate: CLLocationCoordinate2D(latitude: -8.72, longitude: 115.17))
+        #expect(kuta?.title == "BALI" && kuta?.zh == "巴厘岛" && kuta?.en == "Bali")
+        let somewhere = CLLocationCoordinate2D(latitude: 44, longitude: -100)
+        #expect(CityStampStyle.match(city: "Smalltown", countryCode: "US", coordinate: somewhere) == nil)
+        #expect(CityStampStyle.of(city: "Smalltown", countryCode: "US", coordinate: somewhere).title == "SMALLTOWN")
     }
 
     @Test func everyProvinceHasItsOwnSealCharacter() {
