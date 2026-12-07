@@ -98,6 +98,9 @@ private struct StayRow: View {
     @State private var libraryPhotos: [PHAsset] = []
     @State private var viewingAsset: AssetPagerStart?
     @State private var viewingPhoto: TripPhoto?
+    /// Coming back after a long time, or a first, kept on the row after its ceremony.
+    @State private var moment: StayMoment?
+    @State private var replaying: Celebrations.Item?
 
     private var departure: Date? { (rest.last ?? stay).departure }
     private var isHere: Bool { departure == nil }
@@ -119,8 +122,34 @@ private struct StayRow: View {
         .task(id: "\(stay.arrival.timeIntervalSince1970)-\(departure?.timeIntervalSince1970 ?? 0)") {
             libraryPhotos = DayPhotos.assets(in: DateInterval(start: stay.arrival, end: max(departure ?? Date(), stay.arrival)), near: stay.location)
         }
+        .task(id: "\(stay.id)-\(stay.tagStateRaw)-\(PlaceSummaries.shared.revision)") {
+            let summaries = PlaceSummaries.shared
+            moment = StayMoment.of(stay, stays: summaries.stays, firsts: summaries.firsts)
+        }
+        .fullScreenCover(item: $replaying) { CeremonyView(items: [$0]) }
         .accessibilityElement(children: .combine)
     }
+
+    /// The moment, in the warm light of its ceremony. A reunion plays its page again.
+    @ViewBuilder private var momentLine: some View {
+        if let moment {
+            let label = Label {
+                Text(verbatim: moment.text(arrival: stay.arrival)).lineLimit(2)
+            } icon: {
+                Image(systemName: moment.symbol).font(.caption.weight(.semibold))
+            }
+            .font(.footnote.weight(.medium))
+            .foregroundStyle(Self.warm)
+            if let item = moment.ceremony(for: stay) {
+                Button { replaying = item } label: { label.contentShape(.rect) }
+                    .buttonStyle(.plain)
+            } else {
+                label
+            }
+        }
+    }
+
+    static let warm = Color(red: 1, green: 0.78, blue: 0.5)
 
     /// "08:36": a time on the clock, with its date when it was on another day.
     private func stamp(_ date: Date) -> String {
@@ -194,6 +223,7 @@ private struct StayRow: View {
                 }
                 inlineMeta.font(.footnote).monospacedDigit().lineLimit(1).minimumScaleFactor(0.85)
             }
+            momentLine
             ForEach(notes, id: \.self) { note in
                 Text(note)
                     .font(.subheadline)

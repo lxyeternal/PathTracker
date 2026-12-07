@@ -96,7 +96,14 @@ struct WeekRecap {
 
     /// "12月1日–7日": the days alone. The year goes in a heading over the weeks.
     static func title(_ week: DateInterval) -> String {
-        (week.start..<week.end.addingTimeInterval(-1)).formatted(.interval.month().day().locale(appLocale))
+        let last = week.end.addingTimeInterval(-1)
+        guard calendar.isDate(week.start, equalTo: last, toGranularity: .year) else {
+            // Over New Year the range would spell out both years; the heading above has the year.
+            let day = Date.FormatStyle.dateTime.month().day().locale(appLocale)
+            let to = appLocalization.hasPrefix("zh") ? "至" : appLocalization == "ja" ? "～" : " – "
+            return "\(week.start.formatted(day))\(to)\(last.formatted(day))"
+        }
+        return (week.start..<last).formatted(.interval.month().day().locale(appLocale))
     }
 
     /// The year a week belongs to: the one most of its days are in.

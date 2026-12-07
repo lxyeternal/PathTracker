@@ -1768,6 +1768,28 @@
         }
       }
     },
+    "这一次": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This visit"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今回"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "這一次"
+          }
+        }
+      }
+    },
     "上个月": {
       "localizations": {
         "en": {
@@ -32970,6 +32992,50 @@
           "stringUnit": {
             "state": "translated",
             "value": "個新地方"
+          }
+        }
+      }
+    },
+    "记一笔": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Write a Note"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "メモを書く"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "記一筆"
+          }
+        }
+      }
+    },
+    "重逢 · 隔了 %@，第 %lld 次来": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back after %1$@ · visit %2$lld"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "再会 · %1$@ぶり、%2$lld回目"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重逢 · 隔了 %@，第 %lld 次來"
           }
         }
       }

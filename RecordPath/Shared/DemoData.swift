@@ -373,6 +373,24 @@ private extension CLLocationCoordinate2D {
 
 #if DEBUG
 extension DemoData {
+    /// A visit to 灵隐寺 two years before the sample trip to Hangzhou, so that day's visit is a
+    /// return after years away, to try how one shows on the timeline.
+    @MainActor
+    static func reunion(in context: ModelContext) {
+        guard let trip = try? context.fetch(FetchDescriptor<Stay>(predicate: #Predicate { $0.placeName == "灵隐寺" })).first else { return }
+        let stay = Stay(arrival: trip.arrival.addingTimeInterval(-760 * 86_400), coordinate: lingyin.coordinate)
+        stay.departure = stay.arrival.addingTimeInterval(5400)
+        stay.placeName = trip.placeName
+        stay.city = trip.city
+        stay.country = trip.country
+        stay.countryCode = trip.countryCode
+        stay.categoryRaw = trip.categoryRaw
+        stay.isLandmark = true
+        stay.tagState = .tagged
+        context.insert(stay)
+        try? context.save()
+    }
+
     /// Made-up travels over the last few years, a few days in each of many cities around the
     /// world, as if found from photos: enough countries and cities to fill the rows on Places.
     /// Added once, on top of whatever is there.

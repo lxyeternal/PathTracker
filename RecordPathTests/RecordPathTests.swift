@@ -1704,6 +1704,39 @@ struct TravelModeTests {
     }
 }
 
+struct StayMomentTests {
+    private func stay(_ arrival: Date, lat: Double = 30.25, lon: Double = 120.15) -> Stay {
+        let stay = Stay(arrival: arrival, coordinate: CLLocationCoordinate2D(latitude: lat, longitude: lon))
+        stay.placeName = "西湖"
+        stay.departure = arrival.addingTimeInterval(3600)
+        stay.tagState = .tagged
+        return stay
+    }
+
+    @Test func aReturnAfterAYearAndAFirstStayOnTheirRows() {
+        let now = Date(timeIntervalSince1970: 1_790_000_000)
+        let long = stay(now.addingTimeInterval(-800 * 86_400))
+        let recent = stay(now.addingTimeInterval(-30 * 86_400), lat: 31.2, lon: 121.4)
+        let today = stay(now)
+        let stays = [long, recent, today]
+
+        guard case .reunion(let reunion) = StayMoment.of(today, stays: stays, firsts: []) else {
+            Issue.record("A return after two years is a reunion"); return
+        }
+        #expect(reunion.visits == 2)
+        #expect(StayMoment.of(today, stays: stays, firsts: [])?.ceremony(for: today)?.date == now)
+        // Back within the year is just life.
+        let soon = stay(long.arrival.addingTimeInterval(100 * 86_400))
+        #expect(StayMoment.of(soon, stays: [long, soon], firsts: []) == nil)
+
+        // A first at the very moment of arriving takes the row, the bigger news first.
+        let firsts = [LifeFirst(kind: .city, date: recent.arrival, title: "第一次到上海", place: nil),
+                      LifeFirst(kind: .country, date: recent.arrival, title: "第一次到中国", place: nil)]
+        #expect(StayMoment.of(recent, stays: stays, firsts: firsts) == .first(.country, title: "第一次到中国"))
+        #expect(StayMoment.of(recent, stays: stays, firsts: firsts)?.ceremony(for: recent) == nil)
+    }
+}
+
 struct WeekRecapTests {
     private func line(_ date: Date, _ km: Double, _ mode: MovementMode = .walking) -> AtlasLine {
         AtlasLine(mode: mode, start: date, distance: km * 1000, levels: [[], [], []])

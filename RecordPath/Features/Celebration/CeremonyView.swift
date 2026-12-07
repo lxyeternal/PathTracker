@@ -1055,6 +1055,10 @@ private struct ReunionCeremony: View {
     @State private var days = 0
     @State private var counted = false
     @State private var share: UIImage?
+    @Environment(\.modelContext) private var context
+    @State private var writing: Stay?
+    /// The stay this reunion happened at, to write a few words on.
+    @State private var stay: Stay?
 
     private let warm = Color(red: 1, green: 0.78, blue: 0.5)
     private var totalDays: Int {
@@ -1107,7 +1111,7 @@ private struct ReunionCeremony: View {
                     .opacity(counted ? 1 : 0)
                     .offset(y: counted ? 0 : 12)
                 Spacer(minLength: 0)
-                CeremonyActions(isLit: counted, isLast: isLast, share: share, next: next)
+                CeremonyActions(isLit: counted, isLast: isLast, share: share, write: stay.map { stay in { writing = stay } }, next: next)
                     .frame(height: 60)
                     .padding(.bottom, 24)
             }
@@ -1115,7 +1119,12 @@ private struct ReunionCeremony: View {
             .padding(.horizontal, 28)
             .opacity(shown ? 1 : 0)
         }
+        // A few words for this return: kept on the stay, under it on the timeline.
+        .sheet(item: $writing) { PostComposer(stay: $0) }
         .task {
+            if let id = UUID(uuidString: item.id.replacingOccurrences(of: "reunion.", with: "")) {
+                stay = try? context.fetch(FetchDescriptor<Stay>(predicate: #Predicate { $0.id == id })).first
+            }
             map = await PlaceCeremony.snapshot(item)
             withAnimation(.easeOut(duration: 1.2)) { shown = true }
             try? await Task.sleep(for: .seconds(0.9))
@@ -1136,7 +1145,7 @@ private struct ReunionCeremony: View {
         }
     }
 
-    /// First visit, last visit, today.
+    /// First visit, last visit, and this one.
     private var timeline: some View {
         let format = Date.FormatStyle.dateTime.year().month().day().locale(appLocale)
         var marks: [(LocalizedStringKey, String)] = []
@@ -1144,7 +1153,8 @@ private struct ReunionCeremony: View {
             marks.append(("第一次", first.formatted(format)))
         }
         if let last = item.lastVisit { marks.append(("上一次", last.formatted(format))) }
-        marks.append(("今天", item.date.formatted(format)))
+        // Looked back on from the timeline, the visit isn't today any more.
+        marks.append((Calendar.current.isDateInToday(item.date) ? "今天" : "这一次", item.date.formatted(format)))
         return VStack(spacing: 14) {
             HStack(alignment: .top, spacing: 0) {
                 ForEach(marks.indices, id: \.self) { index in
@@ -1280,10 +1290,22 @@ private struct CeremonyActions: View {
     let isLit: Bool
     let isLast: Bool
     let share: UIImage?
+    /// Writing a few words about this moment, where there's a place to keep them.
+    var write: (() -> Void)? = nil
     let next: () -> Void
 
     var body: some View {
         HStack(spacing: 12) {
+            if let write {
+                Button(action: write) {
+                    Image(systemName: "square.and.pencil")
+                        .font(.headline)
+                        .frame(width: 54, height: 54)
+                        .background(.white.opacity(0.15), in: .circle)
+                }
+                .tint(.white)
+                .accessibilityLabel("记一笔")
+            }
             if let share {
                 ShareImageButton(card: { ShareImage(id: "ceremony", title: AppInfo.name, image: share) }) {
                     Image(systemName: "square.and.arrow.up")
