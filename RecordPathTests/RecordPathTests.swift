@@ -1756,6 +1756,34 @@ struct RailNetworkTests {
         let shanghai = CLLocationCoordinate2D(latitude: 31.23, longitude: 121.47)
         #expect(RailNetwork.covering(marinaBay, jurong)?.id == "sg")
         #expect(RailNetwork.covering(marinaBay, shanghai) == nil)
+        let peoplesSquare = CLLocationCoordinate2D(latitude: 31.2331, longitude: 121.4752)
+        let pudongAirport = CLLocationCoordinate2D(latitude: 31.1500, longitude: 121.8000)
+        #expect(RailNetwork.covering(peoplesSquare, pudongAirport)?.id == "sh")
+    }
+
+    private var shanghai: RailNetwork {
+        get throws { try #require(RailNetwork.all.first { $0.id == "sh" }) }
+    }
+
+    private func zh(_ name: String, in network: RailNetwork) throws -> Int {
+        try #require(network.stations.firstIndex { $0.zh == name })
+    }
+
+    @Test func shanghaiRidesFollowTheirLines() throws {
+        let sh = try shanghai
+        // Hongqiao Railway Station to Pudong Airport is line 2 end to end.
+        let across = try #require(sh.way(from: try zh("虹桥火车站", in: sh), to: try zh("浦东1号2号航站楼", in: sh)))
+        #expect(across.count == 1)
+        #expect(sh.lines[across[0].line].ref == "2")
+        // Xinzhuang to Lujiazui: line 1 into town, then one change to the line under the river.
+        let change = try #require(sh.way(from: try zh("莘庄", in: sh), to: try zh("陆家嘴", in: sh)))
+        #expect(change.count == 2)
+        #expect(sh.lines[change[0].line].ref == "1")
+        #expect(change.last?.to == (try zh("陆家嘴", in: sh)))
+        // A big network still finds its way at once.
+        let clock = ContinuousClock()
+        let took = clock.measure { _ = sh.way(from: try! zh("嘉定北", in: sh), to: try! zh("滴水湖", in: sh)) }
+        #expect(took < .milliseconds(300))
     }
 }
 

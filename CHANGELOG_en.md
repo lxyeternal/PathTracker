@@ -13,7 +13,7 @@ What changed in each version of Waytrace: what's new, what was adjusted and what
 - Weekly Recap: tapping Monday's Last Week notification opens that week, with its routes on a map, how far you went each day, how you got around, where you went and how it compares with the week before. Every past week is in Stats › Your story, with nothing to file away.
 - The timeline keeps the moments that stood out: back somewhere after more than a year, the stop reads "Back after 2 years · visit 2", and tapping it plays the reunion again. A first country, city or must-see place is noted under its stop too.
 - The reunion page has a Write a Note button for a few words and photos about the stop, which then show on the timeline.
-- Snap a metro ride to its line, starting with Singapore: underground there's no location, so a ride used to be a straight line across the city. Open the ride, choose Snap to Metro Line, check where you boarded and got off, and the track follows the real line, changes included. Restore Recorded Route puts it back at any time. Line data comes from OpenStreetMap.
+- Snap a metro ride to its line, in Singapore and Shanghai: underground there's no location, so a ride used to be a straight line across the city. Open the ride, choose Snap to Metro Line, check where you boarded and got off, and the track follows the real line, changes included. Restore Recorded Route puts it back at any time. Line data comes from OpenStreetMap.
 - A new Shortcuts action, Export Daily Timeline, saves a day's stays and travel times as a JSON file to a folder you choose, and can run as a daily automation. Coordinates, addresses and place names are left out by default, and privacy zones are never exported.
 
 **Changed**

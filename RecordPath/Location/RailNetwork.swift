@@ -5,10 +5,10 @@ import SwiftData
 /// A city's metro: its stations, and each line as the track it runs on with the stations along
 /// it. A ride underground has no fixes, so its line on the map is a guess straight across the
 /// city; laid on the network it follows the tunnels it went through. Bundled from
-/// OpenStreetMap, one file per city.
+/// OpenStreetMap, one file per city. Coordinates are WGS-84, as the recorded fixes are.
 struct RailNetwork: Decodable {
     struct Station: Decodable {
-        /// The English name, which is the station's own in Singapore.
+        /// The English name: the station's own in Singapore, the official one in Shanghai.
         let n: String
         let zh: String?
         let ja: String?
@@ -36,7 +36,7 @@ struct RailNetwork: Decodable {
     let stations: [Station]
     let lines: [Line]
 
-    static let all: [RailNetwork] = ["RailSingapore"].compactMap { name in
+    static let all: [RailNetwork] = ["RailSingapore", "RailShanghai"].compactMap { name in
         guard let url = Bundle.main.url(forResource: name, withExtension: "json"),
               let data = try? Data(contentsOf: url) else { return nil }
         return try? JSONDecoder().decode(RailNetwork.self, from: data)
@@ -122,12 +122,11 @@ struct RailNetwork: Decodable {
         var previous = Array(repeating: (state: -1, edge: Edge?.none), count: stations.count * width)
         var done = Array(repeating: false, count: stations.count * width)
         cost[state(start, lineCount)] = 0
+        var queue = Queue()
+        queue.push(0, state(start, lineCount))
         var finish: Int?
-        while true {
-            // Small networks: a linear scan is quick enough and keeps this simple.
-            var best = -1
-            for i in cost.indices where !done[i] && cost[i].isFinite && (best < 0 || cost[i] < cost[best]) { best = i }
-            guard best >= 0 else { break }
+        while let (_, best) = queue.pop() {
+            guard !done[best] else { continue }
             done[best] = true
             let station = best / width, line = best % width
             if station == end { finish = best; break }
@@ -138,6 +137,7 @@ struct RailNetwork: Decodable {
                 if total < cost[next] {
                     cost[next] = total
                     previous[next] = (best, edge)
+                    queue.push(total, next)
                 }
             }
         }
@@ -170,6 +170,41 @@ struct RailNetwork: Decodable {
         }
         close()
         return legs
+    }
+
+    /// The cheapest state first: a binary heap, as a city like Shanghai has thousands of them.
+    private struct Queue {
+        private var items: [(cost: Double, state: Int)] = []
+
+        mutating func push(_ cost: Double, _ state: Int) {
+            items.append((cost, state))
+            var i = items.count - 1
+            while i > 0 {
+                let parent = (i - 1) / 2
+                guard items[i].cost < items[parent].cost else { break }
+                items.swapAt(i, parent)
+                i = parent
+            }
+        }
+
+        mutating func pop() -> (Double, Int)? {
+            guard let top = items.first else { return nil }
+            let last = items.removeLast()
+            if !items.isEmpty {
+                items[0] = last
+                var i = 0
+                while true {
+                    let l = 2 * i + 1, r = l + 1
+                    var smallest = i
+                    if l < items.count, items[l].cost < items[smallest].cost { smallest = l }
+                    if r < items.count, items[r].cost < items[smallest].cost { smallest = r }
+                    guard smallest != i else { break }
+                    items.swapAt(i, smallest)
+                    i = smallest
+                }
+            }
+            return (top.cost, top.state)
+        }
     }
 
     /// The track between two stops of a route, in the direction travelled.

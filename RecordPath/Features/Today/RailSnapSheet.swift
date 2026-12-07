@@ -25,7 +25,8 @@ struct RailSnapSheet: View {
     }
 
     private var legs: [RailNetwork.Leg]? { network.way(from: from, to: to) }
-    private var recorded: [CLLocationCoordinate2D] { move.chunks.flatMap(\.points).map(\.coordinate) }
+    /// On the map's own coordinates, which in China are offset from GPS.
+    private var recorded: [CLLocationCoordinate2D] { move.chunks.flatMap(\.points).map(\.coordinate.onMap) }
 
     var body: some View {
         let legs = legs
@@ -68,15 +69,15 @@ struct RailSnapSheet: View {
     }
 
     private func map(_ legs: [RailNetwork.Leg]) -> some View {
-        Map(initialPosition: .automatic, interactionModes: [.pan, .zoom]) {
+        Map(initialPosition: framing(legs), interactionModes: [.pan, .zoom]) {
             MapPolyline(coordinates: recorded)
                 .stroke(.white.opacity(0.45), style: StrokeStyle(lineWidth: 2, lineCap: .round, dash: [4, 5]))
             ForEach(legs.indices, id: \.self) { index in
-                MapPolyline(coordinates: legs[index].coordinates)
+                MapPolyline(coordinates: legs[index].coordinates.map(\.onMap))
                     .stroke(network.lines[legs[index].line].swatch, style: StrokeStyle(lineWidth: 5, lineCap: .round, lineJoin: .round))
             }
             ForEach(Self.stops(of: legs, from: from, to: to), id: \.self) { station in
-                Annotation(network.name(of: station), coordinate: network.stations[station].coordinate) {
+                Annotation(network.name(of: station), coordinate: network.stations[station].coordinate.onMap) {
                     Circle().fill(.white).frame(width: 10, height: 10)
                         .overlay(Circle().stroke(.black.opacity(0.6), lineWidth: 2))
                 }
@@ -85,6 +86,20 @@ struct RailSnapSheet: View {
         .mapStyle(.standard(elevation: .flat, emphasis: .muted, pointsOfInterest: .excludingAll))
         // A new way frames itself.
         .id("\(from)-\(to)")
+    }
+
+    /// The ride and its way with room around them, more below so the last station's name
+    /// stays clear of the map's legal line.
+    private func framing(_ legs: [RailNetwork.Leg]) -> MapCameraPosition {
+        let coordinates = recorded + legs.flatMap(\.coordinates).map(\.onMap)
+        guard !coordinates.isEmpty else { return .automatic }
+        var rect = MKMapRect.null
+        for coordinate in coordinates {
+            rect = rect.union(MKMapRect(origin: MKMapPoint(coordinate), size: MKMapSize(width: 0, height: 0)))
+        }
+        let side = max(rect.width, rect.height, 1_000 * MKMapPointsPerMeterAtLatitude(coordinates[0].latitude))
+        return .rect(MKMapRect(x: rect.minX - side * 0.18, y: rect.minY - side * 0.14,
+                               width: rect.width + side * 0.36, height: rect.height + side * 0.36))
     }
 
     /// Where the ride was boarded, where it changed and where it was left.
@@ -205,7 +220,9 @@ enum RailLines {
         case "BP": String(localized: "武吉班让轻轨", bundle: .appLanguage)
         case "SK": String(localized: "盛港轻轨", bundle: .appLanguage)
         case "PG": String(localized: "榜鹅轻轨", bundle: .appLanguage)
-        default: ref
+        case "PJ": String(localized: "浦江线", bundle: .appLanguage)
+        // Shanghai's lines go by number.
+        default: Int(ref).map { String(localized: "\($0)号线", bundle: .appLanguage) } ?? ref
         }
     }
 }
