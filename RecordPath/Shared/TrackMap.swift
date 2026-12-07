@@ -246,7 +246,7 @@ struct TrackMap: View {
         let apart = separated(simplified.map { $0.map(\.coordinate.onMap) })
         return chunks.enumerated().compactMap { index, chunk in
             guard apart[index].count > 1 else { return nil }
-            return Line(id: index, coordinates: apart[index], color: chunk.mode.color, inferred: chunk.mode == .subway || (chunk.pointCount == 2 && chunk.mode != .flying),
+            return Line(id: index, coordinates: apart[index], color: chunk.mode.color, inferred: (chunk.mode == .subway && !RailSnap.isLaid(chunk)) || (chunk.pointCount == 2 && chunk.mode != .flying),
                         times: simplified[index].map(\.timestamp))
         }
     }

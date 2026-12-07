@@ -391,6 +391,31 @@ extension DemoData {
         try? context.save()
     }
 
+    /// A morning in Singapore yesterday: a stop at Raffles Place, then the MRT to Bishan, which
+    /// underground left only a fix at each end.
+    @MainActor
+    static func singaporeMetro(in context: ModelContext) {
+        let day = Calendar.current.date(byAdding: .day, value: -1, to: Calendar.current.startOfDay(for: Date())) ?? Date()
+        let raffles = CLLocationCoordinate2D(latitude: 1.28393, longitude: 103.85143)
+        let bishan = CLLocationCoordinate2D(latitude: 1.35092, longitude: 103.84826)
+        let board = day.addingTimeInterval(9 * 3600), leave = board.addingTimeInterval(19 * 60)
+        for (name, coordinate, arrival, departure) in [("Raffles Place", raffles, board.addingTimeInterval(-3600), board),
+                                                       ("Bishan", bishan, leave, leave.addingTimeInterval(2 * 3600))] {
+            let stay = Stay(arrival: arrival, coordinate: coordinate)
+            stay.departure = departure
+            stay.placeName = name
+            stay.city = "Singapore"
+            stay.country = "Singapore"
+            stay.countryCode = "SG"
+            stay.tagState = .tagged
+            context.insert(stay)
+        }
+        let ends = [(raffles, board), (CLLocationCoordinate2D(latitude: 1.3005, longitude: 103.8455), board.addingTimeInterval(240)), (bishan, leave)]
+        let points = ends.map { TrackPoint(latitude: $0.0.latitude, longitude: $0.0.longitude, altitude: 0, speed: 0, accuracy: 30, timestamp: $0.1) }
+        context.insert(TrackChunk(points: points, mode: .subway, tripID: nil))
+        try? context.save()
+    }
+
     /// Made-up travels over the last few years, a few days in each of many cities around the
     /// world, as if found from photos: enough countries and cities to fill the rows on Places.
     /// Added once, on top of whatever is there.

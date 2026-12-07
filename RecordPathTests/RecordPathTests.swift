@@ -1704,6 +1704,61 @@ struct TravelModeTests {
     }
 }
 
+struct RailNetworkTests {
+    private var singapore: RailNetwork {
+        get throws { try #require(RailNetwork.all.first { $0.id == "sg" }) }
+    }
+
+    private func station(_ name: String, in network: RailNetwork) throws -> Int {
+        try #require(network.stations.firstIndex { $0.n == name })
+    }
+
+    @Test func aRideAlongOneLineStaysOnIt() throws {
+        let sg = try singapore
+        let legs = try #require(sg.way(from: try station("Raffles Place", in: sg), to: try station("Bishan", in: sg)))
+        #expect(legs.count == 1)
+        #expect(sg.lines[legs[0].line].ref == "NS")
+        #expect(legs[0].stops == 9)
+        // The track follows the tunnels: longer than a straight line, not wildly so.
+        let straight = CLLocation(latitude: sg.stations[legs[0].from].c[0], longitude: sg.stations[legs[0].from].c[1])
+            .distance(from: CLLocation(latitude: sg.stations[legs[0].to].c[0], longitude: sg.stations[legs[0].to].c[1]))
+        let length = RailNetwork.length(of: legs[0].coordinates)
+        #expect(length > straight && length < straight * 1.6)
+    }
+
+    @Test func aRideAcrossTownChangesLines() throws {
+        let sg = try singapore
+        let legs = try #require(sg.way(from: try station("Changi Airport", in: sg), to: try station("Orchard", in: sg)))
+        #expect(legs.count >= 2)
+        // The airport branch first, changing at Tanah Merah.
+        #expect(sg.lines[legs[0].line].ref == "CG")
+        #expect(legs[0].to == (try station("Tanah Merah", in: sg)))
+        #expect(legs.last?.to == (try station("Orchard", in: sg)))
+        // Each leg starts where the one before it ended.
+        for (a, b) in zip(legs, legs.dropFirst()) { #expect(a.to == b.from) }
+    }
+
+    @Test func theLaidRideKeepsItsTimesAndSpreadsThemByDistance() throws {
+        let sg = try singapore
+        let legs = try #require(sg.way(from: try station("City Hall", in: sg), to: try station("Bugis", in: sg)))
+        let start = Date(timeIntervalSince1970: 1_800_000_000), end = start.addingTimeInterval(300)
+        let points = RailNetwork.points(along: legs, from: start, to: end)
+        #expect(points.first?.timestamp == start)
+        #expect(abs((points.last?.timestamp ?? start).timeIntervalSince(end)) < 0.001)
+        let times = points.map { $0.timestamp.timeIntervalSince1970 }
+        let ordered = times == times.sorted()
+        #expect(ordered)
+    }
+
+    @Test func onlyRidesInsideTheCityAreCovered() {
+        let marinaBay = CLLocationCoordinate2D(latitude: 1.2834, longitude: 103.8607)
+        let jurong = CLLocationCoordinate2D(latitude: 1.3329, longitude: 103.7422)
+        let shanghai = CLLocationCoordinate2D(latitude: 31.23, longitude: 121.47)
+        #expect(RailNetwork.covering(marinaBay, jurong)?.id == "sg")
+        #expect(RailNetwork.covering(marinaBay, shanghai) == nil)
+    }
+}
+
 struct StayMomentTests {
     private func stay(_ arrival: Date, lat: Double = 30.25, lon: Double = 120.15) -> Stay {
         let stay = Stay(arrival: arrival, coordinate: CLLocationCoordinate2D(latitude: lat, longitude: lon))

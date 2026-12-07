@@ -112,6 +112,8 @@ final class AppServices {
         if ProcessInfo.processInfo.arguments.contains("-blindBoxReset") { BlindBoxStore.shared.resetToday() }
         // Launched with -reunionSample: the sample trip's 灵隐寺 becomes a return after two years.
         if ProcessInfo.processInfo.arguments.contains("-reunionSample") { DemoData.reunion(in: container.mainContext) }
+        // Launched with -metroSample: yesterday morning has a ride on Singapore's MRT to lay on its line.
+        if ProcessInfo.processInfo.arguments.contains("-metroSample") { DemoData.singaporeMetro(in: container.mainContext) }
         // Launched with -openLastWeek: as if the weekly notification had just been tapped.
         if ProcessInfo.processInfo.arguments.contains("-openLastWeek") { NotificationJumps.shared.week = WeekRecap.lastWeek().start }
         // Followed by a kind ("province", "city", ...) for just that one.

@@ -14,12 +14,19 @@ struct MoveDetailView: View {
     @State private var mode: MovementMode = .unknown
     @State private var confirmingDelete = false
     @State private var splitting = false
+    @State private var snapping = false
     @State private var history: [RouteHistory.Trip] = []
     @State private var mapMoved = false
     @State private var mapRecentre = 0
     @State private var month = Date.now
 
     private var points: [TrackPoint] { move.chunks.flatMap(\.points) }
+
+    /// The metro the ride was on, when it was by metro somewhere one is known.
+    private var network: RailNetwork? {
+        guard mode == .subway, let first = points.first, let last = points.last else { return nil }
+        return RailNetwork.covering(first.coordinate, last.coordinate)
+    }
 
     private var averageSpeed: Double {
         move.duration > 0 ? move.distance / move.duration : 0
@@ -52,6 +59,15 @@ struct MoveDetailView: View {
                             CardPickerRow("出行方式", selection: $mode) {
                                 ForEach(MovementMode.allCases.filter { $0 != .unknown }, id: \.self) { mode in
                                     Label(mode.title, systemImage: mode.symbol).tag(mode)
+                                }
+                            }
+                            if network != nil {
+                                Button("对齐到地铁线路", systemImage: "point.topleft.down.to.point.bottomright.curvepath") { snapping = true }
+                            }
+                            if RailSnap.isSnapped(move) {
+                                Button("恢复原始轨迹", systemImage: "arrow.uturn.backward") {
+                                    RailSnap.restore(move, in: context)
+                                    dismiss()
                                 }
                             }
                             if move.end.timeIntervalSince(move.start) > 180 {
@@ -105,6 +121,9 @@ struct MoveDetailView: View {
             }
             .sheet(isPresented: $splitting) {
                 SplitMoveSheet(move: move) { dismiss() }
+            }
+            .sheet(isPresented: $snapping) {
+                if let network { RailSnapSheet(move: move, network: network) { dismiss() } }
             }
         }
     }
