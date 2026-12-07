@@ -403,7 +403,7 @@ struct MoveSelection: Identifiable {
     let move: Move
     let from: Stay?
     let to: Stay?
-    var id: Date { move.id }
+    var id: String { move.id }
 }
 
 /// Finds earlier trips between the same two places by looking at consecutive stays.

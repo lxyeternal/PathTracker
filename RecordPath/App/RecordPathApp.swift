@@ -97,6 +97,7 @@ final class AppServices {
         if empty, ProcessInfo.processInfo.arguments.contains("-stressData") || ProcessInfo.processInfo.arguments.contains("-demoData") {
             DemoData.generate(in: container.mainContext)
             if ProcessInfo.processInfo.arguments.contains("-stressData") { DemoData.photoStress(in: container.mainContext) }
+            engine.restoreOpenStayAfterSampleData()
         }
         // Launched with -demoWorld: travels to many countries and cities on top, to fill the rows on Places.
         if ProcessInfo.processInfo.arguments.contains("-demoWorld") { DemoData.worldTravels(in: container.mainContext) }

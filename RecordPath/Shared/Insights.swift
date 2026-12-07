@@ -6,7 +6,12 @@ import CoreLocation
 
 struct Move: Identifiable {
     let chunks: [TrackChunk]
-    var id: Date { start }
+    /// Two moves can begin at the same instant (a gap drawn from a place's departure beside a
+    /// ride recorded from it), so the first chunk tells them apart, not the start alone.
+    var id: String {
+        let first = chunks.first.map { "\(ObjectIdentifier($0).hashValue)" } ?? ""
+        return "\(start.timeIntervalSince1970)-\(first)"
+    }
     var start: Date { chunks.first?.startDate ?? .distantPast }
     var end: Date { chunks.last?.endDate ?? .distantPast }
     var distance: Double { chunks.reduce(0) { $0 + $1.distance } }
@@ -28,7 +33,7 @@ enum TimelineEntry: Identifiable {
     var id: String {
         switch self {
         case .stay(let stay, _): "stay-\(stay.id)"
-        case .move(let move): "move-\(move.start.timeIntervalSince1970)"
+        case .move(let move): "move-\(move.id)"
         }
     }
 

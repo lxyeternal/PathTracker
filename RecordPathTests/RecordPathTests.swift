@@ -1686,6 +1686,20 @@ struct TravelModeTests {
         let evening = walk(from: 4 * 3600, seconds: 300)
         #expect(Timeline.entries(stays: [], chunks: [first, evening]).count == 2)
     }
+
+    @Test func twoMovesFromTheSameMomentAreTwoRows() {
+        // A ride from home and a slow gap drawn from the same departure: each is its own row,
+        // and the list must not take one for the other.
+        let context = ModelContext(PersistenceController.makeContainer(inMemory: true))
+        let ride = TrackChunk(points: (0...60).map { point(31.2 + Double($0) * 0.001, 121.4, Double($0) * 30, speed: 10) },
+                              mode: .automotive, tripID: nil)
+        let gap = TrackChunk(points: [point(31.2, 121.4, 0, speed: 0.4), point(31.2, 121.43, 7200, speed: 0.4)],
+                             mode: .walking, tripID: nil)
+        [ride, gap].forEach(context.insert)
+        let moves = Timeline.entries(stays: [], chunks: [ride, gap])
+        #expect(moves.count == 2)
+        #expect(Set(moves.map(\.id)).count == moves.count)
+    }
 }
 
 struct SkyTests {

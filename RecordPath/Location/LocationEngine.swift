@@ -1266,6 +1266,11 @@ final class LocationEngine {
         return try? context.fetch(descriptor).first
     }
 
+    #if DEBUG
+    /// Sample data is written after the engine has looked for an open stay in the empty store.
+    func restoreOpenStayAfterSampleData() { restoreOpenStay() }
+    #endif
+
     private func restoreOpenStay() {
         let descriptor = FetchDescriptor<Stay>(predicate: #Predicate { $0.departure == nil },
                                                sortBy: [SortDescriptor(\.arrival, order: .reverse)])
