@@ -90,6 +90,10 @@
 
 **Add a place you've been** (from 1.1.0): for somewhere you went before Waytrace and have no located photo of, search for a city, sight or place in Settings › Data and pick the day; it becomes a visit that lights up its city, province and country like the ones you record.
 
+**Export a daily timeline (JSON)**: in iPhone Shortcuts, add Waytrace's Export Daily Timeline action, choose a date (leave it blank for today), then use Save File to save the result to a folder you choose. A daily automation can re-export yesterday and today, replacing each date's file to account for overnight stays and late sync. Exact coordinates, addresses, notes, photos and place names are omitted by default; you can opt in to custom place names. Privacy zones remain excluded. The JSON is a snapshot of saved stay and movement intervals: gaps are unknown, and overlapping intervals must not be summed directly. Visits recalled from photos or entered manually have no reliable duration and are excluded.
+
+The file is named `Waytrace-Timeline-YYYY-MM-DD.json` and currently has `schemaVersion` 1. `date` and `timeZone` identify the device's local calendar day; `dayStart`, `dayEnd`, `coveredUntil` and `generatedAt` are ISO 8601 timestamps. Each item in `entries` contains `type` (stay or move), `start`, `end`, `durationSeconds` and `source`. Stays also have `category`, `isOpen` and optional `placeLabel`; movement has `movementMode`. The stay source can be recorded, importedTrack or unknown; a movement source of track does not distinguish locally recorded and imported tracks. Missing data, privacy zones and not-yet-saved records are not evidence of inactivity. Changing the device's time zone can change the exported interval for the same date.
+
 ---
 
 ## 🧳 Trips
