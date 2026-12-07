@@ -48,10 +48,15 @@ final class PrivacyZones {
 
     /// Splits a track wherever it enters a zone, dropping the hidden part.
     func visibleSegments(of points: [TrackPoint]) -> [[TrackPoint]] {
+        Self.visibleSegments(of: points, excluding: zones)
+    }
+
+    /// Pure variant for exports that already have a snapshot of the configured zones.
+    static func visibleSegments(of points: [TrackPoint], excluding zones: [PrivacyZone]) -> [[TrackPoint]] {
         guard !zones.isEmpty else { return [points] }
         var segments: [[TrackPoint]] = [[]]
         for point in points {
-            if zone(near: point.coordinate) != nil {
+            if zones.contains(where: { $0.contains(point.coordinate) }) {
                 if !(segments.last?.isEmpty ?? true) { segments.append([]) }
             } else {
                 segments[segments.count - 1].append(point)
