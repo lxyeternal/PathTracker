@@ -135,10 +135,10 @@ final class LocationEngine {
             return 10 * 60
         }()
         static let fenceRadius: CLLocationDistance = 150
-        /// Further than this from the last place, and faster than any train to get there, is a
-        /// flight: there's no GPS on a plane, so the next fix is simply somewhere else.
+        /// Further than this from the last place with nothing in between is a flight when it
+        /// ran between two airports or faster than any train: there's no GPS on a plane, so the
+        /// next fix is simply somewhere else.
         static let flightDistance: CLLocationDistance = 150_000
-        static let flightSpeed: CLLocationSpeed = 50
         /// Roughly how fast planes go, and the boarding and taxiing around it, to place the
         /// take-off when only the landing is known.
         static let cruiseSpeed: CLLocationSpeed = 230
@@ -698,7 +698,9 @@ final class LocationEngine {
                           location.timestamp.addingTimeInterval(-flightTime - Tuning.groundTime))
         }
         let elapsed = location.timestamp.timeIntervalSince(takeoff)
-        guard elapsed > 0, distance / elapsed > Tuning.flightSpeed else { return false }
+        // Faster than any train, it was a flight. Slower, the gap decides from what is at
+        // either end: two airports make it a flight, anything else a train or a drive.
+        guard elapsed > 0, distance / elapsed >= MotionClassifier.onlyByAir else { return false }
 
         // The landing is a little before this fix, once the phone found a signal.
         let landing = max(takeoff.addingTimeInterval(flightTime), location.timestamp.addingTimeInterval(-15 * 60))
@@ -742,7 +744,7 @@ final class LocationEngine {
         } else { return }
         let distance = location.distance(from: from)
         let silence = location.timestamp.timeIntervalSince(from.timestamp)
-        guard distance >= Tuning.gapDistance, distance < Tuning.flightDistance,
+        guard distance >= Tuning.gapDistance,
               silence >= Tuning.gapSilence || earliest < from.timestamp else { return }
 
         let drove = from.speed > Tuning.drivingSpeed
@@ -767,7 +769,20 @@ final class LocationEngine {
             // subway only when it began and ended at stations, and otherwise just a ride.
             let speed = distance / max(end.timeIntervalSince(start), 1)
             let mode: MovementMode
-            if let said = journey?.mode, [.walking, .running, .cycling].contains(said) {
+            if distance >= Tuning.flightDistance {
+                // A long way with nothing in between: a flight when it ran from one airport
+                // to another, else a train at train speeds and a drive below them.
+                async let leftAirport = TransitStations.isNearAirport(from)
+                async let reachedAirport = TransitStations.isNearAirport(location)
+                let (left, reached) = await (leftAirport, reachedAirport)
+                mode = MotionClassifier.longWay(speed: speed, betweenAirports: left && reached)
+            } else if speed >= MotionClassifier.fastRail, drove || journey?.mode == .automotive || journey == nil {
+                // Motorway pace through a gap is a train when it began or ended at a station.
+                async let leftStation = TransitStations.isNearRailway(from)
+                async let reachedStation = TransitStations.isNearRailway(location)
+                let (left, reached) = await (leftStation, reachedStation)
+                mode = left || reached ? .train : .automotive
+            } else if let said = journey?.mode, [.walking, .running, .cycling].contains(said) {
                 mode = said
             } else if drove {
                 mode = .automotive
@@ -779,12 +794,14 @@ final class LocationEngine {
             } else {
                 mode = MotionClassifier.mode(forSpeeds: [speed])
             }
-            let points = [
-                TrackPoint(latitude: from.coordinate.latitude, longitude: from.coordinate.longitude, altitude: from.altitude,
-                           speed: speed, accuracy: 1000, timestamp: start),
-                TrackPoint(latitude: location.coordinate.latitude, longitude: location.coordinate.longitude,
-                           altitude: location.altitude, speed: speed, accuracy: 1000, timestamp: end),
-            ]
+            let points = mode == .flying
+                ? FlightPath.points(from: from.coordinate, to: location.coordinate, start: start, end: end)
+                : [
+                    TrackPoint(latitude: from.coordinate.latitude, longitude: from.coordinate.longitude, altitude: from.altitude,
+                               speed: speed, accuracy: 1000, timestamp: start),
+                    TrackPoint(latitude: location.coordinate.latitude, longitude: location.coordinate.longitude,
+                               altitude: location.altitude, speed: speed, accuracy: 1000, timestamp: end),
+                ]
             context.insert(TrackChunk(points: points, mode: mode, tripID: tripID))
             // The place we were at ends when we set off, not when the signal came back.
             if let stay, !stay.isDeleted, let departure = stay.departure, departure > start {
@@ -815,7 +832,9 @@ final class LocationEngine {
         let since = max(lastClosedStay()?.departure ?? .distantPast, Date().addingTimeInterval(-6 * 3600))
         let descriptor = FetchDescriptor<TrackChunk>(predicate: #Predicate { $0.endDate > since && $0.tripID == nil },
                                                      sortBy: [SortDescriptor(\.startDate)])
-        let chunks = ((try? context.fetch(descriptor)) ?? []).filter { $0.mode != .flying }
+        let journey = (try? context.fetch(descriptor)) ?? []
+        await confirmFastRides(journey)
+        let chunks = journey.filter { $0.mode != .flying && $0.modelContext != nil && !$0.isDeleted }
         guard chunks.count > 1 else { return }
         var parts: [MotionClassifier.Part] = []
         for chunk in chunks {
@@ -833,6 +852,44 @@ final class LocationEngine {
         guard changed > 0 else { return }
         try? context.save()
         Diagnostics.record("journey joined=\(changed) of \(chunks.count)")
+    }
+
+    /// Fast stretches recorded with fixes all the way, checked against where the ride began
+    /// and ended (the walk before and after it, not the moment it got fast): plane-fast fixes
+    /// are a flight only between two airports or above train speed, and a motorway-fast
+    /// drive is a train when it kept that pace for minutes and began or ended at a station.
+    private func confirmFastRides(_ chunks: [TrackChunk]) async {
+        var rides: [[TrackChunk]] = [[]]
+        for chunk in chunks where chunk.modelContext != nil && !chunk.isDeleted {
+            if chunk.mode == .walking || chunk.mode == .running { rides.append([]) } else { rides[rides.count - 1].append(chunk) }
+        }
+        var changed = 0
+        for ride in rides where !ride.isEmpty {
+            guard let first = ride.first?.points.first, let last = ride.last?.points.last else { continue }
+            let from = CLLocation(latitude: first.latitude, longitude: first.longitude)
+            let to = CLLocation(latitude: last.latitude, longitude: last.longitude)
+            for chunk in ride where !ManualModes.isMarked(chunk) && chunk.points.count > 2 {
+                if chunk.mode == .flying {
+                    let left = await TransitStations.isNearAirport(from)
+                    let reached = left ? await TransitStations.isNearAirport(to) : false
+                    if !MotionClassifier.isFlight(chunk.points, betweenAirports: left && reached) {
+                        chunk.modeRaw = MovementMode.train.rawValue
+                        changed += 1
+                    }
+                } else if chunk.mode == .automotive,
+                          MotionClassifier.longestStretch(chunk.points, above: MotionClassifier.fastRail) >= MotionClassifier.fastStretch {
+                    let left = await TransitStations.isNearRailway(from)
+                    let reached = left ? true : await TransitStations.isNearRailway(to)
+                    if MotionClassifier.isTrainRide(chunk.points, atRailway: left || reached) {
+                        chunk.modeRaw = MovementMode.train.rawValue
+                        changed += 1
+                    }
+                }
+            }
+        }
+        guard changed > 0 else { return }
+        try? context.save()
+        Diagnostics.record("fast rides confirmed=\(changed)")
     }
 
     // MARK: Battery saver
@@ -1275,11 +1332,64 @@ enum PendingTrackStore {
 }
 
 /// Whether a spot is at a station, to tell a subway ride from any other ride through a gap.
+@MainActor
 enum TransitStations {
     static func isNear(_ location: CLLocation, radius: CLLocationDistance = 400) async -> Bool {
         let request = MKLocalPointsOfInterestRequest(center: location.coordinate, radius: radius)
         request.pointOfInterestFilter = MKPointOfInterestFilter(including: [.publicTransport])
         guard let response = try? await MKLocalSearch(request: request).start() else { return false }
         return response.mapItems.contains { $0.pointOfInterestCategory == .publicTransport }
+    }
+
+    /// Whether a spot is within a kilometre of a railway station (stations are large, and
+    /// the fixes on the way in and out are rough).
+    static func isNearRailway(_ location: CLLocation) async -> Bool {
+        await cached("rail", location) {
+            for query in ["火车站", "train station"] {
+                let request = MKLocalSearch.Request()
+                request.naturalLanguageQuery = query
+                request.region = MKCoordinateRegion(center: location.coordinate, latitudinalMeters: 3_000, longitudinalMeters: 3_000)
+                request.resultTypes = .pointOfInterest
+                guard let response = try? await MKLocalSearch(request: request).start() else { continue }
+                if response.mapItems.contains(where: { item in
+                    item.pointOfInterestCategory == .publicTransport && isRail(item.name ?? "")
+                        && CLLocation(latitude: item.placemark.coordinate.latitude, longitude: item.placemark.coordinate.longitude)
+                            .distance(from: location) <= 1_000
+                }) { return true }
+            }
+            return false
+        }
+    }
+
+    /// Whether a spot is at an airport: within 5 km, since the terminal, the runway and the
+    /// first fix after landing can be far apart.
+    static func isNearAirport(_ location: CLLocation) async -> Bool {
+        await cached("air", location) {
+            let request = MKLocalPointsOfInterestRequest(center: location.coordinate, radius: 5_000)
+            request.pointOfInterestFilter = MKPointOfInterestFilter(including: [.airport])
+            guard let response = try? await MKLocalSearch(request: request).start() else { return false }
+            return response.mapItems.contains { $0.pointOfInterestCategory == .airport }
+        }
+    }
+
+    /// Names that mean a railway station rather than a metro or bus stop.
+    nonisolated static func isRail(_ name: String) -> Bool {
+        let lower = name.lowercased()
+        let words = ["火车", "火車", "高铁", "高鐵", "铁路", "鐵路", "railway", "train station", "rail station", "新幹線", "鉄道"]
+        if words.contains(where: { lower.contains($0) }) { return true }
+        // Chinese rail stations are often just "杭州东站"; metro stops add 地铁 or a line.
+        guard !name.contains("地铁"), !name.contains("地鐵"), !name.contains("公交"), name.count <= 6 else { return false }
+        return ["东站", "西站", "南站", "北站", "東站"].contains { name.hasSuffix($0) }
+    }
+
+    private static var answers: [String: Bool] = [:]
+
+    private static func cached(_ kind: String, _ location: CLLocation, _ ask: () async -> Bool) async -> Bool {
+        // About 1 km cells: the same station is asked about once.
+        let key = "\(kind) \((location.coordinate.latitude * 100).rounded()) \((location.coordinate.longitude * 100).rounded())"
+        if let known = answers[key] { return known }
+        let answer = await ask()
+        answers[key] = answer
+        return answer
     }
 }

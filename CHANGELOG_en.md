@@ -18,11 +18,14 @@ What changed in each version of Waytrace: what's new, what was adjusted and what
 - The way you travelled is worked out over the whole journey: a subway stopping at stations, a bike at red lights and a car in a jam stay one ride, with no stray walks cut out of them. Without Motion & Fitness access, a "walk" under 2 minutes and 150 m between two stretches of one ride counts as the ride. Getting off or changing counts only when the phone counted steps. When it can't tell, the parts stay apart.
 - A lost signal no longer means subway by itself: it's a subway only when both ends are near a station, and otherwise a ride.
 - Sights count only when you walked there: passing one on the subway, a bus or in a car no longer checks it in. An ordinary sight has to be within 50 m (it was up to 500 m); a park, a lake or an old town reaches 300 m, but only after a walk around it, and a poor location fix doesn't count.
+- A train has to start or end at a railway station and hold 120 km/h or more for several minutes. A car doing 120 on a motorway is no longer called a train. Above 162 km/h no car keeps up, so that is still a train wherever it began.
+- A flight has to run from one airport to another. When there are no fixes at all over 150 km or more, the way is drawn as a flight only with an airport at both ends; otherwise it is a train or a ride by its speed, not a flight every time. Recorded stretches at plane speed with no airport at both ends, and slower than 450 km/h (a maglev), are a train.
 - Before deleting a stretch, the app says the location data goes with it for good, and that you can change the way of travelling or split it instead.
 
 - On Today, the pause button beside "Recording" and the auto-resume button on the paused card are larger and easier to hit.
 - On Today, the record button at the top right no longer repeats when the "Start recording" card below already shows it.
 - The distance over Today's map no longer has a shadow behind it.
+- On the full-screen map, the distance in the bottom bar no longer breaks over several lines; when the travel icons don't fit, fewer are shown and the figures stay whole.
 - With Reduce Motion on, the recording dot and the "Now" ring on the timeline no longer pulse.
 
 **Fixed**

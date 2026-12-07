@@ -135,7 +135,7 @@ struct DayMapScreen: View {
     }
 
     private var bar: some View {
-        HStack(spacing: 16) {
+        HStack(spacing: 14) {
             if replay.hasRoute {
                 Button { replay.toggle() } label: {
                     Image(systemName: replay.isPlaying ? "pause.fill" : "play.fill")
@@ -148,19 +148,45 @@ struct DayMapScreen: View {
                 .foregroundStyle(.tint)
                 .accessibilityLabel(replay.isPlaying ? Text("暂停") : Text("回放路线"))
             }
-            Label(Format.distance(chunks.reduce(0) { $0 + $1.distance }),
-                  systemImage: "point.topright.arrow.triangle.backward.to.point.bottomleft.scurvepath")
-            Label("\(stays.count)", systemImage: "mappin.and.ellipse")
-            Spacer()
-            ForEach(modes, id: \.self) { mode in
-                Image(systemName: mode.symbol)
-                    .foregroundStyle(mode.color)
-                    .accessibilityLabel(mode.title)
+            // The figures never wrap; the ways travelled give way first, as many as fit.
+            HStack(spacing: 14) {
+                Label(Format.distance(chunks.reduce(0) { $0 + $1.distance }),
+                      systemImage: "point.topright.arrow.triangle.backward.to.point.bottomleft.scurvepath")
+                Label("\(stays.count)", systemImage: "mappin.and.ellipse")
+            }
+            .lineLimit(1)
+            .fixedSize()
+            Spacer(minLength: 0)
+            ViewThatFits(in: .horizontal) {
+                modeIcons(modes, spacing: 12)
+                modeIcons(modes, spacing: 6)
+                modeIcons(modes, spacing: 5).imageScale(.small)
+                ForEach(Array(stride(from: modes.count - 1, through: 1, by: -1)), id: \.self) { shown in
+                    modeIcons(Array(modes.prefix(shown)), spacing: 5, more: modes.count - shown).imageScale(.small)
+                }
             }
         }
         .font(.subheadline.weight(.semibold))
         .padding(.horizontal, 20)
         .padding(.vertical, 14)
         .glassEffect(.regular, in: .capsule)
+    }
+
+    private func modeIcons(_ shown: [MovementMode], spacing: CGFloat, more: Int = 0) -> some View {
+        HStack(spacing: spacing) {
+            ForEach(shown, id: \.self) { mode in
+                Image(systemName: mode.symbol)
+                    .foregroundStyle(mode.color)
+                    .accessibilityLabel(mode.title)
+            }
+            if more > 0 {
+                Text("+\(more)")
+                    .foregroundStyle(.secondary)
+                    .monospacedDigit()
+                    .accessibilityHidden(true)
+            }
+        }
+        .lineLimit(1)
+        .fixedSize()
     }
 }

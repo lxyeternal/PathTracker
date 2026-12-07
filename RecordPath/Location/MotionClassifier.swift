@@ -69,9 +69,20 @@ final class MotionClassifier {
         /// car goes that fast here. Faster than this (360 km/h) is a plane.
         static let train: Double = 45
         static let plane: Double = 100
+        /// 120 km/h. A car on a motorway can go this fast too, so a ride at this pace is a
+        /// train only when it set off from or arrived at a railway station, and only when it
+        /// kept the pace for minutes on end, the way trains do and overtaking cars don't.
+        static let fastRail: Double = 33.3
+        static let fastStretch: TimeInterval = 5 * 60
+        /// Faster than this on the way (450 km/h) is a plane even without airports at the
+        /// ends: the fastest maglev tops out below it.
+        static let onlyByAir: Double = 125
     }
 
     static let vehicles: Set<MovementMode> = [.cycling, .automotive, .subway, .train]
+    static let fastRail = Tuning.fastRail
+    static let fastStretch = Tuning.fastStretch
+    static let onlyByAir = Tuning.onlyByAir
 
     func legs(of points: [TrackPoint]) async -> [Leg] {
         guard let first = points.first, let last = points.last, points.count >= 2 else {
@@ -509,6 +520,43 @@ final class MotionClassifier {
             runs = joined
         }
         return runs
+    }
+
+    /// The longest time the ride kept above `speed` without dropping below it.
+    static func longestStretch(_ points: [TrackPoint], above speed: Double) -> TimeInterval {
+        let speeds = windowSpeeds(points)
+        var longest: TimeInterval = 0
+        var since: Date?
+        for (point, pace) in zip(points, speeds) {
+            if pace >= speed {
+                let start = since ?? point.timestamp
+                since = start
+                longest = max(longest, point.timestamp.timeIntervalSince(start))
+            } else {
+                since = nil
+            }
+        }
+        return longest
+    }
+
+    /// A ride is a train when it kept 120 km/h or more for minutes on end and began or ended
+    /// at a railway station; faster than any car (162 km/h) it is a train wherever it began.
+    static func isTrainRide(_ points: [TrackPoint], atRailway: Bool) -> Bool {
+        atRailway && longestStretch(points, above: Tuning.fastRail) >= Tuning.fastStretch
+    }
+
+    /// Fixes as fast as a plane are a flight only between two airports, or faster than
+    /// anything on rails; otherwise it was a fast train.
+    static func isFlight(_ points: [TrackPoint], betweenAirports: Bool) -> Bool {
+        betweenAirports || (windowSpeeds(points).max() ?? 0) >= Tuning.onlyByAir
+    }
+
+    /// How a long way with no fixes in between (the phone in flight mode, or off) was
+    /// travelled: a flight between two airports or faster than any train; otherwise a train
+    /// at train speeds and a drive below them.
+    static func longWay(speed: Double, betweenAirports: Bool) -> MovementMode {
+        if betweenAirports || speed >= Tuning.onlyByAir { return .flying }
+        return speed >= Tuning.fastRail ? .train : .automotive
     }
 
     static func mode(forSpeed speed: Double) -> MovementMode {

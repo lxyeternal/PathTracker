@@ -1584,6 +1584,41 @@ struct TravelModeTests {
                                              Reading(start: ago(20), mode: .walking)], now: now))
     }
 
+    @Test func motorwayPaceIsATrainOnlyFromAStationAndForMinutes() {
+        // Ten minutes at 130 km/h.
+        let cruising = track([(seconds: 600, speed: 36)])
+        #expect(MotionClassifier.isTrainRide(cruising, atRailway: true))
+        // The same pace on a motorway, nowhere near a station, is a drive.
+        #expect(!MotionClassifier.isTrainRide(cruising, atRailway: false))
+        // Two minutes of overtaking between slower driving isn't a train, station or not.
+        let overtaking = track([(seconds: 300, speed: 25), (seconds: 120, speed: 36), (seconds: 300, speed: 25)])
+        #expect(!MotionClassifier.isTrainRide(overtaking, atRailway: true))
+    }
+
+    @Test func planeSpeedsAreAFlightOnlyBetweenAirportsOrAboveRails() {
+        // 380 km/h is a plane climbing out or a maglev: an airport at both ends decides.
+        let fast = track([(seconds: 600, speed: 105)])
+        #expect(MotionClassifier.isFlight(fast, betweenAirports: true))
+        #expect(!MotionClassifier.isFlight(fast, betweenAirports: false))
+        // At cruising speed nothing on the ground keeps up.
+        #expect(MotionClassifier.isFlight(track([(seconds: 600, speed: 230)]), betweenAirports: false))
+    }
+
+    @Test func aLongWayWithNoFixesIsJudgedByItsEnds() {
+        #expect(MotionClassifier.longWay(speed: 60, betweenAirports: true) == .flying)
+        #expect(MotionClassifier.longWay(speed: 60, betweenAirports: false) == .train)
+        #expect(MotionClassifier.longWay(speed: 180, betweenAirports: false) == .flying)
+        #expect(MotionClassifier.longWay(speed: 20, betweenAirports: false) == .automotive)
+    }
+
+    @MainActor @Test func railwayStationsAreToldFromMetroStops() {
+        #expect(TransitStations.isRail("杭州东站"))
+        #expect(TransitStations.isRail("上海虹桥火车站"))
+        #expect(TransitStations.isRail("Woodlands Train Checkpoint Railway Station"))
+        #expect(!TransitStations.isRail("江陵路站"))
+        #expect(!TransitStations.isRail("Raffles Place MRT Station"))
+    }
+
     @Test func aWaySetByHandIsKept() {
         // The person split a ride and said the first part was a drive and the second a bicycle.
         let parts = [Part(mode: .automotive, duration: 1200, fixed: true), Part(mode: .cycling, duration: 900, fixed: true)]
