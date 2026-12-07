@@ -110,6 +110,8 @@ final class AppServices {
         // Launched with -blindBoxSample: a kept ticket reached, to try the arrival.
         if ProcessInfo.processInfo.arguments.contains("-blindBoxSample") { BlindBoxStore.shared.addSample() }
         if ProcessInfo.processInfo.arguments.contains("-blindBoxReset") { BlindBoxStore.shared.resetToday() }
+        // Launched with -openLastWeek: as if the weekly notification had just been tapped.
+        if ProcessInfo.processInfo.arguments.contains("-openLastWeek") { NotificationJumps.shared.week = WeekRecap.lastWeek().start }
         // Followed by a kind ("province", "city", ...) for just that one.
         let arguments = ProcessInfo.processInfo.arguments
         if let flag = arguments.firstIndex(of: "-ceremonySamples") {
@@ -141,6 +143,11 @@ private final class NotificationPresenter: NSObject, UNUserNotificationCenterDel
     func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification) async
         -> UNNotificationPresentationOptions {
         [.banner, .sound]
+    }
+
+    /// A tapped notification opens what it was about.
+    func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
+        await MainActor.run { NotificationJumps.shared.open(response) }
     }
 }
 

@@ -40,6 +40,15 @@ final class AppNavigator {
         wantsYearReport = true
     }
 
+    /// Set by tapping the weekly notification: Stats opens that week and clears it.
+    var wantsWeek: Date?
+
+    func showWeek(starting start: Date) {
+        section = .stats
+        jumpCount += 1
+        wantsWeek = start
+    }
+
     /// `waytrace://year`.
     nonisolated static func isYearReportLink(_ url: URL) -> Bool {
         url.scheme?.lowercased() == "waytrace" && url.host()?.lowercased() == "year"

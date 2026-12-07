@@ -10,6 +10,7 @@ struct RootView: View {
     @Environment(\.scenePhase) private var scenePhase
     private var language = LanguageSettings.shared
     private var celebrations = Celebrations.shared
+    private var jumps = NotificationJumps.shared
 
     var body: some View {
         ZStack {
@@ -65,6 +66,13 @@ struct RootView: View {
             } else {
                 Task { await parallel.open(invite: link) }
             }
+        }
+        // The weekly notification, tapped: its week, in Stats.
+        .onChange(of: jumps.week, initial: true) {
+            guard let week = jumps.week, onboardingCompleted else { return }
+            jumps.week = nil
+            showingSettings = false
+            navigator.showWeek(starting: week)
         }
         .onContinueUserActivity(NSUserActivityTypeBrowsingWeb) { activity in
             if let link = activity.webpageURL { Task { await parallel.open(invite: link) } }

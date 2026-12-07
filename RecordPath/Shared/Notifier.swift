@@ -2,6 +2,7 @@ import Foundation
 import SwiftData
 import UserNotifications
 import os
+import Observation
 
 /// Local notifications for the moments worth a nudge: arriving somewhere for the first time, a
 /// milestone, and Monday's look back at the week. Nothing leaves the device.
@@ -252,12 +253,17 @@ final class Notifier {
         // Delivered at 9:00 on Monday, or right away if that has passed.
         let nine = calendar.date(bySettingHour: 9, minute: 0, second: 0, of: thisWeek.start) ?? now
         let delay = max(5, nine.timeIntervalSince(now))
-        post(id: "weekly", title: String(localized: "上周回顾", bundle: .appLanguage), body: body, after: delay)
+        post(id: Self.weeklyID, title: String(localized: "上周回顾", bundle: .appLanguage), body: body, after: delay,
+             info: [Self.weekKey: lastWeekStart.timeIntervalSince1970])
         defaults.set(lastWeekStart, forKey: Keys.lastWeekly)
     }
 
-    private func post(id: String, title: String, body: String, after delay: TimeInterval = 1) {
+    static let weeklyID = "weekly"
+    static let weekKey = "week"
+
+    private func post(id: String, title: String, body: String, after delay: TimeInterval = 1, info: [String: Any] = [:]) {
         let content = UNMutableNotificationContent()
+        content.userInfo = info
         content.title = title
         content.body = body
         content.sound = .default
@@ -265,6 +271,26 @@ final class Notifier {
                                             trigger: UNTimeIntervalNotificationTrigger(timeInterval: delay, repeats: false))
         center.add(request) { [log] error in
             if let error { log.error("Notification failed: \(error.localizedDescription)") }
+        }
+    }
+}
+
+/// Where a tapped notification asks the app to go; the root view takes it from here.
+@MainActor
+@Observable
+final class NotificationJumps {
+    static let shared = NotificationJumps()
+    /// The start of the week a tapped weekly notification was about.
+    var week: Date?
+
+    /// A tapped notification: the weekly one opens its week, or, from before the week was
+    /// written into it, the last week that has ended.
+    func open(_ response: UNNotificationResponse) {
+        let request = response.notification.request
+        if let seconds = request.content.userInfo[Notifier.weekKey] as? TimeInterval {
+            week = Date(timeIntervalSince1970: seconds)
+        } else if request.identifier == Notifier.weeklyID {
+            week = WeekRecap.lastWeek(now: response.notification.date).start
         }
     }
 }

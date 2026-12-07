@@ -34,6 +34,8 @@ struct StatsView: View {
     @State private var isLoading = true
     private var lifetime: WorldInsights { summaries.world }
     @State private var showingYearReport = false
+    @State private var path = NavigationPath()
+    private var atlas = RouteAtlas.shared
     @Environment(AppNavigator.self) private var navigator
     @State private var showingPortrait = false
     @State private var sharing = ParallelSharing.shared
@@ -83,7 +85,7 @@ struct StatsView: View {
     }
 
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $path) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
                     // Everything so far first, under the page's name; then the map, where a stretch
@@ -120,6 +122,15 @@ struct StatsView: View {
                     showingYearReport = true
                 }
             }
+            // The weekly notification: that week, with every other week behind it.
+            .onChange(of: navigator.wantsWeek, initial: true) {
+                guard let start = navigator.wantsWeek else { return }
+                navigator.wantsWeek = nil
+                var weeks = NavigationPath()
+                weeks.append(WeeksRoute())
+                weeks.append(WeekRoute(start: start))
+                path = weeks
+            }
             .sheet(isPresented: $showingPortrait) { PortraitSheet(portrait: summaries.portrait) }
             .fullScreenCover(item: $openedRoutes) { RouteAtlasScreen(span: $0.span) }
             .navigationDestination(for: MilestonesRoute.self) { _ in MilestonesView(progress: milestones) }
@@ -127,6 +138,8 @@ struct StatsView: View {
             .navigationDestination(for: JourneyRoute.self) { _ in JourneyView(distance: groundLifetime, home: summaries.home) }
             .navigationDestination(for: DayRoute.self) { DayPage(day: $0.day) }
             .navigationDestination(for: ParallelRoute.self) { _ in ParallelView() }
+            .navigationDestination(for: WeeksRoute.self) { _ in WeeksView() }
+            .navigationDestination(for: WeekRoute.self) { WeekRecapView(start: $0.start) }
             .refreshable { await load() }
         }
     }
@@ -302,6 +315,7 @@ struct StatsView: View {
         let pair = [GridItem(.flexible(), spacing: 10), GridItem(.flexible())]
         VStack(alignment: .leading, spacing: 10) {
             SectionHeader(title: "你的故事")
+            NavigationLink(value: WeeksRoute()) { weeksTile }
             LazyVGrid(columns: pair, spacing: 10) {
                 Button { showingYearReport = true } label: {
                     StoryTile(title: String(localized: "年度足迹", bundle: .appLanguage),
@@ -345,6 +359,18 @@ struct StatsView: View {
         }
         .buttonStyle(PressableStyle())
         .task { if ParallelSharing.shared.hasConsented { await sharing.refresh() } }
+    }
+
+    /// Last week's days as bars across the tile, and what it came to.
+    private var weeksTile: some View {
+        let recap = WeekRecap.make(week: WeekRecap.lastWeek(), stays: summaries.stays, lines: atlas.lines)
+        return StoryTile(title: String(localized: "每周回顾", bundle: .appLanguage),
+                         detail: recap.isEmpty ? String(localized: "每周一，上一周会出现在这里。", bundle: .appLanguage)
+                                               : String(localized: "上周 · \(recap.summaryLine)", bundle: .appLanguage)) {
+            WeekBars(daily: recap.daily, barWidth: 8)
+                .frame(width: 150, height: 44)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
+        }
     }
 
     /// The friends whose footprints are shared, or the invitation.

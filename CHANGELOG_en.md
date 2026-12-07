@@ -8,9 +8,14 @@ What changed in each version of Waytrace: what's new, what was adjusted and what
 
 ## Next version
 
+**Added**
+
+- Weekly Recap: tapping Monday's Last Week notification opens that week, with its routes on a map, how far you went each day, how you got around, where you went and how it compares with the week before. Every past week is in Stats › Your story, with nothing to file away.
+
 **Fixed**
 
 - Taiwan shows China's flag, labelled Taiwan; Hong Kong and Macao keep their own flags. Where flags stand in a row with no names, mainland China and Taiwan share one. With the device region set to mainland China, Taiwan no longer shows as a crossed-out box.
+- Tapping the Last Week notification opens that week instead of leaving the app where it was.
 - When two stretches of travel begin at the same moment (a filled-in gap and a recorded ride both counted from leaving home), the timeline no longer shows one of them twice and leaves the other out.
 
 ## 1.1.2 · 2026-12-07

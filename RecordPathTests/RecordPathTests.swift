@@ -1704,6 +1704,49 @@ struct TravelModeTests {
     }
 }
 
+struct WeekRecapTests {
+    private func line(_ date: Date, _ km: Double, _ mode: MovementMode = .walking) -> AtlasLine {
+        AtlasLine(mode: mode, start: date, distance: km * 1000, levels: [[], [], []])
+    }
+
+    private func stay(_ name: String, _ arrival: Date, hours: Double) -> Stay {
+        let stay = Stay(arrival: arrival, coordinate: CLLocationCoordinate2D(latitude: 31.2, longitude: 121.4))
+        stay.placeName = name
+        stay.departure = arrival.addingTimeInterval(hours * 3600)
+        return stay
+    }
+
+    @Test func aWeekRunsMondayToSundayAndComparesWithTheOneBefore() {
+        let calendar = WeekRecap.calendar
+        // Wednesday 2026-12-02.
+        let wednesday = calendar.date(from: DateComponents(year: 2026, month: 12, day: 2, hour: 10))!
+        let week = WeekRecap.week(containing: wednesday)
+        #expect(calendar.component(.weekday, from: week.start) == 2)
+        #expect(week.duration == 7 * 86_400)
+
+        let monday = week.start.addingTimeInterval(9 * 3600)
+        let lines = [line(monday, 3), line(monday.addingTimeInterval(2 * 86_400), 5, .cycling),
+                     line(monday.addingTimeInterval(3 * 86_400), 900, .flying),
+                     line(monday.addingTimeInterval(-3 * 86_400), 4)]
+        let stays = [stay("家", monday.addingTimeInterval(-5 * 86_400), hours: 10),
+                     stay("家", monday, hours: 8), stay("家", monday.addingTimeInterval(86_400), hours: 8),
+                     stay("新咖啡馆", monday.addingTimeInterval(2 * 86_400), hours: 2)]
+        let recap = WeekRecap.make(week: week, stays: stays, lines: lines)
+        #expect(recap.distance == 8000)
+        #expect(recap.flown == 900_000)
+        #expect(recap.daily[0] == 3000 && recap.daily[2] == 5000)
+        #expect(recap.previousDistance == 4000)
+        #expect(recap.places.map(\.name) == ["家", "新咖啡馆"])
+        #expect(abs((recap.places.first?.time ?? 0) - 16 * 3600) < 1)
+        #expect(recap.newPlaces == 1)
+
+        let weeks = WeekRecap.weeks(stays: stays, lines: lines, now: monday.addingTimeInterval(14 * 86_400))
+        #expect(weeks.map(\.start) == [week.start, week.start.addingTimeInterval(-7 * 86_400)])
+        // The week under way isn't over yet.
+        #expect(WeekRecap.weeks(stays: stays, lines: lines, now: monday).map(\.start) == [week.start.addingTimeInterval(-7 * 86_400)])
+    }
+}
+
 struct SkyTests {
     @Test func midsummerInBeijing() throws {
         var calendar = Calendar(identifier: .gregorian)
