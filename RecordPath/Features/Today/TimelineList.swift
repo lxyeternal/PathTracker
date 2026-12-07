@@ -133,13 +133,18 @@ private struct StayRow: View {
     /// The moment, in the warm light of its ceremony. A reunion plays its page again.
     @ViewBuilder private var momentLine: some View {
         if let moment {
-            let label = Label {
+            let replays = moment.ceremony(for: stay) != nil
+            let label = HStack(spacing: 6) {
+                Image(systemName: moment.symbol).font(.caption.weight(.bold))
                 Text(verbatim: moment.text(arrival: stay.arrival)).lineLimit(2)
-            } icon: {
-                Image(systemName: moment.symbol).font(.caption.weight(.semibold))
+                if replays { Image(systemName: "chevron.right").font(.caption2.weight(.bold)).opacity(0.7) }
             }
-            .font(.footnote.weight(.medium))
+            .font(.footnote.weight(.semibold))
             .foregroundStyle(Self.warm)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 5)
+            .background(Capsule().fill(Self.warm.opacity(0.16)))
+            .overlay(Capsule().strokeBorder(Self.warm.opacity(0.35), lineWidth: 0.75))
             if let item = moment.ceremony(for: stay) {
                 Button { replaying = item } label: { label.contentShape(.rect) }
                     .buttonStyle(.plain)
@@ -171,7 +176,22 @@ private struct StayRow: View {
     /// is larger and breathes.
     @ViewBuilder private var bead: some View {
         // A place of no particular kind is a bead of the route's light, as on the map.
-        if stay.isLandmark || stay.category != .other { iconBead } else { lightBead }
+        Group {
+            if stay.isLandmark || stay.category != .other { iconBead } else { lightBead }
+        }
+        .overlay(alignment: .top) { if moment != nil && !isHere { halo } }
+    }
+
+    /// A reunion or a first: the bead wears a ring of the ceremony's warm light, so the day's
+    /// moments stand out on the line before a word is read.
+    private var halo: some View {
+        let size = Rail.sign + 6
+        return Circle()
+            .strokeBorder(Self.warm, lineWidth: 1.75)
+            .frame(width: size, height: size)
+            .shadow(color: Self.warm.opacity(0.7), radius: 5)
+            .padding(.top, Rail.beadCentre - size / 2)
+            .allowsHitTesting(false)
     }
 
     /// The place on the line as what kind of place it is: its sign in its own colour, on a
