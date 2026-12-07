@@ -67,23 +67,20 @@
 
 ### 此版本的新增内容 What's New（4000）
 新增
-• 旅程可以和前后几天的旅程合并，两段的照片和备注都留下。
-• 年度足迹最后一页可以挑要分享的卡片：年度海报、今年的护照、走过的路、去过的地点，一次分享几张。
-• 分享统一成一个页面：先看到要分享的图，再点“分享”。
-• 足迹页的地球不用点开就能滑动转动；切到“中国”时转到中国这一面。
+• 一段移动可以拆成两段，前后各设出行方式，比如先开车、后骑车。
+• 新的出行方式“火车”：高铁和火车不再被当成飞机。
 
 调整
-• 足迹页的数字下面是一排国旗，切到“中国”时换成去过省份的小圆印，比如“沪”“蜀”。
-• “常去的地方”和城市卡一样铺满地图；“景点”的筛选改成一行文字。
-• 统计里“你的故事”几张卡都配上了图：第一次的照片、里程那条路的风景、平行足迹和最近得到的奖章。
-• 签证夹显示还有效的签证是哪些国家；城市卡上的小点换成一盏亮灯。
-• 从照片找回的旅程，中间几天没拍照也不再拆成两段。
-• “世界 / 中国”切换、护照的省份页和此生必去按国籍显示：国籍是中国大陆、香港、澳门或台湾时才有“中国”。国籍在设置里改，就在护照样式上面。
+• 出行方式按整趟出行来判断：地铁停站、骑车等红灯、开车堵车都算同一段，不会再切出一段步行。
+• 火车要从火车站出发或到达火车站，并连续几分钟保持时速 120 公里以上；飞机要从一个机场飞到另一个机场。
+• 信号中断不再直接当作地铁：起点和终点都在车站附近才算地铁。
+• 景点只算走过去的：坐地铁、公交、开车路过不再打卡。普通景点要在 50 米以内；公园、湖、古镇这类大景区放宽到 300 米，但要在里面走过一段路。
+• 删除一段轨迹前会说明无法恢复，并提示可以改出行方式或拆成两段。
+• 暂停按钮更大、更好点；全屏地图底栏的公里数不再折成几行；打开“减弱动态效果”后，记录中的绿点不再闪动。
 
 修复
-• 从统计进入“第一次”后应用卡住、无法返回。
-• “此生必去”里 16 处地方的照片放错了或认不出来，比如西湖、青海湖、少女峰，都换成了那里真正的照片。
-• 分享旅人画像时，图标显示成空白。
+• 在一个地方待久了再出门，路线不再从门口一条直线连到几公里外：一动身就重新打开 GPS。
+• 坐地铁时信号中断，不再被当成在那里停留，也不会提示“新景点”。
 
 ---
 
@@ -140,23 +137,20 @@ About battery: continued use of location in the background can decrease battery 
 
 ### What's New (4000)
 New
-• Merge a trip with one a few days before or after, keeping the photos and notes of both.
-• The last page of the Year in Review lets you choose what to share: the year poster, this year's passport, your roads and the places you went, several at once.
-• Sharing works the same way everywhere: you see the picture first, then tap Share.
-• The globe on Places turns with a swipe without opening it, and faces China when you switch to China.
+• Split a stretch of travel in two and give each part its own way of travelling, such as a drive and then a bike ride.
+• A new way of travelling, Train: high-speed and other trains are no longer taken for flights.
 
 Changed
-• A row of flags sits under the figures on Places; switched to China, it shows small round seals for the provinces you've been to.
-• Frequent Places fill the card with the map, like the city cards; the filters above Sights are a line of words.
-• The cards under Your Story in Stats now carry pictures: the photo of your latest first, the road you'd have walked, Parallel Footprints and your latest medals.
-• The Visa Wallet shows where your valid visas are for; the dot on city cards is now a lamp.
-• Trips found from photos stay one trip when a few days in the middle have no photos.
-• The World / China switch, the Provinces page of the passport and Places for a Lifetime follow your nationality: China appears only for people from mainland China, Hong Kong, Macao or Taiwan. Change it in Settings, just above Passport Style.
+• The way you travelled is worked out over the whole journey: a subway at its stations, a bike at red lights and a car in a jam stay one ride, with no stray walks cut out of them.
+• A train has to start or end at a railway station and hold 120 km/h for several minutes; a flight has to run from one airport to another.
+• A lost signal no longer means subway by itself: it's a subway only when both ends are near a station.
+• Sights count only when you walked there: passing one on the subway, a bus or in a car no longer checks it in. An ordinary sight has to be within 50 m; parks, lakes and old towns reach 300 m after a walk around them.
+• Before deleting a stretch, the app says it can't be undone and that you can change the way of travelling or split it instead.
+• Larger pause buttons; the distance on the full-screen map no longer breaks over several lines; with Reduce Motion on, the recording dot holds still.
 
 Fixed
-• Opening Firsts from Stats could freeze the app with no way back.
-• Sixteen Places for a Lifetime had a wrong or unrecognisable photo, such as West Lake, Qinghai Lake and the Jungfrau; they now show the place itself.
-• Sharing the Traveller Portrait showed blank icons.
+• Leaving after a long stay no longer draws a straight line from the door to somewhere kilometres away: GPS comes back on as soon as you set off.
+• Losing the signal on the subway no longer counts as a stay there or brings a "new sight" notice.
 
 ---
 
@@ -213,23 +207,20 @@ Fixed
 
 ### 此版本的新增內容 What's New（4000）
 新增
-• 旅程可以和前後幾天的旅程合併，兩段的照片和備註都留下。
-• 年度足跡最後一頁可以挑要分享的卡片：年度海報、今年的護照、走過的路、去過的地點，一次分享幾張。
-• 分享統一成一個頁面：先看到要分享的圖，再點「分享」。
-• 足跡頁的地球不用點開就能滑動轉動；切到「中國」時轉到中國這一面。
+• 一段移動可以拆成兩段，前後各設出行方式，比如先開車、後騎車。
+• 新的出行方式「火車」：高鐵和火車不再被當成飛機。
 
 調整
-• 足跡頁的數字下面是一排國旗，切到「中國」時換成去過省份的小圓印，比如「滬」「蜀」。
-• 「常去的地方」和城市卡一樣鋪滿地圖；「景點」的篩選改成一行文字。
-• 統計裡「你的故事」幾張卡都配上了圖：第一次的照片、里程那條路的風景、平行足跡和最近得到的獎章。
-• 簽證夾顯示還有效的簽證是哪些國家；城市卡上的小點換成一盞亮燈。
-• 從照片找回的旅程，中間幾天沒拍照也不再拆成兩段。
-• 「世界 / 中國」切換、護照的省份頁和此生必去按國籍顯示：國籍是中國大陸、香港、澳門或台灣時才有「中國」。國籍在設定裡改，就在護照樣式上面。
+• 出行方式按整趟出行來判斷：地鐵停站、騎車等紅燈、開車塞車都算同一段，不會再切出一段步行。
+• 火車要從火車站出發或到達火車站，並連續幾分鐘保持時速 120 公里以上；飛機要從一個機場飛到另一個機場。
+• 訊號中斷不再直接當作地鐵：起點和終點都在車站附近才算地鐵。
+• 景點只算走過去的：坐地鐵、公車、開車路過不再打卡。一般景點要在 50 公尺以內；公園、湖、古鎮這類大景區放寬到 300 公尺，但要在裡面走過一段路。
+• 刪除一段軌跡前會說明無法復原，並提示可以改出行方式或拆成兩段。
+• 暫停按鈕更大、更好點；全螢幕地圖底欄的公里數不再折成幾行；開啟「減少動態效果」後，記錄中的綠點不再閃動。
 
 修正
-• 從統計進入「第一次」後 App 卡住、無法返回。
-• 「此生必去」裡 16 處地方的照片放錯了或認不出來，比如西湖、青海湖、少女峰，都換成了那裡真正的照片。
-• 分享旅人畫像時，圖示顯示成空白。
+• 在一個地方待久了再出門，路線不再從門口一條直線連到幾公里外：一動身就重新開啟 GPS。
+• 坐地鐵時訊號中斷，不再被當成在那裡停留，也不會提示「新景點」。
 
 ---
 
@@ -286,23 +277,20 @@ Waytraceは独自のサーバを持ちません。ルート、場所、旅、写
 
 ### 新機能 What's New（4000）
 新機能
-• 前後数日の旅をひとつにまとめられます。両方の写真とメモはそのまま残ります。
-• 「1年の足あと」の最後のページで、シェアするカードを選べます：年間ポスター、今年のパスポート、歩いた道、訪れた場所。まとめて何枚でも。
-• シェアはどこでも同じ画面に：まず画像を確認してから「シェア」をタップします。
-• 「足あと」の地球は開かなくてもスワイプで回せます。「中国」に切り替えると中国の側を向きます。
+• 一つの移動を二つに分け、それぞれに移動手段を設定できます。たとえば車のあとに自転車。
+• 新しい移動手段「電車」：新幹線や列車が飛行機と見なされなくなりました。
 
 変更
-• 「足あと」の数字の下に国旗が並びます。「中国」では訪れた省が「沪」「蜀」のような丸い印で並びます。
-• 「よく行く場所」は都市カードと同じく地図がカードいっぱいに。「名所」の絞り込みは一行の文字になりました。
-• 統計の「あなたの物語」のカードに絵が入りました：最新の「初めて」の写真、歩いた道の風景、パラレル足あと、最近のメダル。
-• ビザウォレットに有効なビザの国が並びます。都市カードの小さな点はランプになりました。
-• 写真から見つけた旅は、途中に写真のない日があっても二つに分かれません。
-• 「世界 / 中国」の切り替え、パスポートの「省」ページ、「一生に一度は行きたい場所」は国籍に合わせて表示されます。国籍が中国本土、香港、マカオ、台湾のときだけ「中国」が出ます。国籍は設定の「パスポートのスタイル」の上で変えられます。
+• 移動手段は移動全体で判断します：地下鉄の停車、自転車の信号待ち、車の渋滞は一つの移動のまま。途中に徒歩が紛れ込みません。
+• 電車は駅を出発または駅に到着し、時速120km以上を数分間続けたときだけ。飛行機は空港から空港への移動だけです。
+• 電波が途切れただけでは地下鉄になりません。出発地と到着地の両方が駅の近くのときだけ地下鉄です。
+• 名所は歩いて訪れたときだけ記録されます：地下鉄、バス、車で通り過ぎても記録されません。一般の名所は50m以内、公園・湖・古い町並みなどの広い名所は300m以内で、中を少し歩いたときです。
+• 移動を削除する前に、元に戻せないことと、移動手段の変更や分割もできることを表示します。
+• 一時停止ボタンが大きく押しやすくなりました。全画面マップ下部の距離が何行にも折り返されなくなりました。「視差効果を減らす」がオンのとき、記録中の点が点滅しません。
 
 修正
-• 統計から「初めて」を開くとアプリが固まり、戻れなくなることがある問題。
-• 「一生に一度は行きたい場所」のうち、西湖、青海湖、ユングフラウなど16か所の写真が違う場所だったり見分けにくかったりしたため、その場所の写真に差し替えました。
-• 旅人のポートレートをシェアするとアイコンが空白になる問題。
+• 長く滞在したあとに出かけると、家の前から数km先まで直線で結ばれる問題。出発するとすぐGPSが再開します。
+• 地下鉄で電波が途切れると、そこに滞在したと見なされ「新しい名所」と通知される問題。
 
 ---
 
