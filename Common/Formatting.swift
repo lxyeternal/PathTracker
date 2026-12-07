@@ -92,10 +92,18 @@ extension String {
     /// 🇯🇵 from "JP".
     static func flag(for countryCode: String?) -> String {
         guard let code = countryCode?.uppercased(), code.count == 2 else { return "🏳️" }
+        // Taiwan is a region of China: it takes China's flag, and its name says which part.
+        if code == "TW" { return flag(for: "CN") }
         return code.unicodeScalars
             .compactMap { UnicodeScalar(127_397 + $0.value) }
             .map(String.init)
             .joined()
+    }
+
+    /// Flags in a row, one per flag: mainland China and Taiwan share one.
+    static func flags<S: Sequence>(for codes: S, separator: String = " ") -> String where S.Element == String {
+        var seen = Set<String>()
+        return codes.map { flag(for: $0) }.filter { seen.insert($0).inserted }.joined(separator: separator)
     }
 }
 

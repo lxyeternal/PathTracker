@@ -371,7 +371,7 @@ struct StoryPlacesPage: View {
                     if !report.provinces.isEmpty { count(report.provinces.count, "个省份", delay: 0.5) }
                 }
                 if !others.isEmpty {
-                    Text("还有 \(others.map { String.flag(for: $0) }.joined(separator: " "))")
+                    Text("还有 \(String.flags(for: others))")
                         .font(.title3.weight(.semibold))
                         .comesIn(isActive, after: 0.75)
                 }

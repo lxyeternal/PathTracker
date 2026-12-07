@@ -151,7 +151,7 @@ struct PhotoImportSheet: View {
                 .padding(.vertical, 14)
                 .background(.background.secondary, in: .rect(cornerRadius: 12, style: .continuous))
                 if !newCountries.isEmpty {
-                    Text(newCountries.map { String.flag(for: $0) }.joined(separator: " "))
+                    Text(String.flags(for: newCountries))
                         .font(.system(size: 34))
                 }
                 if access == .limited { LimitedAccessNotice() }

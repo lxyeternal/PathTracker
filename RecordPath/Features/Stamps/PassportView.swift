@@ -625,7 +625,7 @@ private struct PassportAtlasPage: View {
             Text(String.flag(for: code))
                 .font(.system(size: size * unit))
                 .shadow(color: .black.opacity(0.18), radius: 1.2 * unit, y: 0.8 * unit)
-            Text(verbatim: VisaScanner.alpha3(code) ?? code)
+            Text(verbatim: code == "TW" ? WorldInsights.countryName(code: code, fallback: nil) : VisaScanner.alpha3(code) ?? code)
                 .font(.custom("AvenirNextCondensed-DemiBold", fixedSize: 5.6 * unit)).tracking(0.6 * unit)
                 .foregroundStyle(theme.printed.opacity(code == book.home ? 0.95 : 0.6))
         }

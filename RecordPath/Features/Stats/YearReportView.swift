@@ -569,7 +569,7 @@ private struct YearPoster: View {
                     }
                 }
                 if !r.countries.isEmpty {
-                    Text(r.countries.prefix(10).map { String.flag(for: $0) }.joined(separator: " "))
+                    Text(String.flags(for: r.countries.prefix(10)))
                         .font(.title2).padding(.top, 12)
                 }
             }
@@ -733,7 +733,7 @@ private struct YearPlacesCard: View {
                     }
                 }
                 if report.countries.count > 1 {
-                    Text(report.countries.prefix(10).map { String.flag(for: $0) }.joined(separator: " ")).font(.title3)
+                    Text(String.flags(for: report.countries.prefix(10))).font(.title3)
                 }
                 Text(report.cities.prefix(16).joined(separator: " · "))
                     .font(.subheadline.weight(.semibold))

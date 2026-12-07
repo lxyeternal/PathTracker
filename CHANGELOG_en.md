@@ -6,6 +6,12 @@ What changed in each version of Waytrace: what's new, what was adjusted and what
 
 ---
 
+## Next version
+
+**Fixed**
+
+- Taiwan shows China's flag, labelled Taiwan; Hong Kong and Macao keep their own flags. Where flags stand in a row with no names, mainland China and Taiwan share one. With the device region set to mainland China, Taiwan no longer shows as a crossed-out box.
+
 ## 1.1.2 · 2026-12-07
 
 **Added**
