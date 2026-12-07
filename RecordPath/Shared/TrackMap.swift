@@ -28,6 +28,14 @@ struct TrackMap: View {
 
     @State private var position: MapCameraPosition = .automatic
     @State private var lines: [Line] = []
+    /// Where the camera is, as the map last reported it.
+    @State private var camera: MapCamera?
+    /// While a replay is followed: where the camera looks and from how high. Nil once the user
+    /// takes the map somewhere else.
+    @State private var follow: (center: CLLocationCoordinate2D, distance: Double)?
+    /// How fast the dot crosses the ground on screen, in metres a second, eased.
+    @State private var pace = 0.0
+    @State private var lastHead: (coordinate: CLLocationCoordinate2D, time: Date)?
 
     struct Line: Identifiable {
         let id: Int
@@ -37,6 +45,7 @@ struct TrackMap: View {
         var inferred = false
         /// When each coordinate was passed.
         var times: [Date] = []
+        var mode: MovementMode = .unknown
 
         /// As much of the line as had been travelled by then; nil before it began.
         func upTo(_ moment: Date) -> Line? {
@@ -52,12 +61,12 @@ struct TrackMap: View {
             let share = span > 0 ? moment.timeIntervalSince(times[next - 1]) / span : 1
             drawn.append(CLLocationCoordinate2D(latitude: a.latitude + (b.latitude - a.latitude) * share,
                                                 longitude: a.longitude + (b.longitude - a.longitude) * share))
-            return Line(id: id, coordinates: drawn, color: color, inferred: inferred)
+            return Line(id: id, coordinates: drawn, color: color, inferred: inferred, mode: mode)
         }
     }
 
     /// What is drawn: all of it, or during a replay what had happened by its clock.
-    private var drawn: (lines: [Line], stays: [Stay], head: (coordinate: CLLocationCoordinate2D, color: Color)?) {
+    private var drawn: (lines: [Line], stays: [Stay], head: (coordinate: CLLocationCoordinate2D, color: Color, mode: MovementMode)?) {
         guard let replay else { return (lines, stays, nil) }
         var shown: [Line] = []
         // Where the person was: the end of whichever stretch began last.
@@ -67,7 +76,7 @@ struct TrackMap: View {
             shown.append(part)
             if let start = line.times.first, start >= (latest?.start ?? .distantPast) { latest = (start, part) }
         }
-        let head = latest.flatMap { found in found.line.coordinates.last.map { ($0, found.line.color) } }
+        let head = latest.flatMap { found in found.line.coordinates.last.map { ($0, found.line.color, found.line.mode) } }
         return (shown, stays.filter { $0.arrival <= replay }, head)
     }
 
@@ -144,9 +153,12 @@ struct TrackMap: View {
         .onMapCameraChange(frequency: .onEnd) { _ in
             if let moved, moved.wrappedValue != position.positionedByUser { moved.wrappedValue = position.positionedByUser }
         }
+        .onMapCameraChange(frequency: .continuous) { camera = $0.camera }
         .onChange(of: recentre) {
-            withAnimation(.smooth(duration: 0.6)) { position = framing }
             moved?.wrappedValue = false
+            // During a replay, back to following the dot.
+            if replay != nil { followHead(fresh: true); return }
+            withAnimation(.smooth(duration: 0.6)) { position = framing }
         }
         .mapControls {
             if interactive {
@@ -161,14 +173,65 @@ struct TrackMap: View {
             moved?.wrappedValue = false
         }
         .onChange(of: replay != nil) { _, playing in
-            // The replay is about the way travelled: it closes in on the route, leaving out a
-            // place far from it that the day also had, and steps back when it is over.
-            withAnimation(.smooth(duration: 0.9)) { position = playing ? routeFraming : framing }
+            // The replay goes in close and rides along with the dot, so a tangle of streets can
+            // be told apart; when it is over the camera steps back to the whole day.
+            if playing {
+                followHead(fresh: true)
+            } else {
+                follow = nil
+                withAnimation(.smooth(duration: 1.4)) { position = framing }
+            }
         }
+        .onChange(of: replay) { followHead() }
         .onChange(of: livePoints.count / 15) {
             // Keep a live recording in view as it grows, unless the user is exploring the map.
             guard !interactive, !position.positionedByUser else { return }
             withAnimation(.smooth(duration: 0.8)) { position = framing }
+        }
+    }
+
+    /// Moves the camera a step towards the dot, eased so it glides rather than jumps: in from
+    /// the whole route at the start, and higher or lower as the way of travelling changes.
+    private func followHead(fresh: Bool = false) {
+        guard replay != nil, let head = drawn.head else { return }
+        let now = Date()
+        if let last = lastHead, !fresh {
+            let seconds = now.timeIntervalSince(last.time)
+            let metres = CLLocation(latitude: last.coordinate.latitude, longitude: last.coordinate.longitude)
+                .distance(from: CLLocation(latitude: head.coordinate.latitude, longitude: head.coordinate.longitude))
+            if seconds > 0.005, seconds < 0.5 { pace += (metres / seconds - pace) * 0.08 }
+        } else {
+            pace = 0
+        }
+        lastHead = (head.coordinate, now)
+        // Close enough to tell the streets apart, high enough that a fast stretch of the
+        // replay stays on screen for a few seconds ahead.
+        let target = max(Self.followDistance(head.mode), pace * 5)
+        if fresh {
+            follow = camera.map { ($0.centerCoordinate, $0.distance) } ?? (head.coordinate, target)
+        } else if position.positionedByUser {
+            // The user has pinched or dragged the map: leave it where they put it.
+            follow = nil
+        }
+        guard var current = follow else { return }
+        // The camera keeps up with the dot quickly; the height changes slowly, so it doesn't pump.
+        let ease = 0.3, climb = 0.06
+        current.center.latitude += (head.coordinate.latitude - current.center.latitude) * ease
+        current.center.longitude += (head.coordinate.longitude - current.center.longitude).remainder(dividingBy: 360) * ease
+        current.distance = exp(log(max(current.distance, 1)) + (log(target) - log(max(current.distance, 1))) * climb)
+        follow = current
+        position = .camera(MapCamera(centerCoordinate: current.center, distance: current.distance))
+    }
+
+    /// How high the camera rides: a walk is followed street by street, a drive or a ride on
+    /// the metro sees the district, a flight the country below.
+    static func followDistance(_ mode: MovementMode) -> Double {
+        switch mode {
+        case .walking, .running: 1_500
+        case .cycling: 3_000
+        case .automotive, .unknown: 7_000
+        case .subway, .train: 12_000
+        case .flying: 2_500_000
         }
     }
 
@@ -192,25 +255,6 @@ struct TrackMap: View {
         rect = rect.insetBy(dx: -side, dy: -side)
         if rect.width < minimumSide || rect.height < minimumSide {
             let width = max(rect.width, minimumSide), height = max(rect.height, minimumSide)
-            rect = MKMapRect(x: rect.midX - width / 2, y: rect.midY - height / 2, width: width, height: height)
-        }
-        return .rect(rect)
-    }
-
-    /// The lines alone, with room around them.
-    private var routeFraming: MapCameraPosition {
-        let all = lines.flatMap(\.coordinates)
-        let coordinates = Self.mainRegion(all, stays: [])
-        guard let first = coordinates.first else { return framing }
-        var rect = MKMapRect.null
-        for coordinate in coordinates {
-            rect = rect.union(MKMapRect(origin: MKMapPoint(coordinate), size: MKMapSize(width: 0, height: 0)))
-        }
-        let side = max(rect.width, rect.height) * 0.3
-        rect = rect.insetBy(dx: -side, dy: -side)
-        let minimum = 500 * MKMapPointsPerMeterAtLatitude(first.latitude)
-        if rect.width < minimum || rect.height < minimum {
-            let width = max(rect.width, minimum), height = max(rect.height, minimum)
             rect = MKMapRect(x: rect.midX - width / 2, y: rect.midY - height / 2, width: width, height: height)
         }
         return .rect(rect)
@@ -247,7 +291,7 @@ struct TrackMap: View {
         return chunks.enumerated().compactMap { index, chunk in
             guard apart[index].count > 1 else { return nil }
             return Line(id: index, coordinates: apart[index], color: chunk.mode.color, inferred: (chunk.mode == .subway && !RailSnap.isLaid(chunk)) || (chunk.pointCount == 2 && chunk.mode != .flying),
-                        times: simplified[index].map(\.timestamp))
+                        times: simplified[index].map(\.timestamp), mode: chunk.mode)
         }
     }
 
