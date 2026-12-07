@@ -413,6 +413,33 @@ extension DemoData {
         let ends = [(raffles, board), (CLLocationCoordinate2D(latitude: 1.3005, longitude: 103.8455), board.addingTimeInterval(240)), (bishan, leave)]
         let points = ends.map { TrackPoint(latitude: $0.0.latitude, longitude: $0.0.longitude, altitude: 0, speed: 0, accuracy: 30, timestamp: $0.1) }
         context.insert(TrackChunk(points: points, mode: .subway, tripID: nil))
+
+        // Later, Bishan to Marina Bay recorded in three pieces, with two stops at stations
+        // that weren't visits: lay the first on its line, left at Marina Bay, to take in the rest.
+        let marinaBay = CLLocationCoordinate2D(latitude: 1.2763, longitude: 103.8546)
+        let toaPayoh = CLLocationCoordinate2D(latitude: 1.3327, longitude: 103.8474)
+        let newton = CLLocationCoordinate2D(latitude: 1.3127, longitude: 103.8381)
+        let away = leave.addingTimeInterval(2 * 3600)
+        let pieces: [(CLLocationCoordinate2D, CLLocationCoordinate2D, TimeInterval, MovementMode)] = [
+            (bishan, toaPayoh, 0, .subway), (toaPayoh, newton, 8 * 60, .automotive), (newton, marinaBay, 16 * 60, .automotive)]
+        for (from, to, offset, mode) in pieces {
+            let start = away.addingTimeInterval(offset)
+            let fixes = [TrackPoint(latitude: from.latitude, longitude: from.longitude, altitude: 0, speed: 0, accuracy: 30, timestamp: start),
+                         TrackPoint(latitude: to.latitude, longitude: to.longitude, altitude: 0, speed: 0, accuracy: 30, timestamp: start.addingTimeInterval(4 * 60))]
+            context.insert(TrackChunk(points: fixes, mode: mode, tripID: nil))
+        }
+        for (name, coordinate, arrival, minutes) in [("Toa Payoh", toaPayoh, away.addingTimeInterval(4 * 60), 4.0),
+                                                     ("Newton", newton, away.addingTimeInterval(12 * 60), 4.0),
+                                                     ("Marina Bay", marinaBay, away.addingTimeInterval(20 * 60), 90.0)] {
+            let stay = Stay(arrival: arrival, coordinate: coordinate)
+            stay.departure = arrival.addingTimeInterval(minutes * 60)
+            stay.placeName = name
+            stay.city = "Singapore"
+            stay.country = "Singapore"
+            stay.countryCode = "SG"
+            stay.tagState = .tagged
+            context.insert(stay)
+        }
         try? context.save()
     }
 

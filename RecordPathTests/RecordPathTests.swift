@@ -1785,6 +1785,72 @@ struct RailNetworkTests {
         let took = clock.measure { _ = sh.way(from: try! zh("嘉定北", in: sh), to: try! zh("滴水湖", in: sh)) }
         #expect(took < .milliseconds(300))
     }
+
+    /// A ride from 莘庄 to 陆家嘴 the recording broke in three, with two stops that weren't.
+    private func piecesToLujiazui(_ sh: RailNetwork) throws -> (Move, [TrackChunk], [Stay], CLLocationCoordinate2D) {
+        let a = sh.stations[try zh("莘庄", in: sh)].coordinate
+        let b = sh.stations[try zh("陆家嘴", in: sh)].coordinate
+        func at(_ f: Double, _ t: TimeInterval) -> TrackPoint {
+            point(a.latitude + (b.latitude - a.latitude) * f, a.longitude + (b.longitude - a.longitude) * f, t)
+        }
+        let first = TrackChunk(points: [at(0, 0), at(0.15, 300), at(0.3, 600)], mode: .subway, tripID: nil)
+        let second = TrackChunk(points: [at(0.32, 900), at(0.5, 1200), at(0.65, 1500)], mode: .automotive, tripID: nil)
+        let third = TrackChunk(points: [at(0.67, 1800), at(0.85, 2100), at(1, 2400)], mode: .walking, tripID: nil)
+        func stop(_ f: Double, _ t: TimeInterval) -> Stay {
+            let stay = Stay(arrival: Date(timeIntervalSince1970: 1_800_000_000 + t), coordinate: at(f, t).coordinate)
+            stay.departure = stay.arrival.addingTimeInterval(240)
+            return stay
+        }
+        // The last is where the ride was going, begun the moment the last part ends.
+        return (Move(chunks: [first]), [first, second, third], [stop(0.31, 620), stop(0.66, 1520), stop(1, 2400)], b)
+    }
+
+    @Test func aRideLeftLaterTakesInTheRestOfIt() throws {
+        let sh = try shanghai
+        let (move, chunks, stays, b) = try piecesToLujiazui(sh)
+        let tail = try #require(RailSnap.tail(after: move, to: b, chunks: chunks, stays: stays))
+        #expect(tail.chunks.count == 2)
+        #expect(tail.stays.count == 2)
+        #expect(!tail.stays.contains { $0 === stays[2] })
+        #expect(tail.moves == 2)
+        // Left where this part ends: nothing to take in.
+        let end = try #require(move.chunks.last?.points.last).coordinate
+        #expect(RailSnap.tail(after: move, to: end, chunks: chunks, stays: stays) == nil)
+        // A stop with words of its own was a visit: the ride isn't carried across it.
+        stays[1].note = "买了杯咖啡"
+        #expect(RailSnap.tail(after: move, to: b, chunks: chunks, stays: stays) == nil)
+    }
+
+    @MainActor @Test func aMergedRideComesBackWhole() throws {
+        let sh = try shanghai
+        let container = try ModelContainer(for: Stay.self, TrackChunk.self, Trip.self, TripPhoto.self,
+                                           configurations: ModelConfiguration(isStoredInMemoryOnly: true, cloudKitDatabase: .none))
+        let context = container.mainContext
+        let (move, chunks, stays, b) = try piecesToLujiazui(sh)
+        chunks.forEach(context.insert)
+        stays.forEach(context.insert)
+        let tail = try #require(RailSnap.tail(after: move, to: b, chunks: chunks, stays: stays))
+        let legs = try #require(sh.way(from: try zh("莘庄", in: sh), to: try zh("陆家嘴", in: sh)))
+        RailSnap.snap(move, along: legs, absorbing: tail, in: context)
+
+        let laid = try context.fetch(FetchDescriptor<TrackChunk>())
+        #expect(laid.count == 1)
+        #expect(laid.first?.mode == .subway)
+        // From boarding the first part to leaving the last, to the second.
+        #expect(abs(try #require(laid.first).startDate.timeIntervalSince(chunks[0].startDate)) < 1)
+        #expect(abs(try #require(laid.first).endDate.timeIntervalSince(chunks[2].endDate)) < 1)
+        // Only where the ride was going is left.
+        #expect(try context.fetch(FetchDescriptor<Stay>()).map(\.id) == [stays[2].id])
+
+        let snapped = Move(chunks: laid)
+        #expect(RailSnap.isSnapped(snapped))
+        RailSnap.restore(snapped, in: context)
+        let back = try context.fetch(FetchDescriptor<TrackChunk>(sortBy: [SortDescriptor(\.startDate)]))
+        #expect(back.map(\.mode) == [.subway, .automotive, .walking])
+        let stops = try context.fetch(FetchDescriptor<Stay>(sortBy: [SortDescriptor(\.arrival)]))
+        #expect(stops.map(\.id) == stays.map(\.id))
+        #expect(!RailSnap.isSnapped(Move(chunks: [back[0]])))
+    }
 }
 
 struct StayMomentTests {

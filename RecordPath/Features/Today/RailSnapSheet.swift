@@ -14,6 +14,9 @@ struct RailSnapSheet: View {
     @Environment(\.dismiss) private var dismiss
     @State private var from: Int
     @State private var to: Int
+    /// What was recorded in the hours after the ride, where the rest of it may be.
+    @State private var later: [TrackChunk] = []
+    @State private var laterStays: [Stay] = []
 
     init(move: Move, network: RailNetwork, onSnap: @escaping () -> Void) {
         self.move = move
@@ -25,21 +28,30 @@ struct RailSnapSheet: View {
     }
 
     private var legs: [RailNetwork.Leg]? { network.way(from: from, to: to) }
+    /// The rest of the ride, when the recording broke it into pieces and the station left at
+    /// is where a later piece ends.
+    private var tail: RailSnap.Tail? {
+        RailSnap.tail(after: move, to: network.stations[to].coordinate, chunks: later, stays: laterStays)
+    }
     /// On the map's own coordinates, which in China are offset from GPS.
-    private var recorded: [CLLocationCoordinate2D] { move.chunks.flatMap(\.points).map(\.coordinate.onMap) }
+    private func recorded(_ tail: RailSnap.Tail?) -> [CLLocationCoordinate2D] {
+        (move.chunks + (tail?.chunks ?? [])).flatMap(\.points).map(\.coordinate.onMap)
+    }
 
     var body: some View {
         let legs = legs
+        let tail = tail
+        let track = recorded(tail)
         NavigationStack {
             CardForm {
-                map(legs ?? [])
+                map(legs ?? [], recorded: track)
                     .frame(height: 320)
                     .clipShape(.rect(cornerRadius: 22, style: .continuous))
                 CardSection {
                     stationRow("上车站", selection: $from)
                     stationRow("下车站", selection: $to)
                 } footer: {
-                    if let legs { summary(legs) } else if from == to {
+                    if let legs { summary(legs, merging: tail) } else if from == to {
                         Text("上车站和下车站是同一站。").font(.footnote).foregroundStyle(.secondary)
                     }
                 }
@@ -50,6 +62,7 @@ struct RailSnapSheet: View {
                     .frame(maxWidth: .infinity)
             }
             .navigationTitle("对齐到地铁线路")
+            .task { loadLater() }
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -58,7 +71,7 @@ struct RailSnapSheet: View {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("对齐", systemImage: "checkmark") {
                         guard let legs else { return }
-                        RailSnap.snap(move, along: legs, in: context)
+                        RailSnap.snap(move, along: legs, absorbing: tail, in: context)
                         dismiss()
                         onSnap()
                     }
@@ -68,8 +81,17 @@ struct RailSnapSheet: View {
         }
     }
 
-    private func map(_ legs: [RailNetwork.Leg]) -> some View {
-        Map(initialPosition: framing(legs), interactionModes: [.pan, .zoom]) {
+    private func loadLater() {
+        let start = move.end.addingTimeInterval(-60), end = move.end.addingTimeInterval(4 * 3600)
+        later = (try? context.fetch(FetchDescriptor<TrackChunk>(
+            predicate: #Predicate { $0.startDate >= start && $0.startDate <= end },
+            sortBy: [SortDescriptor(\.startDate)]))) ?? []
+        laterStays = (try? context.fetch(FetchDescriptor<Stay>(
+            predicate: #Predicate { $0.arrival >= start && $0.arrival <= end }))) ?? []
+    }
+
+    private func map(_ legs: [RailNetwork.Leg], recorded: [CLLocationCoordinate2D]) -> some View {
+        Map(initialPosition: framing(legs, recorded: recorded), interactionModes: [.pan, .zoom]) {
             MapPolyline(coordinates: recorded)
                 .stroke(.white.opacity(0.45), style: StrokeStyle(lineWidth: 2, lineCap: .round, dash: [4, 5]))
             ForEach(legs.indices, id: \.self) { index in
@@ -90,7 +112,7 @@ struct RailSnapSheet: View {
 
     /// The ride and its way with room around them, more below so the last station's name
     /// stays clear of the map's legal line.
-    private func framing(_ legs: [RailNetwork.Leg]) -> MapCameraPosition {
+    private func framing(_ legs: [RailNetwork.Leg], recorded: [CLLocationCoordinate2D]) -> MapCameraPosition {
         let coordinates = recorded + legs.flatMap(\.coordinates).map(\.onMap)
         guard !coordinates.isEmpty else { return .automatic }
         var rect = MKMapRect.null
@@ -120,12 +142,13 @@ struct RailSnapSheet: View {
     }
 
     /// "东西线 → 环线 · 8 站 · 换乘 1 次", each line in its own colour.
-    private func summary(_ legs: [RailNetwork.Leg]) -> some View {
+    private func summary(_ legs: [RailNetwork.Leg], merging tail: RailSnap.Tail?) -> some View {
         let stops = legs.reduce(0) { $0 + $1.stops }
         return VStack(alignment: .leading, spacing: 8) {
             FlowLine(legs.map { (RailLines.name(network.lines[$0.line].ref), network.lines[$0.line].swatch) })
             Group {
                 if legs.count > 1 { Text("\(stops) 站 · 换乘 \(legs.count - 1) 次") } else { Text("\(stops) 站 · 不用换乘") }
+                if let tail { Text("后面 \(tail.moves) 段会并进来，合成一段") }
             }
             .font(.footnote)
             .foregroundStyle(.secondary)

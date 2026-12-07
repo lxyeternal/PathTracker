@@ -253,6 +253,111 @@ enum RailSnap {
         let tripID: UUID?
     }
 
+    /// A stop that wasn't one: the train sat at a station, or the phone lost its fix
+    /// underground and took the ride for a visit.
+    struct StayCopy: Codable {
+        let id: UUID
+        let arrival: Date
+        let departure: Date?
+        let latitude: Double
+        let longitude: Double
+        let sampleCount: Int
+        let placeName: String?
+        let categoryRaw: String?
+        let street: String?
+        let city: String?
+        let region: String?
+        let country: String?
+        let countryCode: String?
+        let isLandmark: Bool
+        let tagStateRaw: Int
+        let sourceRaw: String?
+        let timeZoneID: String?
+
+        init(_ stay: Stay) {
+            id = stay.id; arrival = stay.arrival; departure = stay.departure
+            latitude = stay.latitude; longitude = stay.longitude; sampleCount = stay.sampleCount
+            placeName = stay.placeName; categoryRaw = stay.categoryRaw; street = stay.street
+            city = stay.city; region = stay.region; country = stay.country; countryCode = stay.countryCode
+            isLandmark = stay.isLandmark; tagStateRaw = stay.tagStateRaw
+            sourceRaw = stay.sourceRaw; timeZoneID = stay.timeZoneID
+        }
+
+        func make() -> Stay {
+            let stay = Stay(arrival: arrival, coordinate: CLLocationCoordinate2D(latitude: latitude, longitude: longitude))
+            stay.id = id; stay.departure = departure; stay.sampleCount = sampleCount
+            stay.placeName = placeName; stay.categoryRaw = categoryRaw; stay.street = street
+            stay.city = city; stay.region = region; stay.country = country; stay.countryCode = countryCode
+            stay.isLandmark = isLandmark; stay.tagStateRaw = tagStateRaw
+            stay.sourceRaw = sourceRaw; stay.timeZoneID = timeZoneID
+            return stay
+        }
+    }
+
+    /// Everything a laid ride took the place of.
+    private struct Saved: Codable {
+        var chunks: [Original]
+        var stays: [StayCopy]
+    }
+
+    /// The rest of a ride the recording broke into pieces: the parts after it up to the
+    /// station it was left at, and the stops in between that weren't visits.
+    struct Tail {
+        let chunks: [TrackChunk]
+        let stays: [Stay]
+        var end: Date { chunks.last?.endDate ?? .distantPast }
+
+        /// How many rides these read as on the timeline: a stop or a long gap starts another.
+        var moves: Int {
+            guard !chunks.isEmpty else { return 0 }
+            var count = 1
+            for (a, b) in zip(chunks, chunks.dropFirst())
+            where b.startDate.timeIntervalSince(a.endDate) > Timeline.journeyGap
+                || stays.contains(where: { $0.arrival >= a.endDate.addingTimeInterval(-60) && $0.arrival <= b.startDate }) {
+                count += 1
+            }
+            return count
+        }
+    }
+
+    /// A ride ending this close to the station it was left at is the whole ride.
+    static let arrivedWithin = 600.0
+    /// A part ending this close to it is where the ride ended.
+    static let tailEndsWithin = 800.0
+
+    /// When the station the ride was left at is beyond where this part of it ends, the parts
+    /// recorded after it that reach that station, with the stops between them. Nil when the
+    /// part already ends there, or nothing after it does without a real visit in between.
+    static func tail(after move: Move, to station: CLLocationCoordinate2D,
+                     chunks: [TrackChunk], stays: [Stay]) -> Tail? {
+        let target = CLLocation(latitude: station.latitude, longitude: station.longitude)
+        func distance(_ point: TrackPoint?) -> Double {
+            point.map { CLLocation(latitude: $0.latitude, longitude: $0.longitude).distance(from: target) } ?? .infinity
+        }
+        guard distance(move.chunks.last?.points.last) > arrivedWithin else { return nil }
+        let own = Set(move.chunks.map(ObjectIdentifier.init))
+        let later = chunks
+            .filter { !own.contains(ObjectIdentifier($0)) && $0.startDate >= move.end.addingTimeInterval(-1) }
+            .sorted { $0.startDate < $1.startDate }
+        var taken: [TrackChunk] = []
+        var last = move.end
+        for chunk in later {
+            // A ride doesn't stop for most of an hour.
+            guard chunk.startDate.timeIntervalSince(last) <= Timeline.journeyGap else { return nil }
+            taken.append(chunk)
+            last = chunk.endDate
+            if distance(chunk.points.last) <= tailEndsWithin {
+                // Only the stops the ride went on from: the one it ended at, begun as this
+                // last part ends, is where it was going.
+                let between = stays.filter { $0.arrival >= move.end.addingTimeInterval(-60) && $0.arrival < chunk.startDate }
+                // A stop with photos, words or a name of its own was a visit, not the train.
+                guard !between.contains(where: { !($0.photos ?? []).isEmpty || $0.note != nil || $0.customName != nil }) else { return nil }
+                return Tail(chunks: taken, stays: between)
+            }
+        }
+        return nil
+    }
+
     private static var folder: URL {
         URL.applicationSupportDirectory.appending(path: "RailSnap", directoryHint: .isDirectory)
     }
@@ -270,36 +375,52 @@ enum RailSnap {
         chunk.mode == .subway && FileManager.default.fileExists(atPath: file(for: chunk.startDate).path)
     }
 
-    /// Puts the ride on the track: one part with the way's fixes in place of what was recorded.
+    private static func saved(at url: URL) -> Saved? {
+        guard let data = try? Data(contentsOf: url) else { return nil }
+        if let saved = try? JSONDecoder().decode(Saved.self, from: data) { return saved }
+        // Laid before stops could be taken in.
+        return (try? JSONDecoder().decode([Original].self, from: data)).map { Saved(chunks: $0, stays: []) }
+    }
+
+    /// Puts the ride on the track: one part with the way's fixes in place of what was
+    /// recorded, taking in the rest of the ride when it was recorded in pieces.
     @MainActor
-    static func snap(_ move: Move, along legs: [Leg], in context: ModelContext) {
-        let points = RailNetwork.points(along: legs, from: move.start, to: move.end)
+    static func snap(_ move: Move, along legs: [Leg], absorbing tail: Tail? = nil, in context: ModelContext) {
+        let points = RailNetwork.points(along: legs, from: move.start, to: tail?.end ?? move.end)
         guard points.count > 1 else { return }
+        let url = file(for: move.start)
         // A ride laid again keeps what was first recorded, not the earlier laying.
-        if !isSnapped(move) {
-            let originals = move.chunks.map { Original(points: $0.points, mode: $0.modeRaw, tripID: $0.tripID) }
-            try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-            try? JSONEncoder().encode(originals).write(to: file(for: move.start))
+        var saved = isSnapped(move) ? saved(at: url) ?? Saved(chunks: [], stays: []) : Saved(chunks: move.chunks.map(original), stays: [])
+        if let tail {
+            saved.chunks += tail.chunks.map(original)
+            saved.stays += tail.stays.map(StayCopy.init)
         }
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try? JSONEncoder().encode(saved).write(to: url)
         let chunk = TrackChunk(points: points, mode: .subway, tripID: move.chunks.first?.tripID)
-        for old in move.chunks { context.delete(old) }
+        for old in move.chunks + (tail?.chunks ?? []) { context.delete(old) }
+        for stay in tail?.stays ?? [] { context.delete(stay) }
         context.insert(chunk)
         ManualModes.mark(chunk)
         try? context.save()
     }
 
-    /// What was recorded, back in place of the laid ride.
+    private static func original(_ chunk: TrackChunk) -> Original {
+        Original(points: chunk.points, mode: chunk.modeRaw, tripID: chunk.tripID)
+    }
+
+    /// What was recorded, back in place of the laid ride: every part, and the stops between.
     @MainActor
     static func restore(_ move: Move, in context: ModelContext) {
         let url = file(for: move.start)
-        guard let data = try? Data(contentsOf: url),
-              let originals = try? JSONDecoder().decode([Original].self, from: data), !originals.isEmpty else { return }
+        guard let saved = saved(at: url), !saved.chunks.isEmpty else { return }
         for old in move.chunks { context.delete(old) }
-        for original in originals where !original.points.isEmpty {
+        for original in saved.chunks where !original.points.isEmpty {
             let chunk = TrackChunk(points: original.points, mode: MovementMode(rawValue: original.mode) ?? .subway, tripID: original.tripID)
             context.insert(chunk)
             ManualModes.mark(chunk)
         }
+        for stay in saved.stays { context.insert(stay.make()) }
         try? context.save()
         try? FileManager.default.removeItem(at: url)
     }

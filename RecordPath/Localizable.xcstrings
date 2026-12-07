@@ -33589,6 +33589,28 @@
           }
         }
       }
+    },
+    "后面 %lld 段会并进来，合成一段": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The next %lld parts will be merged into this ride"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "後の %lld 区間もまとめて一つの乗車にします"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "後面 %lld 段會併進來，合成一段"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
