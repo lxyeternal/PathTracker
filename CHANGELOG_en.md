@@ -24,6 +24,7 @@ What changed in each version of Waytrace: what's new, what was adjusted and what
 
 - Taiwan shows China's flag, labelled Taiwan; Hong Kong and Macao keep their own flags. Where flags stand in a row with no names, mainland China and Taiwan share one. With the device region set to mainland China, Taiwan no longer shows as a crossed-out box.
 - Tapping the Last Week notification opens that week instead of leaving the app where it was.
+- The map on Stats › Every Road no longer sits zoomed far out: for a week, month or year the routes fill the card instead of huddling small in the middle. The full-screen map does the same for Today, Week and Month, and when those days were spent in places far apart, such as Shanghai and Singapore, it opens on the one with the most routes.
 - When two stretches of travel begin at the same moment (a filled-in gap and a recorded ride both counted from leaving home), the timeline no longer shows one of them twice and leaves the other out.
 
 ## 1.1.2 · 2026-12-07

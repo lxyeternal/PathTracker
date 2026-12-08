@@ -674,7 +674,7 @@ struct RouteAtlasMap: UIViewRepresentable {
     var closeUp = false
 
     func makeUIView(context: Context) -> MKMapView {
-        let map = MKMapView()
+        let map = SizedMapView()
         map.delegate = context.coordinator
         map.overrideUserInterfaceStyle = .dark
         let configuration = MKStandardMapConfiguration(elevationStyle: .flat, emphasisStyle: .muted)
@@ -745,18 +745,29 @@ struct RouteAtlasMap: UIViewRepresentable {
             if changed { countryCache = [:]; drawnKey = nil }
             if !framed, !lines.isEmpty {
                 framed = true
-                map.setVisibleMapRect(closeUp ? Self.busiestPlace(lines) : fitsWhole ? Self.whole(lines) : Self.framing(lines),
-                                      edgePadding: padding, animated: atHome)
+                Self.show(closeUp ? Self.busiestPlace(lines) : fitsWhole ? Self.whole(lines) : Self.framing(lines),
+                          on: map, padding: padding, animated: atHome)
             } else if !framed, !atHome, !everywhere.isEmpty {
                 // Nothing in these days yet: wait where life mostly is, not over some default sea.
                 atHome = true
-                map.setVisibleMapRect(Self.framing(everywhere), edgePadding: padding, animated: false)
+                Self.show(Self.framing(everywhere), on: map, padding: padding, animated: false)
             } else if refilter {
                 let rect = closeUp ? Self.busiestPlace(lines) : fitsWhole ? Self.whole(lines)
                     : kind == .onFoot || kind == .cycling ? Self.busiestPlace(lines) : Self.framing(lines)
-                map.setVisibleMapRect(rect, edgePadding: padding, animated: true)
+                Self.show(rect, on: map, padding: padding, animated: true)
             }
             redraw(map)
+        }
+
+        /// Before the map has been laid out it has no size, and a frame asked of it then comes
+        /// out far too wide: the roads a speck in the middle. So it waits until it has one.
+        private static func show(_ rect: MKMapRect, on map: MKMapView, padding: UIEdgeInsets, animated: Bool) {
+            if let sized = map as? SizedMapView, map.bounds.width <= padding.left + padding.right || map.bounds.height <= padding.top + padding.bottom {
+                sized.waiting = (rect, padding)
+            } else {
+                (map as? SizedMapView)?.waiting = nil
+                map.fit(rect, padding: padding, animated: animated)
+            }
         }
 
         /// All of a few days' roads at once. A flight among them would shrink the walks to a
@@ -770,7 +781,11 @@ struct RouteAtlasMap: UIViewRepresentable {
                     rect = rect.union(MKMapRect(origin: MKMapPoint(corner), size: MKMapSize(width: 0, height: 0)))
                 }
             }
-            let minimum = 1_500 * MKMapPointsPerMeterAtLatitude(rect.origin.coordinate.latitude)
+            let perMeter = MKMapPointsPerMeterAtLatitude(rect.origin.coordinate.latitude)
+            // Days in two places far apart, Shanghai and Singapore, would be two specks on a
+            // map of Asia: the one with the most roads is shown, the way the card does.
+            if max(rect.width, rect.height) > 300_000 * perMeter { return busiestPlace(lines) }
+            let minimum = 1_500 * perMeter
             guard rect.width < minimum, rect.height < minimum else { return rect }
             return MKMapRect(x: rect.midX - minimum / 2, y: rect.midY - minimum / 2, width: minimum, height: minimum)
         }
@@ -888,6 +903,37 @@ struct RouteAtlasMap: UIViewRepresentable {
             }
             return rect
         }
+    }
+}
+
+/// A map that keeps a frame asked of it before it had a size, and shows it once it has one.
+private final class SizedMapView: MKMapView {
+    var waiting: (rect: MKMapRect, padding: UIEdgeInsets)?
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        guard let waiting, bounds.width > waiting.padding.left + waiting.padding.right,
+              bounds.height > waiting.padding.top + waiting.padding.bottom else { return }
+        self.waiting = nil
+        fit(waiting.rect, padding: waiting.padding, animated: false)
+    }
+}
+
+extension MKMapView {
+    /// Shows `rect` as large as it fits in the map less `padding`. MapKit's own edge padding
+    /// leaves a short, wide card zoomed out by a few times, the roads a speck; this works out
+    /// the whole view's rect itself and asks for exactly that.
+    func fit(_ rect: MKMapRect, padding: UIEdgeInsets, animated: Bool) {
+        let width = bounds.width - padding.left - padding.right, height = bounds.height - padding.top - padding.bottom
+        guard width > 0, height > 0, rect.width > 0 || rect.height > 0 else {
+            setVisibleMapRect(rect, edgePadding: padding, animated: animated)
+            return
+        }
+        // Map points per screen point.
+        let scale = max(rect.width / width, rect.height / height)
+        let x = rect.midX - (padding.left + width / 2) * scale
+        let y = rect.midY - (padding.top + height / 2) * scale
+        setVisibleMapRect(MKMapRect(x: x, y: y, width: bounds.width * scale, height: bounds.height * scale), animated: animated)
     }
 }
 
