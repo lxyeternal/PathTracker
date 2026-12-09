@@ -169,12 +169,15 @@ struct NightMapHero<Eyebrow: View>: View {
     let subtitle: String
     let recentreLabel: LocalizedStringKey
     var onSelect: ((Stay) -> Void)?
+    /// A button beside the title, such as one that switches to a photograph.
+    var accessory: AnyView?
     @ViewBuilder var eyebrow: Eyebrow
     @State private var moved = false
     @State private var recentre = 0
 
     var body: some View {
-        NightHero(title: title, subtitle: subtitle, recentreLabel: recentreLabel, moved: moved, onRecentre: { recentre += 1 }) {
+        NightHero(title: title, subtitle: subtitle, recentreLabel: recentreLabel, moved: moved, onRecentre: { recentre += 1 },
+                  accessory: accessory) {
             TrackMap(chunks: [], stays: stays, interactive: false,
                      mapStyle: .standard(elevation: .flat, emphasis: .muted, pointsOfInterest: .excludingAll),
                      onSelectStay: onSelect, glow: true, twoFingers: true, moved: $moved, recentre: recentre)
@@ -193,6 +196,7 @@ struct NightHero<MapView: View, Eyebrow: View>: View {
     let recentreLabel: LocalizedStringKey
     let moved: Bool
     let onRecentre: () -> Void
+    var accessory: AnyView?
     @ViewBuilder var map: MapView
     @ViewBuilder var eyebrow: Eyebrow
 
@@ -229,6 +233,7 @@ struct NightHero<MapView: View, Eyebrow: View>: View {
                 }
                 .accessibilityElement(children: .combine)
                 Spacer(minLength: 0)
+                if let accessory { accessory }
                 if moved {
                     Button(action: onRecentre) {
                         Image(systemName: "arrow.down.right.and.arrow.up.left")

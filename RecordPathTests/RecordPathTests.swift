@@ -1540,6 +1540,35 @@ struct TravelModeTests {
         #expect(MotionClassifier.journeyModes(unsure) == unsure.map(\.mode))
     }
 
+    @Test func whatTheChipFeltOnAPlaneIsTheFlight() {
+        // Kuala Lumpur to Singapore: the chip felt a bicycle through the climb and the descent.
+        let flight = [Part(mode: .walking, duration: 600, stepRate: 1.7), Part(mode: .cycling, duration: 240),
+                      Part(mode: .flying, duration: 1800), Part(mode: .cycling, duration: 240),
+                      Part(mode: .flying, duration: 480), Part(mode: .cycling, duration: 240),
+                      Part(mode: .walking, duration: 600, stepRate: 1.6)]
+        #expect(MotionClassifier.journeyModes(flight) == [.walking] + Array(repeating: .flying, count: 5) + [.walking])
+        // The drive to the airport has the walk through the terminal between it and the plane.
+        let trip = [Part(mode: .automotive, duration: 2400), Part(mode: .walking, duration: 900, stepRate: 1.2),
+                    Part(mode: .flying, duration: 3600)]
+        #expect(MotionClassifier.journeyModes(trip) == trip.map(\.mode))
+    }
+
+    @Test func aCarAndABicycleHaveAWalkBetweenThem() {
+        // Out of the car and straight onto a bicycle can't happen: the short "ride" was the car.
+        let parts = [Part(mode: .cycling, duration: 120), Part(mode: .automotive, duration: 840)]
+        #expect(MotionClassifier.journeyModes(parts) == [.automotive, .automotive])
+        let walked = [Part(mode: .cycling, duration: 600), Part(mode: .walking, duration: 180, stepRate: 1.5),
+                      Part(mode: .automotive, duration: 840)]
+        #expect(MotionClassifier.journeyModes(walked) == walked.map(\.mode))
+    }
+
+    @Test func theChipIsBelievedOnlyAtSpeedsThatFit() {
+        #expect(MotionClassifier.plausible(.cycling, speed: 5))
+        #expect(!MotionClassifier.plausible(.cycling, speed: 65))
+        #expect(!MotionClassifier.plausible(.walking, speed: 10))
+        #expect(MotionClassifier.plausible(.automotive, speed: 30))
+    }
+
     @Test func aSubwayStopWithNoStepCountIsStillTheRide() {
         // No Motion permission: the GPS wandered 60 m in 50 s at a station, between two
         // stretches of the same subway ride.
@@ -2060,5 +2089,41 @@ struct SightVisitTests {
         #expect(PlaceCategory.reach(category: .landmark, name: "颐和园") == 300)
         #expect(PlaceCategory.reach(category: .landmark, name: "乌镇古镇") == 300)
         #expect(PlaceCategory.reach(category: .landmark, name: "Merlion") == 50)
+    }
+}
+
+struct SightPictureTests {
+    private func page(_ title: String, _ lat: Double, _ lon: Double) -> SightPictures.Page {
+        SightPictures.Page(title: title, location: CLLocation(latitude: lat, longitude: lon),
+                           thumbnail: URL(string: "https://upload.wikimedia.org/x.jpg")!, file: "x.jpg")
+    }
+
+    @Test func theArticleNamedForTheSightIsItsPicture() {
+        let here = CLLocation(latitude: 1.2868, longitude: 103.8545)
+        let pages = [page("Esplanade Drive", 1.2870, 103.8550), page("Merlion (statue)", 1.2868, 103.8545),
+                     page("Fullerton Hotel Singapore", 1.2863, 103.8531)]
+        #expect(SightPictures.best(pages, name: "Merlion Park", at: here)?.title == "Merlion (statue)")
+        #expect(SightPictures.best(pages, name: "鱼尾狮公园", at: here) == nil)
+        #expect(SightPictures.best([page("滕王阁", 28.6817, 115.8805)], name: "滕王阁",
+                                   at: CLLocation(latitude: 28.6820, longitude: 115.8810)) != nil)
+    }
+
+    @Test func aWordInCommonIsNotEnough() {
+        let here = CLLocation(latitude: 31.2304, longitude: 121.4737)
+        // Two characters ("公园") or a far-off namesake never stand for the place.
+        #expect(SightPictures.best([page("公园", 31.2305, 121.4738)], name: "复兴公园", at: here) == nil)
+        #expect(SightPictures.best([page("Bund", 39.9, 116.4)], name: "The Bund", at: here) == nil)
+    }
+
+    @Test func namesAreComparedWithoutCaseAccentsOrBrackets() {
+        #expect(SightPictures.normalized("Café de Flore (Paris)") == "cafedeflore")
+        #expect(SightPictures.normalized("台北 101") == "台北101")
+        #expect(SightPictures.plain("<a href=\"x\">Jane Doe</a>&amp; co") == "Jane Doe& co")
+    }
+
+    @Test func aLogoOrAMapIsNoPictureOfThePlace() {
+        #expect(SightPictures.isPhotograph("Kiyomizu-dera,_Kyoto,_November_2016_-02.jpg"))
+        #expect(!SightPictures.isPhotograph("Tokyo_Tower_logo.svg"))
+        #expect(!SightPictures.isPhotograph("Location_map_Kyoto.png"))
     }
 }

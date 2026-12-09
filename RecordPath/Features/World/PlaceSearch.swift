@@ -1,4 +1,5 @@
 import SwiftUI
+import Photos
 import SwiftData
 import MapKit
 
@@ -148,6 +149,11 @@ struct PlaceVisitsView: View {
     /// Visits deleted from this page, kept out of the list (and never touched again).
     @State private var deleted: Set<PersistentIdentifier> = []
     @State private var showsAll = false
+    /// A sight's picture over the top (yours, else Wikipedia's), and the photos you took there below.
+    @State private var picture: SightPicture?
+    @State private var showsMap = false
+    @State private var photos: [PHAsset] = []
+    @State private var viewingAsset: AssetPagerStart?
 
     /// Visits listed before the rest fold away.
     private static let shown = 12
@@ -175,13 +181,29 @@ struct PlaceVisitsView: View {
         return ScrollView {
             VStack(alignment: .leading, spacing: 30) {
                 if let must {
-                    MustSeePlaceHeader(must: must, name: place.name)
-                } else {
-                    NightMapHero(stays: [latest], title: place.name, subtitle: address(latest), recentreLabel: "回到这个地点") {
-                        if let kind = kind(latest) {
-                            Label(kind.title, systemImage: kind.symbol).labelStyle(.titleAndIcon).foregroundStyle(kind.tint)
-                        }
+                    MustSeePlaceHeader(must: must, name: place.name, stays: visits)
+                } else if let picture, !showsMap {
+                    NightHero(title: place.name, subtitle: address(latest), recentreLabel: "回到这个地点", moved: false,
+                              onRecentre: {}, accessory: pictureToggle) {
+                        SightPictureView(picture: picture)
+                    } eyebrow: {
+                        eyebrow(latest)
                     }
+                    .transition(.opacity)
+                } else {
+                    NightMapHero(stays: [latest], title: place.name, subtitle: address(latest), recentreLabel: "回到这个地点",
+                                 accessory: picture == nil ? nil : pictureToggle) {
+                        eyebrow(latest)
+                    }
+                    .transition(.opacity)
+                }
+                if must == nil, let credit = picture?.credit, !showsMap {
+                    Link(destination: credit.page) {
+                        Text("照片：\(credit.artist) · \(credit.license) · 维基共享资源")
+                            .font(.caption2).foregroundStyle(FootprintNight.tertiary).lineLimit(1)
+                    }
+                    .padding(.horizontal, 20)
+                    .padding(.top, -22)
                 }
                 Group {
                     HStack(alignment: .bottom, spacing: 12) {
@@ -195,6 +217,12 @@ struct PlaceVisitsView: View {
                     }
                     .padding(.horizontal, 4)
                     .padding(.top, must == nil ? -8 : -10)
+                    if !photos.isEmpty {
+                        VStack(alignment: .leading, spacing: 12) {
+                            NightHeader(title: "在这里拍的照片") { Text(verbatim: "\(photos.count)") }
+                            StayPhotoGrid(assets: photos) { viewingAsset = AssetPagerStart(id: $0.localIdentifier) }
+                        }
+                    }
                     history(visits)
                 }
                 .padding(.horizontal)
@@ -208,6 +236,45 @@ struct PlaceVisitsView: View {
             }
         }
         .sheet(item: $selected, onDismiss: pruneDeleted) { StayDetailView(stay: $0) }
+        .fullScreenCover(item: $viewingAsset) { AssetPager(assets: photos, selection: $0.id) }
+        .animation(.smooth(duration: 0.35), value: showsMap)
+        .task(id: latest.id) {
+            guard latest.isLandmark || must != nil else { return }
+            // The photos of every visit, the newest first, up to the last thirty visits.
+            let searches = visits.prefix(30).map { (DayPhotos.interval(of: $0), $0.location) }
+            photos = await Task.detached(priority: .userInitiated) {
+                searches.flatMap { DayPhotos.assets(in: $0.0, near: $0.1).reversed() }
+            }.value
+            guard must == nil, picture == nil else { return }
+            let found = await SightPictures.picture(for: visits, name: place.name)
+            withAnimation(.easeOut(duration: 0.4)) { picture = found }
+        }
+    }
+
+    private func eyebrow(_ stay: Stay) -> some View {
+        Group {
+            if let kind = kind(stay) {
+                Label(kind.title, systemImage: kind.symbol).labelStyle(.titleAndIcon).foregroundStyle(kind.tint)
+            }
+        }
+    }
+
+    /// Switches the top between the photograph and the map.
+    private var pictureToggle: AnyView {
+        AnyView(
+            Button {
+                showsMap.toggle()
+            } label: {
+                Image(systemName: showsMap ? "photo" : "map")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(.white)
+                    .frame(width: 44, height: 44)
+                    .contentShape(.circle)
+            }
+            .buttonStyle(.plain)
+            .glassEffect(.regular.interactive(), in: .circle)
+            .accessibilityLabel(showsMap ? "看照片" : "看地图")
+        )
     }
 
     /// What kind of place it is, in its own colour; nothing when that isn't known.

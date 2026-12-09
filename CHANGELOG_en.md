@@ -10,6 +10,7 @@ What changed in each version of Waytrace: what's new, what was adjusted and what
 
 **Added**
 
+- A sight's page now opens on a photograph of it: yours if you took one there, otherwise a freely licensed photo from Wikipedia, credited to its author. A button in the corner switches back to the map. Opened from Footprints, the photos you took there are listed below. On a stay with nothing posted yet, the photos from that visit sit right in Post, with the post button beneath them, instead of in a section of their own. A sight inside a must-see city (Kiyomizu-dera in Kyoto, say) shows its own photo and name rather than the city's cover, and so do sight cards. Places inside your privacy zones are never looked up online.
 - Weekly Recap: tapping Monday's Last Week notification opens that week, with its routes on a map, how far you went each day, how you got around, where you went and how it compares with the week before. Every past week is in Stats › Your story, with nothing to file away.
 - The timeline keeps the moments that stood out, and they catch the eye: the stop's dot on the line wears a ring of warm light, with a warm badge beneath it. Back somewhere after more than a year, the badge reads "Back after 2 years · visit 2", and tapping it plays the reunion again. A first country, city or must-see place is noted under its stop too.
 - The reunion page has a Write a Note button for a few words and photos about the stop, which then show on the timeline.
@@ -26,6 +27,8 @@ What changed in each version of Waytrace: what's new, what was adjusted and what
 - Tapping the Last Week notification opens that week instead of leaving the app where it was.
 - The map on Stats › Every Road no longer sits zoomed far out: for a week, month or year the routes fill the card instead of huddling small in the middle. The full-screen map does the same for Today, Week and Month, and when those days were spent in places far apart, such as Shanghai and Singapore, it opens on the one with the most routes.
 - When two stretches of travel begin at the same moment (a filled-in gap and a recorded ride both counted from leaving home), the timeline no longer shows one of them twice and leaves the other out.
+- A flight is no longer broken into "cycling, flying, cycling, flying": the phone often takes the climb, turbulence and taxiing for a bicycle or a car, and these stretches now count as the flight unless there is a walk between them. A stretch at hundreds of km/h is no longer recorded as cycling.
+- You can't get out of a car and onto a bicycle without walking a few steps, so a drive and a ride with no walk between them now become one stretch, travelled the way it mostly went. A journey that ended at a place reached after a gap in the signal is now joined up this way too. The past week's records are tidied once automatically.
 
 ## 1.1.2 · 2026-12-07
 

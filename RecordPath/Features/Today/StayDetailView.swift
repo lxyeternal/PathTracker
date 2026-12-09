@@ -27,6 +27,9 @@ struct StayDetailView: View {
     @State private var viewingAsset: AssetPagerStart?
     @State private var mapMoved = false
     @State private var mapRecentre = 0
+    /// A sight's picture: yours, else Wikipedia's. The map stays a tap away.
+    @State private var picture: SightPicture?
+    @State private var showsMap = false
 
     enum PlaceKind: String, CaseIterable, Identifiable {
         case none, home, school, work, sight, mall, restaurant, cafe, bar, park, museum, fun, gym, hotel, hospital, station
@@ -74,6 +77,11 @@ struct StayDetailView: View {
     private var postSection: some View {
         CardSection {
             if posted.isEmpty && (stay.note ?? "").isEmpty {
+                // What the camera roll already holds from this visit is the post's first draft.
+                if !photos.isEmpty {
+                    StayPhotoGrid(assets: photos) { viewingAsset = AssetPagerStart(id: $0.localIdentifier) }
+                        .cardRowInsets(EdgeInsets(top: 12, leading: 12, bottom: 8, trailing: 12))
+                }
                 Button { composing = true } label: {
                     HStack(spacing: 14) {
                         Image(systemName: "photo.badge.plus")
@@ -84,7 +92,7 @@ struct StayDetailView: View {
                         VStack(alignment: .leading, spacing: 2) {
                             Text("发布照片和心情").font(.headline).foregroundStyle(.primary)
                             Text(photos.isEmpty ? String(localized: "留下这一刻", bundle: .appLanguage)
-                                                : String(localized: "你在这里拍了 \(photos.count) 张照片", bundle: .appLanguage))
+                                                : String(localized: "从这 \(photos.count) 张里挑几张，写下这一刻", bundle: .appLanguage))
                                 .font(.subheadline).foregroundStyle(.secondary)
                         }
                     }
@@ -136,7 +144,8 @@ struct StayDetailView: View {
             .animation(.smooth, value: isEditing)
             .fullScreenCover(item: $viewingAsset) { AssetPager(assets: photos, selection: $0.id) }
             .task { photos = DayPhotos.assets(in: DayPhotos.interval(of: stay), near: stay.location) }
-            .sheet(isPresented: $composing) { PostComposer(stay: stay) }
+            // Writing a post can be where photo access is first given, and what was posted is now its picture.
+            .sheet(isPresented: $composing, onDismiss: lookAgain) { PostComposer(stay: stay) }
             .fullScreenCover(item: $pagerStart) { PhotoPager(photos: posted, selection: $0.id) }
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -180,12 +189,18 @@ struct StayDetailView: View {
     /// place a bead of light, fading into the page, and what it is and its name over the fade.
     private var hero: some View {
         ZStack(alignment: .bottomLeading) {
-            TrackMap(chunks: [], stays: [stay], interactive: false,
-                     mapStyle: .standard(elevation: .flat, emphasis: .muted, pointsOfInterest: .excludingAll), glow: true,
-                     twoFingers: true, moved: $mapMoved, recentre: mapRecentre)
-                .safeAreaPadding(.top, 70)
-                .safeAreaPadding(.bottom, 120)
-                .overlay(Color.black.opacity(0.16).allowsHitTesting(false))
+            if let picture, !showsMap {
+                SightPictureView(picture: picture)
+                    .transition(.opacity)
+            } else {
+                TrackMap(chunks: [], stays: [stay], interactive: false,
+                         mapStyle: .standard(elevation: .flat, emphasis: .muted, pointsOfInterest: .excludingAll), glow: true,
+                         twoFingers: true, moved: $mapMoved, recentre: mapRecentre)
+                    .safeAreaPadding(.top, 70)
+                    .safeAreaPadding(.bottom, 120)
+                    .overlay(Color.black.opacity(0.16).allowsHitTesting(false))
+                    .transition(.opacity)
+            }
 
             VStack(spacing: 0) {
                 LinearGradient(colors: [ground.opacity(0.8), .clear], startPoint: .top, endPoint: .bottom).frame(height: 90)
@@ -214,7 +229,20 @@ struct StayDetailView: View {
                 }
                 .accessibilityElement(children: .combine)
                 Spacer(minLength: 0)
-                if mapMoved {
+                if picture != nil {
+                    Button {
+                        withAnimation(.smooth(duration: 0.35)) { showsMap.toggle() }
+                    } label: {
+                        Image(systemName: showsMap ? "photo" : "map")
+                            .font(.subheadline.weight(.semibold))
+                            .frame(width: 44, height: 44)
+                            .contentShape(.circle)
+                    }
+                    .buttonStyle(.plain)
+                    .glassEffect(.regular.interactive(), in: .circle)
+                    .accessibilityLabel(showsMap ? "看照片" : "看地图")
+                }
+                if mapMoved && (showsMap || picture == nil) {
                     Button {
                         mapRecentre += 1
                     } label: {
@@ -231,9 +259,41 @@ struct StayDetailView: View {
             }
             .padding(.horizontal, 20)
         }
-        .frame(height: 380)
+        .frame(height: picture != nil && !showsMap ? 430 : 380)
         .clipped()
         .animation(.smooth(duration: 0.25), value: mapMoved)
+        .task(id: stay.id) {
+            guard stay.isLandmark, picture == nil else { return }
+            let found = await SightPictures.picture(for: [stay], name: stay.displayName)
+            withAnimation(.easeOut(duration: 0.4)) { picture = found }
+        }
+    }
+
+    /// Reads the library again and, unless a posted photo already heads the page, picks its picture again.
+    private func lookAgain() {
+        photos = DayPhotos.assets(in: DayPhotos.interval(of: stay), near: stay.location)
+        guard stay.isLandmark else { return }
+        if case .posted = picture { return }
+        Task {
+            let found = await SightPictures.picture(for: [stay], name: stay.displayName)
+            withAnimation(.easeOut(duration: 0.4)) { picture = found }
+        }
+    }
+
+    /// Who took a photograph from Wikipedia, as its licence asks; opens its page on Commons.
+    @ViewBuilder
+    private var pictureCredit: some View {
+        if let credit = picture?.credit, !showsMap {
+            Link(destination: credit.page) {
+                Text("照片：\(credit.artist) · \(credit.license) · 维基共享资源")
+                    .font(.caption2)
+                    .lineLimit(1)
+            }
+            .tint(Color(uiColor: .tertiaryLabel))
+            .padding(.horizontal, 4)
+            .padding(.top, -2)
+            .padding(.bottom, -16)
+        }
     }
 
     /// What kind of place it is, in its own colour; nothing when that isn't known.
@@ -258,11 +318,11 @@ struct StayDetailView: View {
         return ([stay.arrival.formatted(thisYear ? style : style.year())] + place).joined(separator: " · ")
     }
 
-    /// Looking: when, then what was photographed and written there, the sky, and where to go next.
+    /// Looking: when, then the post (or the photos taken there, waiting to be one), the sky, and where to go next.
     @ViewBuilder
     private var reading: some View {
+        pictureCredit
         when
-        if posted.isEmpty && !photos.isEmpty { takenHere }
         postSection
         SkySection(stay: stay)
         CardSection {
@@ -351,15 +411,6 @@ struct StayDetailView: View {
         .padding(.horizontal, 4)
     }
 
-    /// Photos from the library taken during the stay, before anything is posted: straight on
-    /// the page, as the pictures of the place.
-    private var takenHere: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("在这里拍的照片 \(photos.count)").font(.title3.weight(.bold)).padding(.horizontal, 4)
-            StayPhotoGrid(assets: photos) { viewingAsset = AssetPagerStart(id: $0.localIdentifier) }
-        }
-    }
-
     private var kindFooter: String {
         switch kind {
         case .none where stay.isLandmark:
@@ -440,7 +491,7 @@ enum UserMarkedSights {
 }
 
 /// The photos taken at a place: two rows to begin with, opening downward when there are more.
-private struct StayPhotoGrid: View {
+struct StayPhotoGrid: View {
     let assets: [PHAsset]
     let open: (PHAsset) -> Void
     @State private var expanded = false

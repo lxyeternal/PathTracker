@@ -1,6 +1,72 @@
 {
   "sourceLanguage": "zh-Hans",
   "strings": {
+    "照片：%@ · %@ · 维基共享资源": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Photo: %@ · %@ · Wikimedia Commons"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "写真：%@ · %@ · ウィキメディア・コモンズ"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "照片：%@ · %@ · 維基共享資源"
+          }
+        }
+      }
+    },
+    "看照片": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show Photo"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "写真を見る"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "看照片"
+          }
+        }
+      }
+    },
+    "看地图": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show Map"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "地図を見る"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "看地圖"
+          }
+        }
+      }
+    },
     "包括自定义地点名称": {
       "localizations": {
         "en": {
@@ -2868,7 +2934,7 @@
         }
       }
     },
-    "你在这里拍了 %lld 张照片": {
+    "从这 %lld 张里挑几张，写下这一刻": {
       "localizations": {
         "en": {
           "variations": {
@@ -2876,13 +2942,13 @@
               "one": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "You took %lld photo here"
+                  "value": "Pick from this %lld photo and keep the moment"
                 }
               },
               "other": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "You took %lld photos here"
+                  "value": "Pick from these %lld photos and keep the moment"
                 }
               }
             }
@@ -2891,13 +2957,13 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "ここで%lld枚の写真を撮りました"
+            "value": "この%lld枚から選んで、この瞬間を残す"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "你在這裡拍了 %lld 張照片"
+            "value": "從這 %lld 張裡挑幾張，寫下這一刻"
           }
         }
       }

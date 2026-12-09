@@ -475,7 +475,10 @@ final class LocationEngine {
 
     /// Called whenever the app becomes active.
     func refreshState() {
-        Task { await splitRecentLegs() }
+        Task {
+            await splitRecentLegs()
+            await rejoinRecentJourneys()
+        }
         validateActiveTrip()
         if pausedUntil != nil, !isPaused { resume() }
         // Opening the app during a settled stay turns GPS back on; if we're still there it
@@ -768,25 +771,27 @@ final class LocationEngine {
             // The motion chip says whether it was on foot, on a bike or a ride; a ride is a
             // subway only when it began and ended at stations, and otherwise just a ride.
             let speed = distance / max(end.timeIntervalSince(start), 1)
+            // The chip's word counts only where it fits the speed: on a plane it often feels a bicycle.
+            let said = journey?.mode.flatMap { MotionClassifier.plausible($0, speed: speed) ? $0 : .automotive }
             let mode: MovementMode
-            if distance >= Tuning.flightDistance {
+            if distance >= Tuning.flightDistance || speed >= MotionClassifier.onlyByAir {
                 // A long way with nothing in between: a flight when it ran from one airport
                 // to another, else a train at train speeds and a drive below them.
                 async let leftAirport = TransitStations.isNearAirport(from)
                 async let reachedAirport = TransitStations.isNearAirport(location)
                 let (left, reached) = await (leftAirport, reachedAirport)
                 mode = MotionClassifier.longWay(speed: speed, betweenAirports: left && reached)
-            } else if speed >= MotionClassifier.fastRail, drove || journey?.mode == .automotive || journey == nil {
+            } else if speed >= MotionClassifier.fastRail, drove || said == .automotive || journey == nil {
                 // Motorway pace through a gap is a train when it began or ended at a station.
                 async let leftStation = TransitStations.isNearRailway(from)
                 async let reachedStation = TransitStations.isNearRailway(location)
                 let (left, reached) = await (leftStation, reachedStation)
                 mode = left || reached ? .train : .automotive
-            } else if let said = journey?.mode, [.walking, .running, .cycling].contains(said) {
+            } else if let said, [.walking, .running, .cycling].contains(said) {
                 mode = said
             } else if drove {
                 mode = .automotive
-            } else if journey?.mode == .automotive || (journey == nil && speed > 2.6) {
+            } else if said == .automotive || (journey == nil && speed > 2.6) {
                 async let leftStation = TransitStations.isNear(from)
                 async let reachedStation = TransitStations.isNear(location)
                 let (left, reached) = await (leftStation, reachedStation)
@@ -821,20 +826,31 @@ final class LocationEngine {
             }
             try? context.save()
             Diagnostics.record("gap filled \(mode.rawValue) \(start.formatted(.iso8601))-\(end.formatted(.iso8601))")
-            await joinJourney()
+            // The place reached at the end of the gap is already saved; the journey is the one before it.
+            await joinJourney(before: start)
         }
     }
 
-    /// Reads the journey since the last place again as a whole: rides with no real walk
-    /// between them (a train and its stops, a bicycle and its red lights, a car in a jam)
-    /// become one ride. Recordings started by hand are left as they are.
-    private func joinJourney() async {
-        let since = max(lastClosedStay()?.departure ?? .distantPast, Date().addingTimeInterval(-6 * 3600))
+    /// Reads the journey that was under way at `moment` again as a whole, from the place left
+    /// before it to the place reached after it: rides with no real walk between them (a train
+    /// and its stops, a bicycle and its red lights, a car in a jam, a plane and its climb) become
+    /// one ride. Recordings started by hand are left as they are.
+    private func joinJourney(before moment: Date = Date()) async {
+        let since = max(departure(before: moment) ?? .distantPast, moment.addingTimeInterval(-6 * 3600))
+        await joinJourney(since: since)
+    }
+
+    private func joinJourney(since: Date) async {
         let descriptor = FetchDescriptor<TrackChunk>(predicate: #Predicate { $0.endDate > since && $0.tripID == nil },
                                                      sortBy: [SortDescriptor(\.startDate)])
-        let journey = (try? context.fetch(descriptor)) ?? []
+        // The journey ends where the next place begins.
+        var next = FetchDescriptor<Stay>(predicate: #Predicate { $0.arrival > since && $0.sourceRaw == nil },
+                                         sortBy: [SortDescriptor(\.arrival)])
+        next.fetchLimit = 1
+        let until = (try? context.fetch(next).first)?.arrival ?? .distantFuture
+        let journey = ((try? context.fetch(descriptor)) ?? []).filter { $0.startDate < until }
         await confirmFastRides(journey)
-        let chunks = journey.filter { $0.mode != .flying && $0.modelContext != nil && !$0.isDeleted }
+        let chunks = journey.filter { $0.modelContext != nil && !$0.isDeleted }
         guard chunks.count > 1 else { return }
         var parts: [MotionClassifier.Part] = []
         for chunk in chunks {
@@ -1256,6 +1272,30 @@ final class LocationEngine {
         }
         fenceMonitor = task
         return task
+    }
+
+    /// When the last place left at or before `moment` was left.
+    private func departure(before moment: Date) -> Date? {
+        var descriptor = FetchDescriptor<Stay>(predicate: #Predicate { $0.departure != nil && $0.sourceRaw == nil },
+                                               sortBy: [SortDescriptor(\.arrival, order: .reverse)])
+        descriptor.fetchLimit = 20
+        let stays = (try? context.fetch(descriptor)) ?? []
+        return stays.compactMap(\.departure).filter { $0 <= moment }.max()
+    }
+
+    /// Journeys of the last week read again once, now that a flight takes in what the motion
+    /// chip felt on board and a journey that ended in a gap is read as a whole.
+    private func rejoinRecentJourneys() async {
+        let key = "tracks.journeysJoined.v2"
+        guard !UserDefaults.standard.bool(forKey: key) else { return }
+        UserDefaults.standard.set(true, forKey: key)
+        let weekAgo = Date().addingTimeInterval(-7 * 86_400)
+        let descriptor = FetchDescriptor<Stay>(predicate: #Predicate { $0.arrival > weekAgo && $0.departure != nil && $0.sourceRaw == nil },
+                                               sortBy: [SortDescriptor(\.arrival)])
+        for stay in (try? context.fetch(descriptor)) ?? [] {
+            guard let departure = stay.departure else { continue }
+            await joinJourney(since: departure)
+        }
     }
 
     private func lastClosedStay() -> Stay? {

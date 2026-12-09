@@ -35,7 +35,12 @@ struct MustSeeFromPlaceRoute: Hashable {
 struct MustSeePlaceHeader: View {
     let must: MustSeePlace
     let name: String
+    /// Your visits there: a photo you took goes over the top in place of the stock one.
+    var stays: [Stay] = []
     @State private var cover: UIImage?
+    @State private var own: SightPicture?
+
+    private var isPart: Bool { name != must.localizedName && !stays.isEmpty }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -45,7 +50,9 @@ struct MustSeePlaceHeader: View {
                     .frame(maxWidth: .infinity)
                     .frame(height: 300)
                     .overlay {
-                        if let cover {
+                        if let own {
+                            SightPictureView(picture: own).transition(.opacity)
+                        } else if let cover {
                             Image(uiImage: cover).resizable().scaledToFill().transition(.opacity)
                         } else {
                             LinearGradient(colors: [Color(red: 0.2, green: 0.17, blue: 0.1), .black], startPoint: .top, endPoint: .bottom)
@@ -55,16 +62,27 @@ struct MustSeePlaceHeader: View {
                 LinearGradient(colors: [.clear, .black.opacity(0.75)], startPoint: .center, endPoint: .bottom)
                 VStack(alignment: .leading, spacing: 8) {
                     MustSeeTag()
-                    Text(must.localizedName)
+                    // A sight inside a place worth a lifetime (a temple in Tokyo) is called by its own name.
+                    Text(isPart ? name : must.localizedName)
                         .font(.system(size: 34, weight: .bold, design: .serif))
                         .foregroundStyle(.white)
-                    if name != must.localizedName {
-                        Text(name).font(.subheadline).foregroundStyle(.white.opacity(0.8))
+                        .lineLimit(2)
+                        .minimumScaleFactor(0.7)
+                    if isPart {
+                        Text(must.localizedName).font(.subheadline).foregroundStyle(.white.opacity(0.8))
                     }
                 }
                 .padding(20)
             }
             .frame(height: 300)
+            if let credit = own?.credit {
+                Link(destination: credit.page) {
+                    Text("照片：\(credit.artist) · \(credit.license) · 维基共享资源")
+                        .font(.caption2).foregroundStyle(.white.opacity(0.4)).lineLimit(1)
+                }
+                .padding(.horizontal, 20)
+                .padding(.top, 8)
+            }
             if let story = MustSee.story(must.id) {
                 VStack(alignment: .leading, spacing: 10) {
                     Text(story.localizedText).font(.body).lineSpacing(4)
@@ -80,7 +98,11 @@ struct MustSeePlaceHeader: View {
                 .padding(20)
             }
         }
-        .task { cover = await MustSeePhotos.cover(must.id) }
-        .animation(.smooth(duration: 0.5), value: cover != nil)
+        .task {
+            // Yours first; for a sight inside the place, its own photograph before the place's.
+            let found = isPart ? await SightPictures.picture(for: stays, name: name) : await SightPictures.own(at: stays)
+            if let found { own = found } else { cover = await MustSeePhotos.cover(must.id) }
+        }
+        .animation(.smooth(duration: 0.5), value: cover != nil || own != nil)
     }
 }

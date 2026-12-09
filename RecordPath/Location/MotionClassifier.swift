@@ -429,16 +429,28 @@ final class MotionClassifier {
         duration < Tuning.blipDuration && distance < Tuning.blipDistance
     }
 
+    /// Whether the motion chip's word for a stretch fits how fast it went: nobody walks at
+    /// 30 km/h or cycles at 200, and on a plane the chip often feels a bicycle or a car.
+    static func plausible(_ mode: MovementMode, speed: Double) -> Bool {
+        switch mode {
+        case .walking, .running: return speed <= Tuning.notOnFoot
+        case .cycling: return speed <= Tuning.notOnBike
+        default: return true
+        }
+    }
+
     /// The ways of travelling across a whole journey, from one place to the next. Getting from
     /// one ride to another takes a walk (off the train, across the platform, to the car), so
     /// rides with no real walk between them are one ride: a subway with its stops, a bicycle
-    /// at its red lights, a car in its jams. Each such run takes the way it mostly went.
+    /// at its red lights, a car in its jams. Each such run takes the way it mostly went, and a
+    /// run with a flight in it was the flight: nobody gets off a plane mid-air, and what the
+    /// chip calls a bicycle or a car on board is the climb, the turbulence or the taxiing.
     static func journeyModes(_ parts: [Part]) -> [MovementMode] {
         func realWalk(_ index: Int) -> Bool {
             let part = parts[index]
             if part.fixed { return true }
             switch part.mode {
-            case .running, .flying: return true
+            case .running: return true
             case .walking:
                 guard let rate = part.stepRate else {
                     // Without a step count only a short blip between two stretches of one ride
@@ -459,7 +471,8 @@ final class MotionClassifier {
             while end + 1 < parts.count, !realWalk(end + 1) { end += 1 }
             var time: [MovementMode: TimeInterval] = [:]
             for part in parts[index...end] where vehicles.contains(part.mode) { time[part.mode, default: 0] += part.duration }
-            if let ride = time.max(by: { $0.value < $1.value })?.key {
+            let flew = parts[index...end].contains { $0.mode == .flying }
+            if let ride = flew ? .flying : time.max(by: { $0.value < $1.value })?.key {
                 for i in index...end { modes[i] = ride }
             }
             index = end + 1

@@ -51,6 +51,11 @@ struct PlacePicture: View {
                 let interval = DayPhotos.interval(of: stay), place = stay.location
                 if let first = await Task.detached(priority: .userInitiated, operation: { DayPhotos.assets(in: interval, near: place).first }).value {
                     asset = first
+                } else if (stay.photos ?? []).isEmpty, stay.isLandmark,
+                          MustSee.place(for: stay)?.localizedName != stay.displayName,
+                          case let .web(image, _)? = await SightPictures.webPicture(for: stay) {
+                    // A sight inside a place worth a lifetime shows itself, not the city around it.
+                    withAnimation(.easeOut(duration: 0.25)) { cover = image }
                 } else if (stay.photos ?? []).isEmpty, let coverID, let image = await MustSeePhotos.cover(coverID) {
                     withAnimation(.easeOut(duration: 0.25)) { cover = image }
                 } else if (stay.photos ?? []).isEmpty {
