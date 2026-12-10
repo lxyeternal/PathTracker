@@ -20,6 +20,11 @@ struct VisaWalletView: View {
 
     private static let spring = Animation.spring(response: 0.55, dampingFraction: 0.82)
 
+    /// The passport whose visa-free list shows under the cards, when there is one for it.
+    private var visaFreePassport: String? {
+        VisaFree.passport.flatMap { VisaFree.passports.contains($0) ? $0 : nil }
+    }
+
     private var chosen: TravelDocument? { selected.flatMap { id in documents.all.first { $0.id == id } } }
 
     var body: some View {
@@ -52,6 +57,9 @@ struct VisaWalletView: View {
                         SchengenCard(visa: schengen).transition(.opacity)
                     }
                 }
+                if selected == nil, let passport = visaFreePassport {
+                    VisaFreeCard(passport: passport).transition(.opacity)
+                }
             }
             .padding(.horizontal)
             .padding(.bottom, 32)
@@ -82,6 +90,7 @@ struct VisaWalletView: View {
                 }
             }
         }
+        .navigationDestination(for: VisaFreeRoute.self) { route in VisaFreeView(passport: route.passport) }
         .sensoryFeedback(.impact(weight: .light), trigger: selected)
         .sheet(item: $editing) { request in
             VisaEditor(document: request.document, reading: request.reading)

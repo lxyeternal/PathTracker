@@ -2127,3 +2127,38 @@ struct SightPictureTests {
         #expect(!SightPictures.isPhotograph("Location_map_Kyoto.png"))
     }
 }
+
+struct VisaFreeTests {
+    @Test func everyPassportOfferedHasAList() {
+        for code in ["CN", "TW", "HK", "MO", "US", "JP", "SG", "MY"] {
+            let list = VisaFree.destinations(for: code)
+            #expect(list.count > 40, "\(code)")
+            #expect(!list.contains { $0.to == code }, "\(code) lists itself")
+            #expect(Set(list.map(\.to)).count == list.count, "\(code) repeats a destination")
+            // Everything sits on a continent the list shows, or it would never appear.
+            #expect(list.allSatisfy { $0.continent.map(VisaFree.continentOrder.contains) ?? false }, "\(code)")
+        }
+    }
+
+    @Test func chinaAndItsRegionsAreNotForeignToEachOther() {
+        let mainland = Set(VisaFree.destinations(for: "CN").map(\.to))
+        #expect(mainland.isDisjoint(with: ["HK", "MO", "TW"]))
+        for code in ["HK", "MO", "TW"] {
+            #expect(!VisaFree.destinations(for: code).contains { $0.to == "CN" })
+        }
+    }
+
+    @Test func aTravelAuthorisationTakesThePlaceOfAnArrivalCard() {
+        let list = VisaFree.destinations(for: "US")
+        #expect(list.first { $0.to == "GB" }?.eta == "ETA")
+        #expect(list.allSatisfy { $0.eta == nil || $0.form == nil })
+        // Singapore citizens are spared Malaysia's arrival card; Americans are not.
+        #expect(VisaFree.destinations(for: "SG").first { $0.to == "MY" }?.form == nil)
+        #expect(list.first { $0.to == "MY" }?.form == "MDAC")
+    }
+
+    @Test func noOtherPassportHasAList() {
+        #expect(VisaFree.destinations(for: "FR").isEmpty)
+        #expect(VisaFree.updated != nil)
+    }
+}

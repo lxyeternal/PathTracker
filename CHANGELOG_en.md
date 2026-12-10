@@ -6,6 +6,12 @@ What changed in each version of Waytrace: what's new, what was adjusted and what
 
 ---
 
+## Next version
+
+**Added**
+
+- The Visa Wallet has Visa-Free Destinations: for the nationality chosen in Settings, every country and region the passport enters without a visa. The card is the colour of your passport cover, with a world map on it and the open places picked out in foil. Inside, they are grouped by continent and searchable, each with how many days a visit may last; where a travel authorisation (such as ESTA or the UK ETA) or an online arrival card (such as MDAC or TDAC) is needed first, it says so under the name. Passports of China, Taiwan, Hong Kong, Macao, the United States, Japan, Singapore and Malaysia are covered, and the list follows a change of nationality.
+
 ## 1.1.3 · 2026-12-10
 
 **Added**
