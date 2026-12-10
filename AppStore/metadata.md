@@ -67,20 +67,20 @@
 
 ### 此版本的新增内容 What's New（4000）
 新增
-• 一段移动可以拆成两段，前后各设出行方式，比如先开车、后骑车。
-• 新的出行方式“火车”：高铁和火车不再被当成飞机。
+• 景点页面的顶部换成了景点的照片：有你在那里拍的就用你的，没有就用维基百科上的公开照片，并注明作者。还没发布动态的停留，那次拍的照片直接放在“动态”里。
+• 每周回顾：点开周一的“上周回顾”通知，看那一周的路线、每天走了多远、去过哪些地方，并和前一周比较。“统计 › 你的故事”里有过去的每一周。
+• 时间线上的重逢和第一次会亮起一圈暖色光环，下面有一枚标签；重逢页可以“记一笔”。
+• 新加坡和上海的地铁轨迹可以对齐到真实线路，换乘也算进去，随时可以恢复原始轨迹。
+• 快捷指令“导出日时间线”：把一天的停留和移动导出成 JSON 文件，可以每天自动运行。
 
 调整
-• 出行方式按整趟出行来判断：地铁停站、骑车等红灯、开车堵车都算同一段，不会再切出一段步行。
-• 火车要从火车站出发或到达火车站，并连续几分钟保持时速 120 公里以上；飞机要从一个机场飞到另一个机场。
-• 信号中断不再直接当作地铁：起点和终点都在车站附近才算地铁。
-• 景点只算走过去的：坐地铁、公交、开车路过不再打卡。普通景点要在 50 米以内；公园、湖、古镇这类大景区放宽到 300 米，但要在里面走过一段路。
-• 删除一段轨迹前会说明无法恢复，并提示可以改出行方式或拆成两段。
-• 暂停按钮更大、更好点；全屏地图底栏的公里数不再折成几行；打开“减弱动态效果”后，记录中的绿点不再闪动。
+• 回放路线时镜头拉近、跟着移动的点走，结束后退回整天的路线。
 
 修复
-• 在一个地方待久了再出门，路线不再从门口一条直线连到几公里外：一动身就重新打开 GPS。
-• 坐地铁时信号中断，不再被当成在那里停留，也不会提示“新景点”。
+• 一趟飞行不再被拆成骑行、飞行好几段。
+• 乘车和骑行之间没有步行时，合成一段记录。
+• “走过的路”的地图不再缩得很远；同一时刻开始的两段出行不再一段显示两遍。
+• 点“上周回顾”通知会打开那一周。
 
 ---
 
@@ -137,20 +137,20 @@ About battery: continued use of location in the background can decrease battery 
 
 ### What's New (4000)
 New
-• Split a stretch of travel in two and give each part its own way of travelling, such as a drive and then a bike ride.
-• A new way of travelling, Train: high-speed and other trains are no longer taken for flights.
+• A sight's page opens on a photo of it: yours if you took one there, otherwise a freely licensed photo from Wikipedia, credited to its author. On a stay with nothing posted yet, the photos from that visit sit right in Post.
+• Weekly Recap: tap Monday's Last Week notification to see that week's routes, how far you went each day and where you went, compared with the week before. Every past week is in Stats › Your story.
+• Reunions and firsts on the timeline wear a ring of warm light with a badge beneath; the reunion page has Write a Note.
+• Metro rides in Singapore and Shanghai can be snapped to the real line, changes included, and restored at any time.
+• A new Shortcuts action, Export Daily Timeline, saves a day's stays and travel as a JSON file and can run daily.
 
 Changed
-• The way you travelled is worked out over the whole journey: a subway at its stations, a bike at red lights and a car in a jam stay one ride, with no stray walks cut out of them.
-• A train has to start or end at a railway station and hold 120 km/h for several minutes; a flight has to run from one airport to another.
-• A lost signal no longer means subway by itself: it's a subway only when both ends are near a station.
-• Sights count only when you walked there: passing one on the subway, a bus or in a car no longer checks it in. An ordinary sight has to be within 50 m; parks, lakes and old towns reach 300 m after a walk around them.
-• Before deleting a stretch, the app says it can't be undone and that you can change the way of travelling or split it instead.
-• Larger pause buttons; the distance on the full-screen map no longer breaks over several lines; with Reduce Motion on, the recording dot holds still.
+• Route replay moves in close and follows the moving dot, then pulls back to the whole day.
 
 Fixed
-• Leaving after a long stay no longer draws a straight line from the door to somewhere kilometres away: GPS comes back on as soon as you set off.
-• Losing the signal on the subway no longer counts as a stay there or brings a "new sight" notice.
+• A flight is no longer broken into cycling and flying pieces.
+• A drive and a bike ride with no walk between them become one stretch.
+• The Every Road map no longer sits zoomed far out, and two stretches that start at the same moment no longer show one of them twice.
+• The Last Week notification opens that week.
 
 ---
 
@@ -207,20 +207,20 @@ Fixed
 
 ### 此版本的新增內容 What's New（4000）
 新增
-• 一段移動可以拆成兩段，前後各設出行方式，比如先開車、後騎車。
-• 新的出行方式「火車」：高鐵和火車不再被當成飛機。
+• 景點頁面的頂部換成了景點的照片：有你在那裡拍的就用你的，沒有就用維基百科上的公開照片，並註明作者。還沒發布動態的停留，那次拍的照片直接放在「動態」裡。
+• 每週回顧：點開週一的「上週回顧」通知，看那一週的路線、每天走了多遠、去過哪些地方，並和前一週比較。「統計 › 你的故事」裡有過去的每一週。
+• 時間軸上的重逢和第一次會亮起一圈暖色光環，下面有一枚標籤；重逢頁可以「記一筆」。
+• 新加坡和上海的地鐵軌跡可以對齊到真實路線，轉乘也算進去，隨時可以恢復原始軌跡。
+• 捷徑「匯出日時間軸」：把一天的停留和移動匯出成 JSON 檔案，可以每天自動執行。
 
 調整
-• 出行方式按整趟出行來判斷：地鐵停站、騎車等紅燈、開車塞車都算同一段，不會再切出一段步行。
-• 火車要從火車站出發或到達火車站，並連續幾分鐘保持時速 120 公里以上；飛機要從一個機場飛到另一個機場。
-• 訊號中斷不再直接當作地鐵：起點和終點都在車站附近才算地鐵。
-• 景點只算走過去的：坐地鐵、公車、開車路過不再打卡。一般景點要在 50 公尺以內；公園、湖、古鎮這類大景區放寬到 300 公尺，但要在裡面走過一段路。
-• 刪除一段軌跡前會說明無法復原，並提示可以改出行方式或拆成兩段。
-• 暫停按鈕更大、更好點；全螢幕地圖底欄的公里數不再折成幾行；開啟「減少動態效果」後，記錄中的綠點不再閃動。
+• 回放路線時鏡頭拉近、跟著移動的點走，結束後退回整天的路線。
 
 修正
-• 在一個地方待久了再出門，路線不再從門口一條直線連到幾公里外：一動身就重新開啟 GPS。
-• 坐地鐵時訊號中斷，不再被當成在那裡停留，也不會提示「新景點」。
+• 一趟飛行不再被拆成騎行、飛行好幾段。
+• 乘車和騎行之間沒有步行時，合成一段記錄。
+• 「走過的路」的地圖不再縮得很遠；同一時刻開始的兩段出行不再一段顯示兩遍。
+• 點「上週回顧」通知會打開那一週。
 
 ---
 
@@ -277,20 +277,20 @@ Waytraceは独自のサーバを持ちません。ルート、場所、旅、写
 
 ### 新機能 What's New（4000）
 新機能
-• 一つの移動を二つに分け、それぞれに移動手段を設定できます。たとえば車のあとに自転車。
-• 新しい移動手段「電車」：新幹線や列車が飛行機と見なされなくなりました。
+• 名所のページの上部に、その名所の写真を表示します。そこで撮った写真があればあなたの写真を、なければウィキペディアの自由に使える写真を撮影者の表記付きで。まだ投稿していない滞在では、そのとき撮った写真が「投稿」に並びます。
+• 週の振り返り：月曜の「先週の振り返り」通知を開くと、その週のルート、毎日の移動距離、行った場所を前の週と比べて見られます。過去の週は「統計 › あなたの物語」に。
+• タイムラインの再訪や「はじめて」に暖かい光の輪とバッジが付きます。再訪のページから「メモを書く」ができます。
+• シンガポールと上海の地下鉄の軌跡を実際の路線に合わせられます。乗り換えも含め、いつでも元に戻せます。
+• ショートカット「日別タイムラインを書き出す」：一日の滞在と移動をJSONファイルに書き出し、毎日自動で実行できます。
 
 変更
-• 移動手段は移動全体で判断します：地下鉄の停車、自転車の信号待ち、車の渋滞は一つの移動のまま。途中に徒歩が紛れ込みません。
-• 電車は駅を出発または駅に到着し、時速120km以上を数分間続けたときだけ。飛行機は空港から空港への移動だけです。
-• 電波が途切れただけでは地下鉄になりません。出発地と到着地の両方が駅の近くのときだけ地下鉄です。
-• 名所は歩いて訪れたときだけ記録されます：地下鉄、バス、車で通り過ぎても記録されません。一般の名所は50m以内、公園・湖・古い町並みなどの広い名所は300m以内で、中を少し歩いたときです。
-• 移動を削除する前に、元に戻せないことと、移動手段の変更や分割もできることを表示します。
-• 一時停止ボタンが大きく押しやすくなりました。全画面マップ下部の距離が何行にも折り返されなくなりました。「視差効果を減らす」がオンのとき、記録中の点が点滅しません。
+• ルートの再生中はカメラが近づいて動く点を追い、終わると一日全体に戻ります。
 
 修正
-• 長く滞在したあとに出かけると、家の前から数km先まで直線で結ばれる問題。出発するとすぐGPSが再開します。
-• 地下鉄で電波が途切れると、そこに滞在したと見なされ「新しい名所」と通知される問題。
+• 一回のフライトが自転車と飛行機の細切れに分かれる問題。
+• 車と自転車のあいだに徒歩がないときは、一つの移動にまとめます。
+• 「通った道」の地図が遠くまで縮小される問題と、同時に始まった二つの移動の片方が二度表示される問題。
+• 「先週の振り返り」通知でその週が開くようになりました。
 
 ---
 

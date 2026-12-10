@@ -6,7 +6,7 @@ What changed in each version of Waytrace: what's new, what was adjusted and what
 
 ---
 
-## Next version
+## 1.1.3 · 2026-12-10
 
 **Added**
 
