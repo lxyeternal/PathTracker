@@ -67,20 +67,19 @@
 
 ### 此版本的新增内容 What's New（4000）
 新增
-• 景点页面的顶部换成了景点的照片：有你在那里拍的就用你的，没有就用维基百科上的公开照片，并注明作者。还没发布动态的停留，那次拍的照片直接放在“动态”里。
-• 每周回顾：点开周一的“上周回顾”通知，看那一周的路线、每天走了多远、去过哪些地方，并和前一周比较。“统计 › 你的故事”里有过去的每一周。
-• 时间线上的重逢和第一次会亮起一圈暖色光环，下面有一枚标签；重逢页可以“记一笔”。
-• 新加坡和上海的地铁轨迹可以对齐到真实线路，换乘也算进去，随时可以恢复原始轨迹。
-• 快捷指令“导出日时间线”：把一天的停留和移动导出成 JSON 文件，可以每天自动运行。
+• 签证夹里多了“免签目的地”：按设置里选的国籍，列出持这本护照不用办签证就能去的国家和地区，按大洲分组，写着最多能待几天和需要提前填的入境许可。
 
 调整
-• 回放路线时镜头拉近、跟着移动的点走，结束后退回整天的路线。
+• 旅程中飞到另一个国家，今天页会问要不要结束这段、从落地起开始新的一段；回到家时会问要不要结束旅程。
+• 从旅程、足迹或统计点开某一天，底部有“返回”按钮，一点回到刚才那一页。
+• 城市页的“去过的地方”全部列出，不再折叠。
+• 速度统一写成 km/h。
 
 修复
-• 一趟飞行不再被拆成骑行、飞行好几段。
-• 乘车和骑行之间没有步行时，合成一段记录。
-• “走过的路”的地图不再缩得很远；同一时刻开始的两段出行不再一段显示两遍。
-• 点“上周回顾”通知会打开那一周。
+• 在外面开始旅程，从落到这座城市算起，不再把上一个国家的路线算进去。
+• 只有当地文字地名的地方（比如普吉机场一带的泰文），改用附近城市的中文名，旅程名也一起改过来。
+• 城市页“去过的地方”不再只剩一行城市名。
+• GPS 一瞬间跳出几百米，不再被算成一段“飞行”；已经记错的会自动改回来。
 
 ---
 
@@ -137,20 +136,19 @@ About battery: continued use of location in the background can decrease battery 
 
 ### What's New (4000)
 New
-• A sight's page opens on a photo of it: yours if you took one there, otherwise a freely licensed photo from Wikipedia, credited to its author. On a stay with nothing posted yet, the photos from that visit sit right in Post.
-• Weekly Recap: tap Monday's Last Week notification to see that week's routes, how far you went each day and where you went, compared with the week before. Every past week is in Stats › Your story.
-• Reunions and firsts on the timeline wear a ring of warm light with a badge beneath; the reunion page has Write a Note.
-• Metro rides in Singapore and Shanghai can be snapped to the real line, changes included, and restored at any time.
-• A new Shortcuts action, Export Daily Timeline, saves a day's stays and travel as a JSON file and can run daily.
+• Visa-Free Destinations in the Visa Wallet: for the nationality set in Settings, every country and region the passport enters without a visa, by continent, with the days allowed and any form to fill in before you go.
 
 Changed
-• Route replay moves in close and follows the moving dot, then pulls back to the whole day.
+• Flying to another country during a trip, Today offers to close it and start a new one from landing; back home, it offers to end the trip.
+• A day opened from Trips, Places or Stats has a Back button that returns to that page.
+• Places You've Been on a city's page is listed in full.
+• Speeds read as km/h.
 
 Fixed
-• A flight is no longer broken into cycling and flying pieces.
-• A drive and a bike ride with no walk between them become one stretch.
-• The Every Road map no longer sits zoomed far out, and two stretches that start at the same moment no longer show one of them twice.
-• The Last Week notification opens that week.
+• Start Trip, tapped while away, begins when you arrived in that city, without the route through the country before.
+• Places Apple names only in local script (Thai around Phuket's airport) take the nearby city's name in your language, and trips named after them are renamed too.
+• Places You've Been on a city's page no longer shows a single row with the city's own name.
+• A GPS fix that jumps a few hundred metres no longer becomes a "flight"; ones already saved are put right.
 
 ---
 
@@ -207,20 +205,19 @@ Fixed
 
 ### 此版本的新增內容 What's New（4000）
 新增
-• 景點頁面的頂部換成了景點的照片：有你在那裡拍的就用你的，沒有就用維基百科上的公開照片，並註明作者。還沒發布動態的停留，那次拍的照片直接放在「動態」裡。
-• 每週回顧：點開週一的「上週回顧」通知，看那一週的路線、每天走了多遠、去過哪些地方，並和前一週比較。「統計 › 你的故事」裡有過去的每一週。
-• 時間軸上的重逢和第一次會亮起一圈暖色光環，下面有一枚標籤；重逢頁可以「記一筆」。
-• 新加坡和上海的地鐵軌跡可以對齊到真實路線，轉乘也算進去，隨時可以恢復原始軌跡。
-• 捷徑「匯出日時間軸」：把一天的停留和移動匯出成 JSON 檔案，可以每天自動執行。
+• 簽證夾裡多了「免簽目的地」：按設定裡選的國籍，列出持這本護照不用辦簽證就能去的國家和地區，按大洲分組，寫著最多能待幾天和需要提前填的入境許可。
 
 調整
-• 回放路線時鏡頭拉近、跟著移動的點走，結束後退回整天的路線。
+• 旅程中飛到另一個國家，今天頁會問要不要結束這段、從落地起開始新的一段；回到家時會問要不要結束旅程。
+• 從旅程、足跡或統計點開某一天，底部有「返回」按鈕，一點回到剛才那一頁。
+• 城市頁的「去過的地方」全部列出，不再摺疊。
+• 速度統一寫成 km/h。
 
 修正
-• 一趟飛行不再被拆成騎行、飛行好幾段。
-• 乘車和騎行之間沒有步行時，合成一段記錄。
-• 「走過的路」的地圖不再縮得很遠；同一時刻開始的兩段出行不再一段顯示兩遍。
-• 點「上週回顧」通知會打開那一週。
+• 在外面開始旅程，從落到這座城市算起，不再把上一個國家的路線算進去。
+• 只有當地文字地名的地方（比如普吉機場一帶的泰文），改用附近城市的中文名，旅程名也一起改過來。
+• 城市頁「去過的地方」不再只剩一行城市名。
+• GPS 一瞬間跳出幾百公尺，不再被算成一段「飛行」；已經記錯的會自動改回來。
 
 ---
 
@@ -277,20 +274,19 @@ Waytraceは独自のサーバを持ちません。ルート、場所、旅、写
 
 ### 新機能 What's New（4000）
 新機能
-• 名所のページの上部に、その名所の写真を表示します。そこで撮った写真があればあなたの写真を、なければウィキペディアの自由に使える写真を撮影者の表記付きで。まだ投稿していない滞在では、そのとき撮った写真が「投稿」に並びます。
-• 週の振り返り：月曜の「先週の振り返り」通知を開くと、その週のルート、毎日の移動距離、行った場所を前の週と比べて見られます。過去の週は「統計 › あなたの物語」に。
-• タイムラインの再訪や「はじめて」に暖かい光の輪とバッジが付きます。再訪のページから「メモを書く」ができます。
-• シンガポールと上海の地下鉄の軌跡を実際の路線に合わせられます。乗り換えも含め、いつでも元に戻せます。
-• ショートカット「日別タイムラインを書き出す」：一日の滞在と移動をJSONファイルに書き出し、毎日自動で実行できます。
+• ビザホルダーに「ビザなしで行ける国」：設定で選んだ国籍のパスポートでビザなしで入れる国と地域を大陸別に、滞在できる日数と事前に必要な申請とともに表示します。
 
 変更
-• ルートの再生中はカメラが近づいて動く点を追い、終わると一日全体に戻ります。
+• 旅の途中で別の国へ飛ぶと、今日のページでこの旅を終えて到着から新しい旅を始めるか尋ねます。家に戻ると旅を終えるか尋ねます。
+• 旅・足あと・統計から開いた日には「戻る」ボタンがあり、元のページに戻れます。
+• 都市のページの「訪れた場所」をすべて表示します。
+• 速度の単位を km/h に統一しました。
 
 修正
-• 一回のフライトが自転車と飛行機の細切れに分かれる問題。
-• 車と自転車のあいだに徒歩がないときは、一つの移動にまとめます。
-• 「通った道」の地図が遠くまで縮小される問題と、同時に始まった二つの移動の片方が二度表示される問題。
-• 「先週の振り返り」通知でその週が開くようになりました。
+• 旅先で旅を始めると、その都市に着いたときから数え、前の国のルートは含めません。
+• 現地の文字でしか名前がない場所（プーケット空港周辺のタイ語など）は、近くの都市の日本語名を使い、その名前の旅も改名されます。
+• 都市のページの「訪れた場所」が都市名の一行だけになることがなくなりました。
+• GPSが一瞬で数百メートル飛んだときに「飛行」と記録されなくなりました。記録済みのものも自動で直ります。
 
 ---
 

@@ -6,7 +6,7 @@ What changed in each version of Waytrace: what's new, what was adjusted and what
 
 ---
 
-## Next version
+## 1.1.4 · 2026-12-11
 
 **Added**
 
@@ -14,12 +14,14 @@ What changed in each version of Waytrace: what's new, what was adjusted and what
 
 **Changed**
 
+- Speeds read as km/h in every language (Chinese used to spell out “公里/时”), so figures side by side no longer crowd each other.
 - A day opened from Trips, Places or Stats now has a Back to Trips (or Back to Places, Back to Stats) button at the bottom that returns to the page you came from; the previous and next day arrows work as before.
 - Places You've Been on a city's page is listed in full, with nothing folded away, and a place visited once opens straight on that visit.
 - When you fly to another country during a trip, Today asks whether to close that trip here and start a new one from landing; back home, it asks whether to end the trip, with the way back counted in. Nothing ends until you tap.
 
 **Fixed**
 
+- A GPS fix that jumped a few hundred metres in an instant during a walk could be saved as a “flight” of a few hundred metres at tens of thousands of km/h. Nothing under 20 km counts as a flight now: such a jump joins the walk or ride around it, and ones already saved as flights are put right when the app opens, unless you set the way of travelling yourself.
 - Opening a city in Places sometimes listed Places You've Been as a single row with the city's own name (say, Chengdu), followed by a large gap, with the places only one level further in. Each place now has its own row. Spots found in photos, known at first only by their city, are looked up street by street and shop by shop as the city's page is opened; until then they are lit on the map rather than listed as the city again.
 - Start Trip, tapped while away, now begins the trip when you arrived in that city, not with the same day's route through the country or city before.
 - For some places Apple gives only the local-script name (around Phuket's airport, "อ.ถลาง"), so places and trip names showed up in Thai. Near a well-known city its name in your language is used instead ("Phuket"), and places already recorded and trips named after them are renamed too.
