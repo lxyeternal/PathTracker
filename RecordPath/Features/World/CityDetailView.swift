@@ -13,11 +13,10 @@ struct CityDetailView: View {
     @State private var stints: [CityStint] = []
     @State private var days = 0
     @State private var loaded = false
-    @State private var showsAll = false
     @State private var opened: PlaceVisits?
-
-    /// Places listed before the rest fold away.
-    private static let shown = 6
+    /// A place been to once opens straight on that visit.
+    @State private var openedVisit: Stay?
+    @Environment(\.placeTagger) private var tagger
     /// Lights on the map: past this a city is a blot, not a picture.
     private static let lights = 80
 
@@ -26,7 +25,19 @@ struct CityDetailView: View {
     }
 
     private var sights: [PlaceVisits] { places.filter { $0.latest.isLandmark } }
-    private var others: [PlaceVisits] { places.filter { !$0.latest.isLandmark } }
+    /// Places with names of their own. A spot known only by its city (most of what photos
+    /// bring) stays lit on the map and in each visit below, not as a row named after the city.
+    private var others: [PlaceVisits] { places.filter { !$0.latest.isLandmark && !Self.isOnlyTheCity($0, city: route.name) } }
+
+    /// Named only after the city it is in ("成都", "成都市"), so a row would say nothing.
+    static func isOnlyTheCity(_ place: PlaceVisits, city: String) -> Bool {
+        func bare(_ name: String?) -> String? {
+            guard let name = name?.trimmingCharacters(in: .whitespaces), !name.isEmpty else { return nil }
+            return name.hasSuffix("市") && name.count > 2 ? String(name.dropLast()) : name
+        }
+        let name = bare(place.name)
+        return [city, place.latest.city, place.latest.country].contains { bare($0) == name }
+    }
 
     var body: some View {
         ScrollView {
@@ -46,7 +57,14 @@ struct CityDetailView: View {
         }
         .nightDetailPage(title: route.name)
         .navigationDestination(item: $opened) { PlaceVisitsView(place: $0) }
+        .sheet(item: $openedVisit) { StayDetailView(stay: $0) }
         .task(id: summaries.revision) { load() }
+        .task(id: route.key) {
+            // Spots known only by the city get the street or place they were at.
+            try? await Task.sleep(for: .milliseconds(600))
+            let unnamed = places.filter { Self.isOnlyTheCity($0, city: route.name) && !$0.latest.isLandmark }
+            if !unnamed.isEmpty { await tagger?.nameSpots(unnamed.map(\.visits)) }
+        }
     }
 
     private func load() {
@@ -70,7 +88,7 @@ struct CityDetailView: View {
     private var hero: some View {
         NightMapHero(stays: places.prefix(Self.lights).map(\.latest), title: route.name, subtitle: span,
                      recentreLabel: "回到这座城市",
-                     onSelect: { stay in opened = places.first { $0.visits.contains(stay) } }) {
+                     onSelect: { stay in places.first { $0.visits.contains(stay) }.map(open) }) {
             if let country {
                 Text(verbatim: country).foregroundStyle(TrackMap.light)
             }
@@ -122,34 +140,25 @@ struct CityDetailView: View {
         }
     }
 
+    /// Every place, one row each: no folding, and one visit opens on the visit itself.
     private var placesList: some View {
         let all = others
-        let rows = showsAll ? all : Array(all.prefix(Self.shown))
         return VStack(alignment: .leading, spacing: 6) {
             NightHeader(title: "去过的地方") { Text(verbatim: "\(all.count)") }
             LazyVStack(spacing: 0) {
-                ForEach(Array(rows.enumerated()), id: \.element.id) { index, place in
+                ForEach(Array(all.enumerated()), id: \.element.id) { index, place in
                     if index > 0 { FootprintNight.hairline.frame(height: 1).padding(.leading, 58) }
-                    NavigationLink(value: place) { NightPlaceRow(stay: place.latest, name: place.name, detail: detail(place)) }.buttonStyle(.plain)
-                }
-            }
-            if all.count > Self.shown, !showsAll {
-                Button {
-                    withAnimation(.smooth) { showsAll = true }
-                } label: {
-                    HStack(spacing: 4) {
-                        Text("全部 \(all.count)")
-                        Image(systemName: "chevron.down").font(.caption.weight(.semibold))
+                    Button { open(place) } label: {
+                        NightPlaceRow(stay: place.latest, name: place.name, detail: detail(place))
                     }
-                    .font(.subheadline.weight(.medium))
-                    .foregroundStyle(TrackMap.light)
-                    .padding(.vertical, 10)
-                    .padding(.horizontal, 4)
-                    .contentShape(.rect)
+                    .buttonStyle(.plain)
                 }
-                .buttonStyle(.plain)
             }
         }
+    }
+
+    private func open(_ place: PlaceVisits) {
+        if place.visits.count == 1, !place.latest.isLandmark { openedVisit = place.latest } else { opened = place }
     }
 
     /// How often and how long for a place gone back to; the day for one seen once.

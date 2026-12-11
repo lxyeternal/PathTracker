@@ -6,7 +6,14 @@ import SwiftUI
 final class AppNavigator {
     enum Section: Hashable { case today, world, trips, stats }
 
-    var section: Section = .today
+    var section: Section = .today {
+        // Going elsewhere by hand forgets where a day was opened from.
+        didSet { if section != .today, section != oldValue { origin = nil } }
+    }
+    /// The tab a day was opened from (a trip, a place, a story), so the day can lead back to it.
+    private(set) var origin: Section?
+    /// The day Today showed before that, put back on the way back.
+    private var dayBeforeJump: Date?
     var day: Date = Calendar.current.startOfDay(for: Date())
     /// Bumped to ask open sheets to close after a jump.
     private(set) var jumpCount = 0
@@ -55,10 +62,22 @@ final class AppNavigator {
     }
 
     func show(day date: Date) {
+        if section != .today {
+            origin = section
+            dayBeforeJump = day
+        }
         withAnimation(.smooth) {
             day = Calendar.current.startOfDay(for: min(date, Date()))
             section = .today
         }
         jumpCount += 1
+    }
+
+    /// Back to the page the day was opened from, leaving Today on the day it showed before.
+    func goBack() {
+        guard let origin else { return }
+        withAnimation(.smooth) { section = origin }
+        day = dayBeforeJump ?? Calendar.current.startOfDay(for: Date())
+        dayBeforeJump = nil
     }
 }

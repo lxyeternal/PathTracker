@@ -2,65 +2,151 @@ import SwiftUI
 import SwiftData
 import CoreLocation
 
-/// "你好像在京都" — when today's places are in a different city from where the user
-/// usually is, offer to collect this outing into a trip.
+/// What today's places say about trips: away from home with no trip open, offer one; landed
+/// in another country while one is open, offer to close it and begin the next; back home with
+/// one open, offer to end it. Each waits for a tap; nothing ends or starts on its own.
 struct TripSuggestionCard: View {
     let todayStays: [Stay]
     /// Where the user usually is; looked up by the parent, since this view is often empty.
     let home: CLLocation?
 
     @Environment(\.modelContext) private var context
-    @Environment(LocationEngine.self) private var engine
-    @Query(filter: #Predicate<Trip> { $0.endDate == nil }) private var openTrips: [Trip]
+    @Query(filter: #Predicate<Trip> { $0.endDate == nil }, sort: \Trip.startDate, order: .reverse) private var openTrips: [Trip]
     @AppStorage("tripSuggestion.dismissed") private var dismissedKey = ""
 
-    private var awayStay: Stay? {
-        guard let home else { return nil }
-        return todayStays.last { $0.city != nil && !$0.isRecalled && Self.isAway($0, from: home) }
-    }
+    enum Prompt {
+        /// Away with no trip open; the trip begins on the first of these places.
+        case start(city: String, from: Stay, latest: Stay)
+        /// Landed in another country; the open trip ends and the next begins as the plane lands.
+        case moveOn(Trip, city: String, landed: Stay)
+        /// Home again; the trip ends on arriving.
+        case end(Trip, home: Stay)
 
-    private var dismissKey: String {
-        "\(awayStay?.city ?? "")|\(Calendar.current.startOfDay(for: Date()).timeIntervalSince1970)"
-    }
-
-    var body: some View {
-        Group {
-            if let awayStay, let city = awayStay.city, !openTrips.contains(where: { !$0.isRecording }), dismissedKey != dismissKey {
-                HStack(alignment: .top, spacing: 14) {
-                    Text(String.flag(for: awayStay.countryCode))
-                        .font(.system(size: 30))
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text("你好像在\(city)").font(.subheadline.weight(.semibold))
-                        Text("要把这次出行收进一段旅程吗？这几天的路线、地点和照片会自动归入。")
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
-                        HStack(spacing: 10) {
-                            Button("开始旅程") { start(city: city, from: awayStay) }
-                                .buttonStyle(.glassProminent)
-                                .controlSize(.small)
-                            Button("不用了") {
-                                withAnimation { dismissedKey = dismissKey }
-                            }
-                            .controlSize(.small)
-                        }
-                        .padding(.top, 2)
-                    }
-                    Spacer(minLength: 0)
-                }
-                .padding(14)
-                .background(.background.secondary, in: .rect(cornerRadius: 12, style: .continuous))
-                .transition(.move(edge: .top).combined(with: .opacity))
+        var key: String {
+            switch self {
+            case .start(let city, _, _): "\(city)|\(Calendar.current.startOfDay(for: Date()).timeIntervalSince1970)"
+            case .moveOn(let trip, _, let landed): "moveOn|\(trip.id)|\(landed.arrival.timeIntervalSince1970)"
+            case .end(let trip, let home): "end|\(trip.id)|\(home.arrival.timeIntervalSince1970)"
             }
         }
     }
 
-    private func start(city: String, from stay: Stay) {
-        // Begin where today's time away started, so the morning isn't lost.
-        let firstAway = home.flatMap { home in todayStays.first { Self.isAway($0, from: home) } } ?? stay
-        let trip = Trip(title: String(localized: "\(city)之旅", bundle: .appLanguage), startDate: firstAway.arrival)
+    private var prompt: Prompt? {
+        Self.prompt(stays: todayStays, home: home, open: openTrips.first { !$0.isRecording })
+    }
+
+    var body: some View {
+        Group {
+            if let prompt, dismissedKey != prompt.key {
+                card(prompt)
+                    .transition(.move(edge: .top).combined(with: .opacity))
+            }
+        }
+    }
+
+    @ViewBuilder private func card(_ prompt: Prompt) -> some View {
+        switch prompt {
+        case .start(let city, let first, let latest):
+            layout(flag: String.flag(for: latest.countryCode), title: "你好像在\(city)",
+                   message: "要把这次出行收进一段旅程吗？这几天的路线、地点和照片会自动归入。",
+                   action: "开始旅程", dismiss: "不用了", key: prompt.key) { start(city: city, at: first.arrival) }
+        case .moveOn(let trip, let city, let landed):
+            layout(flag: String.flag(for: landed.countryCode), title: "你到了\(city)",
+                   message: "“\(trip.title)”到这里告一段落，从落地起开始新的一段？",
+                   action: "开始新旅程", dismiss: "还是这一段", key: prompt.key) {
+                trip.endDate = landed.arrival
+                start(city: city, at: landed.arrival)
+            }
+        case .end(let trip, let home):
+            layout(flag: "🏠", title: "你回到家了",
+                   message: "要结束“\(trip.title)”吗？回来的路也算在里面。",
+                   action: "结束旅程", dismiss: "还没结束", key: prompt.key) {
+                withAnimation { trip.endDate = home.arrival }
+                try? context.save()
+            }
+        }
+    }
+
+    private func layout(flag: String, title: LocalizedStringKey, message: LocalizedStringKey, action: LocalizedStringKey,
+                        dismiss: LocalizedStringKey, key: String, perform: @escaping () -> Void) -> some View {
+        HStack(alignment: .top, spacing: 14) {
+            Text(flag)
+                .font(.system(size: 30))
+            VStack(alignment: .leading, spacing: 6) {
+                Text(title).font(.subheadline.weight(.semibold))
+                Text(message)
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                HStack(spacing: 10) {
+                    Button(action, action: perform)
+                        .buttonStyle(.glassProminent)
+                        .controlSize(.small)
+                    Button(dismiss) {
+                        withAnimation { dismissedKey = key }
+                    }
+                    .controlSize(.small)
+                }
+                .padding(.top, 2)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(14)
+        .background(.background.secondary, in: .rect(cornerRadius: 12, style: .continuous))
+    }
+
+    private func start(city: String, at date: Date) {
+        let trip = Trip(title: String(localized: "\(city)之旅", bundle: .appLanguage), startDate: date)
         trip.coverEmoji = "🧳"
         withAnimation { context.insert(trip) }
         try? context.save()
+    }
+
+    /// Two places further apart than this, one after the other, were a flight (or near enough).
+    static let hopDistance: CLLocationDistance = 300_000
+
+    static func prompt(stays all: [Stay], home: CLLocation?, open trip: Trip?) -> Prompt? {
+        guard let home else { return nil }
+        let stays = all.filter { !$0.isRecalled }.sorted { $0.arrival < $1.arrival }
+        guard let latest = stays.last else { return nil }
+        if let trip {
+            if !isAway(latest, from: home) {
+                // Home again after time away on the trip.
+                let wasAway = trip.startDate < Calendar.current.startOfDay(for: latest.arrival)
+                    || stays.contains { $0.arrival >= trip.startDate && isAway($0, from: home) }
+                guard wasAway else { return nil }
+                var first = stays.count - 1
+                while first > 0, !isAway(stays[first - 1], from: home) { first -= 1 }
+                guard stays[first].arrival > trip.startDate else { return nil }
+                return .end(trip, home: stays[first])
+            }
+            // A flight into another country since the trip began.
+            let landedAt = arrivalIndex(of: stays.count - 1, in: stays, home: home)
+            guard landedAt > 0 else { return nil }
+            let landed = stays[landedAt], before = stays[landedAt - 1]
+            guard landed.arrival > trip.startDate, isAway(before, from: home),
+                  let here = landed.countryCode, let there = before.countryCode, here != there,
+                  landed.location.distance(from: before.location) > hopDistance,
+                  let city = CityName.readable(latest.city ?? landed.city, at: latest.location) else { return nil }
+            return .moveOn(trip, city: city, landed: landed)
+        }
+        guard let index = stays.lastIndex(where: { $0.city != nil && isAway($0, from: home) }),
+              let city = CityName.readable(stays[index].city, at: stays[index].location) else { return nil }
+        // From landing here: the morning in another country, or the city before a flight, isn't part of it.
+        return .start(city: city, from: stays[arrivalIndex(of: index, in: stays, home: home)], latest: stays[index])
+    }
+
+    /// The first of the places away from home leading up to `index` with no flight or border
+    /// between them: where the user arrived.
+    static func arrivalIndex(of index: Int, in stays: [Stay], home: CLLocation) -> Int {
+        var first = index
+        while first > 0 {
+            let previous = stays[first - 1], next = stays[first]
+            guard isAway(previous, from: home),
+                  previous.location.distance(from: next.location) <= hopDistance,
+                  previous.countryCode == nil || next.countryCode == nil || previous.countryCode == next.countryCode else { break }
+            first -= 1
+        }
+        return first
     }
 
     /// The city with the most days recorded over the last two months.

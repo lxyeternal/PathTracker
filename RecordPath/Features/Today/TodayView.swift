@@ -36,8 +36,16 @@ struct TodayView: View {
                         }
                 )
                 .overlay(alignment: .bottom) {
-                    // Wherever the days have led, one tap back to today.
-                    if !Calendar.current.isDateInToday(day) && !Self.storeShots {
+                    // Opened from a trip, a place or a story: one tap back there. Otherwise,
+                    // wherever the days have led, one tap back to today.
+                    if let origin = navigator.origin {
+                        Button(backTitle(origin), systemImage: "chevron.backward") { navigator.goBack() }
+                            .font(.subheadline.weight(.semibold))
+                            .buttonStyle(.glassProminent)
+                            .controlSize(.large)
+                            .padding(.bottom, 10)
+                            .transition(.move(edge: .bottom).combined(with: .opacity))
+                    } else if !Calendar.current.isDateInToday(day) && !Self.storeShots {
                         Button("回到今天", systemImage: "arrow.uturn.forward") { backToToday() }
                             .font(.subheadline.weight(.semibold))
                             .buttonStyle(.glassProminent)
@@ -47,6 +55,7 @@ struct TodayView: View {
                     }
                 }
                 .animation(.spring(response: 0.45, dampingFraction: 0.82), value: Calendar.current.isDateInToday(day))
+                .animation(.spring(response: 0.45, dampingFraction: 0.82), value: navigator.origin)
                 .navigationDestination(for: DayRoute.self) { DayPage(day: $0.day) }
                 .navigationTitle(Format.dayTitle(day))
                 .navigationSubtitle(Format.daySubtitle(day))
@@ -84,6 +93,15 @@ struct TodayView: View {
     }
 
     private var day: Date { navigator.day }
+
+    private func backTitle(_ section: AppNavigator.Section) -> LocalizedStringKey {
+        switch section {
+        case .trips: "返回旅程"
+        case .world: "返回足迹"
+        case .stats: "返回统计"
+        case .today: "回到今天"
+        }
+    }
 
     private func backToToday() {
         swipeEdge = .trailing

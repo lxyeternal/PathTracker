@@ -114,6 +114,10 @@ final class AppServices {
         if ProcessInfo.processInfo.arguments.contains("-reunionSample") { DemoData.reunion(in: container.mainContext) }
         // Launched with -metroSample: yesterday morning has a ride on Singapore's MRT to lay on its line.
         if ProcessInfo.processInfo.arguments.contains("-metroSample") { DemoData.singaporeMetro(in: container.mainContext) }
+        // Launched with -tripPromptSample start, moveOn or end: today set up for that trip card.
+        if let flag = ProcessInfo.processInfo.arguments.firstIndex(of: "-tripPromptSample"), flag + 1 < ProcessInfo.processInfo.arguments.count {
+            DemoData.tripPrompt(ProcessInfo.processInfo.arguments[flag + 1], in: container.mainContext)
+        }
         // Launched with -openLastWeek: as if the weekly notification had just been tapped.
         if ProcessInfo.processInfo.arguments.contains("-openLastWeek") { NotificationJumps.shared.week = WeekRecap.lastWeek().start }
         // Followed by a kind ("province", "city", ...) for just that one.

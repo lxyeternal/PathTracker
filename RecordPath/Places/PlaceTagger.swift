@@ -117,6 +117,33 @@ final class PlaceTagger {
         guard await processPendingPhotos() else { return }
         await fillTimeZones()
         await localizeNames()
+        readableCities()
+    }
+
+    /// Cities named before names in a script the app can't show ("อ.ถลาง") gave way to the
+    /// well-known city nearby: renamed once, with no lookups.
+    private func readableCities() {
+        let key = "tagger.readableCities.v1.\(appLocalization)"
+        guard !UserDefaults.standard.bool(forKey: key) else { return }
+        let tagged = TagState.tagged.rawValue
+        let all = (try? context.fetch(FetchDescriptor<Stay>(predicate: #Predicate { $0.tagStateRaw == tagged && $0.city != nil }))) ?? []
+        var renamed: [String: String] = [:]
+        for stay in all {
+            guard let old = stay.city, let name = CityName.readable(old, at: stay.location), name != old else { continue }
+            stay.city = name
+            renamed[old] = name
+        }
+        // A trip named after one of them takes the new name too.
+        if !renamed.isEmpty {
+            for trip in (try? context.fetch(FetchDescriptor<Trip>())) ?? [] {
+                for (old, name) in renamed where trip.title == String(localized: "\(old)之旅", bundle: .appLanguage) {
+                    trip.title = String(localized: "\(name)之旅", bundle: .appLanguage)
+                }
+            }
+        }
+        if !renamed.isEmpty { try? context.save() }
+        UserDefaults.standard.set(true, forKey: key)
+        Diagnostics.record("readable cities renamed=\(renamed.count)")
     }
 
     private enum Recorded { case none, more, stopped }
@@ -239,10 +266,11 @@ final class PlaceTagger {
 
     private static func applyNames(of item: MKMapItem, address: MKAddressRepresentations, to stay: Stay) {
         stay.country = address.regionName
-        stay.city = CityName.normalized(cityName: address.cityName,
-                                        shortContext: address.cityWithContext(.short),
-                                        countryCode: address.region?.identifier,
-                                        regionName: address.regionName)
+        stay.city = CityName.readable(CityName.normalized(cityName: address.cityName,
+                                                          shortContext: address.cityWithContext(.short),
+                                                          countryCode: address.region?.identifier,
+                                                          regionName: address.regionName),
+                                      at: stay.location)
         stay.region = address.cityWithContext
         stay.street = CityName.street(item.address?.shortAddress, name: item.name, city: address.cityName)
     }
@@ -500,6 +528,63 @@ final class PlaceTagger {
                     < PlaceCategory.rankingScore($1.0.pointOfInterestCategory, distance: $1.1) }?.0
     }
 
+    /// Spots known only by their city (what photos bring in) get the place or street they
+    /// were at, a few at a time when a page listing them opens, so Apple's limit on lookups
+    /// holds; the rest wait for the next time. Each group is one spot's visits.
+    func nameSpots(_ groups: [[Stay]], limit: Int = 24) async {
+        var queue = Array(groups.prefix(limit))
+        var named = 0
+        var waits = 0
+        while !queue.isEmpty, !Task.isCancelled {
+            let group = queue[0]
+            guard let stay = group.max(by: { $0.arrival < $1.arrival }), !Self.isGone(stay),
+                  let request = MKReverseGeocodingRequest(location: stay.location) else { queue.removeFirst(); continue }
+            request.preferredLocale = appLocale
+            do {
+                let item = try await request.mapItems.first
+                queue.removeFirst()
+                guard let item else { continue }
+                let poi = await nearestPointOfInterest(around: stay.location, radius: 60, filter: .includingAll,
+                                                       excluding: PlaceCategory.utilityCategories)
+                let street = Self.spotStreet(item)
+                for visit in group where !Self.isGone(visit) && visit.placeName == nil && visit.customName == nil {
+                    if let poi, let name = poi.name {
+                        visit.placeName = name
+                        if visit.categoryRaw == nil { visit.categoryRaw = poi.pointOfInterestCategory?.rawValue }
+                    }
+                    if visit.street == nil { visit.street = street }
+                }
+                named += 1
+                if named % 4 == 0 { try? context.save() }
+                try? await Task.sleep(for: .milliseconds(1200))
+            } catch let error as NSError where Self.isThrottled(error) {
+                // Apple asked for a pause: wait while the page is still open, a few times at most.
+                waits += 1
+                guard waits <= 4 else { break }
+                try? await Task.sleep(for: .seconds(20))
+            } catch {
+                queue.removeFirst()
+            }
+        }
+        try? context.save()
+        Diagnostics.record("named \(named) spots, \(queue.count) left")
+    }
+
+    /// The street a spot was on, without the city in front ("西安市 含元路 342 号" reads
+    /// "含元路 342 号" on the city's page); nil when the lookup gave no more than the country,
+    /// province or city ("中国四川"), which would name nothing.
+    static func spotStreet(_ item: MKMapItem) -> String? {
+        let address = item.addressRepresentations
+        let city = address?.cityName
+        guard var street = CityName.street(item.address?.shortAddress, name: item.name, city: city)?
+            .trimmingCharacters(in: .whitespaces), !street.isEmpty else { return nil }
+        if let city, street.hasPrefix(city), street.count > city.count {
+            street = String(street.dropFirst(city.count)).trimmingCharacters(in: .whitespaces)
+        }
+        let wider = [address?.cityWithContext(.full), address?.cityWithContext, address?.regionName, city].compactMap { $0 }
+        return wider.contains { $0.contains(street) } ? nil : street
+    }
+
     /// Retries stays that failed earlier, e.g. after the user was offline abroad.
     func retryFailed() {
         let failed = TagState.failed.rawValue
@@ -586,6 +671,21 @@ enum CityName {
             name = words.dropLast().joined(separator: " ")
         }
         return name
+    }
+
+    /// A name the app's language can show. A local name in a script it can't ("อ.ถลาง",
+    /// what Apple gives for Phuket's airport) gives way to the well-known city nearby ("普吉");
+    /// with none near, the name stays as it is.
+    static func readable(_ name: String?, at location: CLLocation) -> String? {
+        guard let name, !isReadable(name), let city = WorldCities.near(location) else { return name }
+        return ContentText.pick(city.chinese, city.english)
+    }
+
+    /// Chinese characters in a Chinese app, those or kana in a Japanese one, Latin letters
+    /// otherwise (Thai, Arabic or Cyrillic in an English app can't be read either).
+    static func isReadable(_ name: String) -> Bool {
+        if appLocalization.hasPrefix("zh") || appLocalization == "ja" { return CityNames.fitsAppLanguage(name) }
+        return name.unicodeScalars.allSatisfy { !$0.properties.isAlphabetic || $0.value < 0x0250 || (0x1E00...0x1EFF).contains($0.value) }
     }
 
     private static let tokyoNames: Set<String> = ["Tokyo", "東京", "東京都", "东京", "东京都", "도쿄", "도쿄도"]

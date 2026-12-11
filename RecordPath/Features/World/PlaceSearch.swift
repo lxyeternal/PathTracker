@@ -16,7 +16,9 @@ struct PlaceVisits: Identifiable, Hashable {
     let name: String
     let visits: [Stay]
 
-    var id: String { name + (latest.city ?? "") }
+    /// Its name alone isn't enough: two shops of one chain, or two spots known only by their
+    /// city, share a name and are still different places.
+    var id: String { "\(name)|\(latest.city ?? "")|\(first.id.uuidString)" }
     var latest: Stay { visits.max { $0.arrival < $1.arrival }! }
     var first: Stay { visits.min { $0.arrival < $1.arrival }! }
     var totalTime: TimeInterval { visits.reduce(0) { $0 + $1.duration } }

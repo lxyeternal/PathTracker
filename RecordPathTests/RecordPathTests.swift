@@ -313,6 +313,30 @@ struct RoundTwoTests {
         #expect(groups.count == 2)
         #expect(groups.contains { $0.visits.count == 2 })
         #expect(PlaceVisits.around(a, in: [a, b, c]).visits.count == 2)
+        // Two places of one name are still two rows in a list.
+        #expect(Set(groups.map(\.id)).count == 2)
+        // A spot named only after its city isn't listed on the city's page.
+        let photo = Stay(arrival: base, coordinate: .init(latitude: 30.66, longitude: 104.06))
+        photo.city = "成都市"
+        let street = stay("核桃堰路", 30.67, 104.07, arrival: base, hours: 1, in: context)
+        street.city = "成都市"
+        #expect(CityDetailView.isOnlyTheCity(PlaceVisits.group([photo])[0], city: "成都市"))
+        #expect(CityDetailView.isOnlyTheCity(PlaceVisits(name: "成都", visits: [street]), city: "成都市"))
+        #expect(!CityDetailView.isOnlyTheCity(PlaceVisits.group([street])[0], city: "成都市"))
+    }
+
+    @MainActor @Test func aDayOpenedFromATripLeadsBackToIt() {
+        let navigator = AppNavigator()
+        let today = navigator.day
+        navigator.section = .trips
+        navigator.show(day: Date(timeIntervalSince1970: 1_790_000_000))
+        #expect(navigator.section == .today && navigator.origin == .trips)
+        navigator.goBack()
+        #expect(navigator.section == .trips && navigator.origin == nil && navigator.day == today)
+        // Leaving by another tab forgets the way back.
+        navigator.show(day: Date(timeIntervalSince1970: 1_790_000_000))
+        navigator.section = .stats
+        #expect(navigator.origin == nil)
     }
 
     @Test func speedFormatting() {
@@ -2160,5 +2184,61 @@ struct VisaFreeTests {
     @Test func noOtherPassportHasAList() {
         #expect(VisaFree.destinations(for: "FR").isEmpty)
         #expect(VisaFree.updated != nil)
+    }
+}
+
+struct TripPromptTests {
+    private let home = CLLocation(latitude: 30.66, longitude: 104.06) // 成都
+    private let base = Date(timeIntervalSince1970: 1_796_000_000)
+
+    private func stay(_ code: String, _ city: String, _ lat: Double, _ lon: Double, hour: Double) -> Stay {
+        let stay = Stay(arrival: base.addingTimeInterval(hour * 3600), coordinate: .init(latitude: lat, longitude: lon))
+        stay.departure = stay.arrival.addingTimeInterval(1800)
+        stay.countryCode = code
+        stay.city = city
+        return stay
+    }
+
+    @Test func aTripStartsOnLandingNotInTheCityBefore() {
+        let kl = stay("MY", "吉隆坡", 3.14, 101.69, hour: 9)
+        let airport = stay("MY", "Sepang", 2.74, 101.70, hour: 14)
+        let phuket = stay("TH", "อ.ถลาง", 8.11, 98.31, hour: 18)
+        let beach = stay("TH", "普吉", 7.89, 98.30, hour: 19)
+        guard case .start(_, let first, _)? = TripSuggestionCard.prompt(stays: [kl, airport, phuket, beach], home: home, open: nil) else {
+            Issue.record("no prompt"); return
+        }
+        #expect(first === phuket)
+    }
+
+    @Test func landingInAnotherCountryOffersTheNextTrip() {
+        let trip = Trip(title: "Sepang之旅", startDate: base.addingTimeInterval(-86_400))
+        let airport = stay("MY", "Sepang", 2.74, 101.70, hour: 14)
+        let phuket = stay("TH", "อ.ถลาง", 8.11, 98.31, hour: 18)
+        guard case .moveOn(_, let city, let landed)? = TripSuggestionCard.prompt(stays: [airport, phuket], home: home, open: trip) else {
+            Issue.record("no prompt"); return
+        }
+        #expect(landed === phuket)
+        #expect(city == ContentText.pick("普吉", "Phuket"))
+        // A flight within one country is the same trip.
+        let penang = stay("MY", "槟城", 5.41, 100.33, hour: 18)
+        #expect(TripSuggestionCard.prompt(stays: [airport, penang], home: home, open: trip) == nil)
+    }
+
+    @Test func homeAgainOffersToEndTheTrip() {
+        let trip = Trip(title: "曼谷之旅", startDate: base.addingTimeInterval(-3 * 86_400))
+        let bangkok = stay("TH", "曼谷", 13.75, 100.50, hour: 8)
+        let landed = stay("CN", "成都", 30.57, 103.95, hour: 14)
+        let flat = stay("CN", "成都", 30.66, 104.06, hour: 16)
+        guard case .end(_, let arrived)? = TripSuggestionCard.prompt(stays: [bangkok, landed, flat], home: home, open: trip) else {
+            Issue.record("no prompt"); return
+        }
+        #expect(arrived === landed)
+    }
+
+    @Test func aCityInAScriptTheAppCantShowTakesTheKnownName() {
+        let airport = CLLocation(latitude: 8.11, longitude: 98.31)
+        #expect(CityName.readable("อ.ถลาง", at: airport) == ContentText.pick("普吉", "Phuket"))
+        // Nowhere near a known city, the name stays.
+        #expect(CityName.readable("อ.ถลาง", at: CLLocation(latitude: 16.0, longitude: 103.0)) == "อ.ถลาง")
     }
 }

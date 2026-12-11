@@ -12,6 +12,18 @@ What changed in each version of Waytrace: what's new, what was adjusted and what
 
 - The Visa Wallet has Visa-Free Destinations: for the nationality chosen in Settings, every country and region the passport enters without a visa. The card is the colour of your passport cover, with a world map on it and the open places picked out in foil. Inside, they are grouped by continent and searchable, each with how many days a visit may last; where a travel authorisation (such as ESTA or the UK ETA) or an online arrival card (such as MDAC or TDAC) is needed first, it says so under the name. Passports of China, Taiwan, Hong Kong, Macao, the United States, Japan, Singapore and Malaysia are covered, and the list follows a change of nationality.
 
+**Changed**
+
+- A day opened from Trips, Places or Stats now has a Back to Trips (or Back to Places, Back to Stats) button at the bottom that returns to the page you came from; the previous and next day arrows work as before.
+- Places You've Been on a city's page is listed in full, with nothing folded away, and a place visited once opens straight on that visit.
+- When you fly to another country during a trip, Today asks whether to close that trip here and start a new one from landing; back home, it asks whether to end the trip, with the way back counted in. Nothing ends until you tap.
+
+**Fixed**
+
+- Opening a city in Places sometimes listed Places You've Been as a single row with the city's own name (say, Chengdu), followed by a large gap, with the places only one level further in. Each place now has its own row. Spots found in photos, known at first only by their city, are looked up street by street and shop by shop as the city's page is opened; until then they are lit on the map rather than listed as the city again.
+- Start Trip, tapped while away, now begins the trip when you arrived in that city, not with the same day's route through the country or city before.
+- For some places Apple gives only the local-script name (around Phuket's airport, "อ.ถลาง"), so places and trip names showed up in Thai. Near a well-known city its name in your language is used instead ("Phuket"), and places already recorded and trips named after them are renamed too.
+
 ## 1.1.3 · 2026-12-10
 
 **Added**

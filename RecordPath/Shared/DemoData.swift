@@ -391,6 +391,41 @@ extension DemoData {
         try? context.save()
     }
 
+    /// Today away, for trying the trip card: "start" a morning in Kuala Lumpur and an evening
+    /// landed in Phuket; "moveOn" the same with a trip already open; "end" back home in Shanghai
+    /// from Bangkok with one open.
+    @MainActor
+    static func tripPrompt(_ kind: String, in context: ModelContext) {
+        let today = Calendar.current.startOfDay(for: Date())
+        try? context.delete(model: Stay.self, where: #Predicate { $0.arrival >= today })
+        try? context.delete(model: Trip.self, where: #Predicate { $0.endDate == nil })
+        let now = Date()
+        func add(_ city: String, _ code: String, _ lat: Double, _ lon: Double, hoursAgo: Double, for hours: Double?) {
+            let stay = Stay(arrival: now.addingTimeInterval(-hoursAgo * 3600), coordinate: .init(latitude: lat, longitude: lon))
+            stay.departure = hours.map { stay.arrival.addingTimeInterval($0 * 3600) }
+            stay.city = city
+            stay.countryCode = code
+            stay.country = Locale.current.localizedString(forRegionCode: code)
+            stay.tagState = .tagged
+            context.insert(stay)
+        }
+        if kind == "end" {
+            add("曼谷", "TH", 13.75, 100.50, hoursAgo: 9, for: 3)
+            add("上海", "CN", pudong.coordinate.latitude, pudong.coordinate.longitude, hoursAgo: 2, for: 0.5)
+            add("上海", "CN", home.coordinate.latitude, home.coordinate.longitude, hoursAgo: 1, for: nil)
+        } else {
+            add("吉隆坡", "MY", 3.14, 101.69, hoursAgo: 9, for: 3)
+            add("Sepang", "MY", 2.74, 101.70, hoursAgo: 4, for: 1.5)
+            add("อ.ถลาง", "TH", 8.11, 98.31, hoursAgo: 1, for: nil)
+        }
+        if kind != "start" {
+            let trip = Trip(title: kind == "end" ? "曼谷之旅" : "Sepang 雪兰莪州之旅", startDate: now.addingTimeInterval(-3 * 86_400))
+            trip.coverEmoji = "🧳"
+            context.insert(trip)
+        }
+        try? context.save()
+    }
+
     /// A morning in Singapore yesterday: a stop at Raffles Place, then the MRT to Bishan, which
     /// underground left only a fix at each end.
     @MainActor
