@@ -77,12 +77,16 @@ final class MotionClassifier {
         /// Faster than this on the way (450 km/h) is a plane even without airports at the
         /// ends: the fastest maglev tops out below it.
         static let onlyByAir: Double = 125
+        /// Nobody flies less than this (20 km). A "flight" shorter than that is the GPS
+        /// jumping: two fixes a few hundred metres apart, a fraction of a second between them.
+        static let shortestFlight: Double = 20_000
     }
 
     static let vehicles: Set<MovementMode> = [.cycling, .automotive, .subway, .train]
     static let fastRail = Tuning.fastRail
     static let fastStretch = Tuning.fastStretch
     static let onlyByAir = Tuning.onlyByAir
+    static let shortestFlight = Tuning.shortestFlight
 
     func legs(of points: [TrackPoint]) async -> [Leg] {
         guard let first = points.first, let last = points.last, points.count >= 2 else {
@@ -235,7 +239,7 @@ final class MotionClassifier {
         let said = chipModes(for: points, readings: sorted)
         let speeds = windowSpeeds(points)
         let labels = labels(for: points, said: said, speeds: speeds)
-        var runs = runs(of: labels)
+        var runs = withoutJumps(runs(of: labels), points: points)
         runs = withoutPauses(runs, points: points)
         runs = merged(runs, points: points)
         runs = checked(runs, said: said, speeds: speeds)
@@ -492,6 +496,17 @@ final class MotionClassifier {
         return runs
     }
 
+    /// Plane-fast stretches too short to be a flight are the GPS jumping, not a plane: they
+    /// count as stops, so they go to the walk or ride around them.
+    static func withoutJumps(_ runs: [Run], points: [TrackPoint]) -> [Run] {
+        runs.map { run in
+            guard run.mode == .flying else { return run }
+            let end = min(run.range.upperBound + 1, points.count - 1)
+            let distance = TrackPoint.distance(of: Array(points[run.range.lowerBound...end]))
+            return distance < Tuning.shortestFlight ? Run(range: run.range, mode: .unknown) : run
+        }
+    }
+
     /// Folds legs too short to be a real change into a neighbour, the shortest first, until
     /// every leg left is a real one.
     static func merged(_ runs: [Run], points: [TrackPoint]) -> [Run] {
@@ -561,7 +576,8 @@ final class MotionClassifier {
     /// Fixes as fast as a plane are a flight only between two airports, or faster than
     /// anything on rails; otherwise it was a fast train.
     static func isFlight(_ points: [TrackPoint], betweenAirports: Bool) -> Bool {
-        betweenAirports || (windowSpeeds(points).max() ?? 0) >= Tuning.onlyByAir
+        guard TrackPoint.distance(of: points) >= Tuning.shortestFlight else { return false }
+        return betweenAirports || (windowSpeeds(points).max() ?? 0) >= Tuning.onlyByAir
     }
 
     /// How a long way with no fixes in between (the phone in flight mode, or off) was

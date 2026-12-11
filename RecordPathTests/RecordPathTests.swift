@@ -341,6 +341,8 @@ struct RoundTwoTests {
 
     @Test func speedFormatting() {
         #expect(Format.speed(10).contains("36"))
+        // The same short unit in every language, so it fits beside the other figures.
+        #expect(Format.speed(10).hasSuffix(" km/h"))
     }
 }
 
@@ -1456,6 +1458,35 @@ struct TravelModeTests {
         #expect(legs.map(\.mode) == [.walking, .automotive, .walking])
         // Legs meet at a shared point, so the line stays unbroken.
         for (a, b) in zip(legs, legs.dropFirst()) { #expect(a.points.last == b.points.first) }
+    }
+
+    @Test func aGPSJumpIsNotAFlight() {
+        // Two fixes 428 m apart, a fraction of a second between them: 42,000 km/h on paper.
+        let a = point(7.8961, 98.2960, 0, speed: 0)
+        let b = TrackPoint(latitude: 7.8923, longitude: 98.2953, altitude: 10, speed: 0, accuracy: 5,
+                           timestamp: a.timestamp.addingTimeInterval(0.037))
+        #expect(MotionClassifier.legs(of: [a, b], readings: []).map(\.mode) == [.walking])
+        #expect(!MotionClassifier.isFlight([a, b], betweenAirports: true))
+    }
+
+    @Test func aJumpInTheMiddleOfAWalkStaysAWalk() {
+        var points = track([(300, 1.3)])
+        let last = points[points.count - 1]
+        // The GPS leaps 500 m between two fixes 0.1 s apart, then the walk goes on from there.
+        points.append(TrackPoint(latitude: last.latitude, longitude: last.longitude + 0.0045, altitude: 10, speed: 0,
+                                 accuracy: 5, timestamp: last.timestamp.addingTimeInterval(0.1)))
+        let lon = points[points.count - 1].longitude, time = points[points.count - 1].timestamp
+        for i in 1...60 {
+            points.append(TrackPoint(latitude: 1.34, longitude: lon + Double(i) * 1.3 * 5 / 111_320, altitude: 10, speed: 1.3,
+                                     accuracy: 5, timestamp: time.addingTimeInterval(Double(i) * 5)))
+        }
+        #expect(MotionClassifier.legs(of: points, readings: []).map(\.mode) == [.walking])
+    }
+
+    @Test func aLongFastFlightIsStillAFlight() {
+        // 250 m/s for 10 minutes: 150 km.
+        let points = track([(600, 250)])
+        #expect(MotionClassifier.legs(of: points, readings: []).map(\.mode) == [.flying])
     }
 
     @Test func speedOverrulesAMotionChipThatSaysWalking() {

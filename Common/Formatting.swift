@@ -23,10 +23,9 @@ enum Format {
         return formatter.string(from: max(interval, 60)) ?? ""
     }
 
+    /// "13.6 km/h" in every language: "公里/时" is too wide to sit beside other figures.
     static func speed(_ metersPerSecond: Double) -> String {
-        Measurement(value: metersPerSecond * 3.6, unit: UnitSpeed.kilometersPerHour)
-            .formatted(.measurement(width: .abbreviated, usage: .asProvided,
-                                    numberFormatStyle: .number.precision(.fractionLength(1))).locale(appLocale))
+        (metersPerSecond * 3.6).formatted(.number.precision(.fractionLength(1)).locale(appLocale)) + " km/h"
     }
 
     /// "6'05\" /km".

@@ -477,6 +477,7 @@ final class LocationEngine {
     func refreshState() {
         Task {
             await splitRecentLegs()
+            repairShortFlights()
             await rejoinRecentJourneys()
         }
         validateActiveTrip()
@@ -672,6 +673,29 @@ final class LocationEngine {
         Diagnostics.record("legs split=\(split) of \(chunks.count)")
     }
 
+    /// "Flights" of a few hundred metres saved before short ones were ruled out: the GPS
+    /// jumped between two fixes a moment apart. Each takes the way of travelling of the
+    /// stretch just before it, or a walk. Ways set by hand are left as they are.
+    private func repairShortFlights() {
+        let key = "tracks.shortFlightsRepaired.v1"
+        guard !UserDefaults.standard.bool(forKey: key) else { return }
+        UserDefaults.standard.set(true, forKey: key)
+        let flying = MovementMode.flying.rawValue
+        let flights = (try? context.fetch(FetchDescriptor<TrackChunk>(predicate: #Predicate { $0.modeRaw == flying }))) ?? []
+        var repaired = 0
+        for chunk in flights where chunk.distance < MotionClassifier.shortestFlight && !ManualModes.isMarked(chunk) {
+            let start = chunk.startDate, since = start.addingTimeInterval(-30 * 60)
+            var before = FetchDescriptor<TrackChunk>(predicate: #Predicate { $0.endDate <= start && $0.endDate > since && $0.modeRaw != flying },
+                                                     sortBy: [SortDescriptor(\.endDate, order: .reverse)])
+            before.fetchLimit = 1
+            chunk.modeRaw = ((try? context.fetch(before).first)?.mode ?? .walking).rawValue
+            repaired += 1
+        }
+        guard repaired > 0 else { return }
+        try? context.save()
+        Diagnostics.record("short flights repaired=\(repaired)")
+    }
+
     // MARK: Flights
 
     /// A fix far from where we last were, sooner than anything on the ground could get there,
@@ -774,7 +798,10 @@ final class LocationEngine {
             // The chip's word counts only where it fits the speed: on a plane it often feels a bicycle.
             let said = journey?.mode.flatMap { MotionClassifier.plausible($0, speed: speed) ? $0 : .automotive }
             let mode: MovementMode
-            if distance >= Tuning.flightDistance || speed >= MotionClassifier.onlyByAir {
+            if speed >= MotionClassifier.onlyByAir, distance < MotionClassifier.shortestFlight {
+                // Plane-fast over a short way: the times are wrong, not the way of travelling.
+                mode = said ?? (drove ? .automotive : .walking)
+            } else if distance >= Tuning.flightDistance || speed >= MotionClassifier.onlyByAir {
                 // A long way with nothing in between: a flight when it ran from one airport
                 // to another, else a train at train speeds and a drive below them.
                 async let leftAirport = TransitStations.isNearAirport(from)
