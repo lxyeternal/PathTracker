@@ -3,7 +3,8 @@ line under it on the app's own night sky, a soft light of that screen's colour b
 the screen below in a thin bezel.
 
     python3 AppStore/tools/frame.py <shots dir> <out dir> <zh|zh-Hant|en|ja>
-Shots are 1.png ... 8.png in the order below."""
+Shots are 1.png ... 8.png in the order below; any missing are skipped."""
+import os
 import random
 import sys
 from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
@@ -114,6 +115,9 @@ def centered(draw, y, text, size, headline, fill, limit=1180):
     draw.text(((W - draw.textlength(text, font=f)) / 2, y), text, font=f, fill=fill)
 
 for i, (title, line) in enumerate(CAPTIONS[LANG], start=1):
+    # Only the shots present are framed, so a few can be retaken without the rest.
+    if not os.path.exists(f"{SRC}/{i}.png"):
+        continue
     canvas = sky(GLOWS[i - 1], i).convert("RGBA")
     d = ImageDraw.Draw(canvas)
     centered(d, 168, title, 108, True, (255, 255, 255))

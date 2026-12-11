@@ -25,25 +25,25 @@ enum DemoData {
 
     private static let poi = MKPointOfInterestCategory.self
 
-    private static let home = Place(name: "静安公寓", coordinate: .init(latitude: 31.2245, longitude: 121.4466),
+    private static let home = Place(name: "静安公寓", coordinate: .init(latitude: 31.2264, longitude: 121.4420),
                                     category: nil, city: "上海", country: "中国", code: "CN")
-    private static let school = Place(name: "复旦大学邯郸校区", coordinate: .init(latitude: 31.2989, longitude: 121.5016),
+    private static let school = Place(name: "复旦大学邯郸校区", coordinate: .init(latitude: 31.3009, longitude: 121.4972),
                                       category: poi.university.rawValue, city: "上海", country: "中国", code: "CN")
-    private static let cafe = Place(name: "Manner Coffee", coordinate: .init(latitude: 31.2968, longitude: 121.5122),
+    private static let cafe = Place(name: "Manner Coffee", coordinate: .init(latitude: 31.2988, longitude: 121.5078),
                                     category: poi.cafe.rawValue, city: "上海", country: "中国", code: "CN")
-    private static let gym = Place(name: "江湾体育场", coordinate: .init(latitude: 31.3046, longitude: 121.5121),
+    private static let gym = Place(name: "江湾体育场", coordinate: .init(latitude: 31.3066, longitude: 121.5077),
                                    category: poi.stadium.rawValue, city: "上海", country: "中国", code: "CN", landmark: true)
-    private static let bund = Place(name: "外滩", coordinate: .init(latitude: 31.2400, longitude: 121.4900),
+    private static let bund = Place(name: "外滩", coordinate: .init(latitude: 31.2420, longitude: 121.4855),
                                     category: poi.landmark.rawValue, city: "上海", country: "中国", code: "CN", landmark: true)
-    private static let park = Place(name: "世纪公园", coordinate: .init(latitude: 31.2155, longitude: 121.5465),
+    private static let park = Place(name: "世纪公园", coordinate: .init(latitude: 31.2176, longitude: 121.5422),
                                     category: poi.park.rawValue, city: "上海", country: "中国", code: "CN", landmark: true)
-    private static let mall = Place(name: "静安嘉里中心", coordinate: .init(latitude: 31.2240, longitude: 121.4530),
+    private static let mall = Place(name: "静安嘉里中心", coordinate: .init(latitude: 31.2259, longitude: 121.4484),
                                     category: poi.store.rawValue, city: "上海", country: "中国", code: "CN")
 
-    private static let cafeTalk = Place(name: "Manner Coffee", coordinate: .init(latitude: 31.2968, longitude: 121.5122),
+    private static let cafeTalk = Place(name: "Manner Coffee", coordinate: .init(latitude: 31.2988, longitude: 121.5078),
                                         category: poi.cafe.rawValue, city: "上海", country: "中国", code: "CN",
                                         note: "和导师聊了论文的第二章，下周前把图重画一遍。")
-    private static let bundPhoto = Place(name: "外滩", coordinate: .init(latitude: 31.2400, longitude: 121.4900),
+    private static let bundPhoto = Place(name: "外滩", coordinate: .init(latitude: 31.2420, longitude: 121.4855),
                                          category: poi.landmark.rawValue, city: "上海", country: "中国", code: "CN", landmark: true,
                                          fromPhotos: true)
 
@@ -63,27 +63,27 @@ enum DemoData {
                                        category: poi.landmark.rawValue, city: "京都", country: "日本", code: "JP", landmark: true)
     private static let kiyomizu = Place(name: "清水寺", coordinate: .init(latitude: 34.9949, longitude: 135.7850),
                                         category: poi.landmark.rawValue, city: "京都", country: "日本", code: "JP", landmark: true)
-    private static let pudong = Place(name: "浦东国际机场", coordinate: .init(latitude: 31.1443, longitude: 121.8083),
+    private static let pudong = Place(name: "浦东国际机场", coordinate: .init(latitude: 31.1464, longitude: 121.8040),
                                       category: poi.airport.rawValue, city: "上海", country: "中国", code: "CN")
     private static let narita = Place(name: "成田国际机场", coordinate: .init(latitude: 35.7720, longitude: 140.3929),
                                       category: poi.airport.rawValue, city: "成田", country: "日本", code: "JP")
 
-    private static let hangzhouStation = Place(name: "杭州东站", coordinate: .init(latitude: 30.2910, longitude: 120.2130),
+    private static let hangzhouStation = Place(name: "杭州东站", coordinate: .init(latitude: 30.2934, longitude: 120.2085),
                                                category: poi.publicTransport.rawValue, city: "杭州", country: "中国", code: "CN",
                                                region: "中国浙江杭州")
-    private static let westLake = Place(name: "西湖", coordinate: .init(latitude: 30.2470, longitude: 120.1480),
+    private static let westLake = Place(name: "西湖", coordinate: .init(latitude: 30.2493, longitude: 120.1433),
                                         category: poi.landmark.rawValue, city: "杭州", country: "中国", code: "CN", landmark: true,
                                         region: "中国浙江杭州")
-    private static let lingyin = Place(name: "灵隐寺", coordinate: .init(latitude: 30.2410, longitude: 120.1010),
+    private static let lingyin = Place(name: "灵隐寺", coordinate: .init(latitude: 30.2433, longitude: 120.0962),
                                        category: poi.landmark.rawValue, city: "杭州", country: "中国", code: "CN", landmark: true,
                                        region: "中国浙江杭州", altitude: 40)
-    private static let beigao = Place(name: "北高峰", coordinate: .init(latitude: 30.2475, longitude: 120.0930),
+    private static let beigao = Place(name: "北高峰", coordinate: .init(latitude: 30.2498, longitude: 120.0882),
                                       category: poi.nationalPark.rawValue, city: "杭州", country: "中国", code: "CN", landmark: true,
                                       region: "中国浙江杭州", altitude: 314)
-    private static let forbiddenCity = Place(name: "故宫博物院", coordinate: .init(latitude: 39.9163, longitude: 116.3972),
+    private static let forbiddenCity = Place(name: "故宫博物院", coordinate: .init(latitude: 39.9149, longitude: 116.3910),
                                              category: poi.museum.rawValue, city: "北京", country: "中国", code: "CN", landmark: true,
                                              region: "中国北京北京")
-    private static let daxing = Place(name: "北京大兴国际机场", coordinate: .init(latitude: 39.5098, longitude: 116.4105),
+    private static let daxing = Place(name: "北京大兴国际机场", coordinate: .init(latitude: 39.5085, longitude: 116.4043),
                                       category: poi.airport.rawValue, city: "北京", country: "中国", code: "CN", region: "中国北京北京")
 
     @MainActor
@@ -117,9 +117,9 @@ enum DemoData {
                         (school, 8.6, 11.8, .subway),
                         (cafeTalk, 12.0, 12.9, .walking),
                         (bundPhoto, 13.9, 15.5, .subway),
-                        (mall, 16.2, 17.5, .automotive),
+                        (mall, 16.0, 17.0, .automotive),
                         (gym, 18.1, 19.0, .cycling),
-                        (home, 19.7, 24, .cycling)]
+                        (home, 19.9, 24, .cycling)]
             } else if offset == 3 {
                 // A morning run along the Bund before class, recorded on its own.
                 plan = [(home, 0, 6.3, .walking),
@@ -134,8 +134,8 @@ enum DemoData {
                         (school, 8.6, 12.1, .automotive),
                         (cafe, 12.3, 13.2, .walking),
                         (school, 13.4, 17.4, .walking),
-                        (gym, 17.6, 18.8, .walking),
-                        (home, 19.5, 24, .cycling)]
+                        (gym, 17.6, 18.7, .walking),
+                        (home, 19.6, 24, .cycling)]
             }
             carry = write(day: day, plan: plan, carry: carry, in: context, using: &generator)
             if offset == 3 {
@@ -300,8 +300,12 @@ enum DemoData {
             guard arrival < now else { break }
 
             if let (from, left) = previous, left < arrival {
-                let points = route(from: from.coordinate, to: place.coordinate, start: left, end: min(arrival, now),
-                                   altitudes: (from.altitude, place.altitude), jitter: mode == .flying ? 0 : 6, using: &generator)
+                let streets = mode == .flying ? nil
+                    : DemoRoutes.path(from: from.coordinate, to: place.coordinate, walking: [.walking, .running, .cycling].contains(mode))
+                let points = streets.map { along($0, start: left, end: min(arrival, now), altitudes: (from.altitude, place.altitude),
+                                                 using: &generator) }
+                    ?? route(from: from.coordinate, to: place.coordinate, start: left, end: min(arrival, now),
+                             altitudes: (from.altitude, place.altitude), jitter: mode == .flying ? 0 : 6, using: &generator)
                 for start in stride(from: 0, to: points.count, by: 380) {
                     let slice = Array(points[max(0, start - 1)..<min(start + 380, points.count)])
                     if slice.count > 1 { context.insert(TrackChunk(points: slice, mode: mode, tripID: nil)) }
@@ -333,7 +337,37 @@ enum DemoData {
         return last
     }
 
-    /// A gently curving path between two places with a point every ~25 m.
+    /// The streets Apple Maps (or OpenStreetMap) takes between two places, walked at an even
+    /// pace with a point every ~25 m and a few metres of GPS wobble, as a phone would record them.
+    private static func along(_ path: [CLLocationCoordinate2D], start: Date, end: Date, altitudes: (Double, Double),
+                              using generator: inout SystemRandomNumberGenerator) -> [TrackPoint] {
+        let locations = path.map { CLLocation(latitude: $0.latitude, longitude: $0.longitude) }
+        var marks = [0.0]
+        for i in 1..<locations.count { marks.append(marks[i - 1] + locations[i].distance(from: locations[i - 1])) }
+        let total = marks.last ?? 0
+        let duration = end.timeIntervalSince(start)
+        let count = max(2, min(Int(total / 25), 3000))
+        var points: [TrackPoint] = []
+        var segment = 1
+        for i in 0...count {
+            let t = Double(i) / Double(count), at = total * t
+            while segment < marks.count - 1, marks[segment] < at { segment += 1 }
+            let a = path[segment - 1], b = path[min(segment, path.count - 1)]
+            let span = marks[min(segment, marks.count - 1)] - marks[segment - 1]
+            let f = span > 0 ? (at - marks[segment - 1]) / span : 0
+            let coordinate = CLLocationCoordinate2D(latitude: a.latitude + (b.latitude - a.latitude) * f,
+                                                    longitude: a.longitude + (b.longitude - a.longitude) * f)
+                .jittered(by: i == 0 || i == count ? 0 : 3, using: &generator)
+            let altitude = altitudes.0 + (altitudes.1 - altitudes.0) * t + Double.random(in: -1.5...1.5, using: &generator)
+            points.append(TrackPoint(latitude: coordinate.latitude, longitude: coordinate.longitude, altitude: altitude,
+                                     speed: total / max(duration, 1), accuracy: 6,
+                                     timestamp: start.addingTimeInterval(duration * t)))
+        }
+        return points
+    }
+
+    /// A gently curving path between two places with a point every ~25 m: flights, and any leg
+    /// with no streets on file.
     private static func route(from: CLLocationCoordinate2D, to: CLLocationCoordinate2D, start: Date, end: Date,
                               altitudes: (Double, Double), jitter: Double,
                               using generator: inout SystemRandomNumberGenerator) -> [TrackPoint] {
