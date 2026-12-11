@@ -104,6 +104,7 @@ The file is named `Waytrace-Timeline-YYYY-MM-DD.json` and currently has `schemaV
 </p>
 
 - **Past trips found for you**: runs of days more than 80 km from home, saved as a trip in one tap.
+- **Asked when you land** (from 1.1.4): away from home, Today offers to start a trip from when you arrived in that city; flying to another country mid-trip, it offers to close that trip and start a new one from landing; back home, it offers to end the trip, with the way back counted in. Nothing changes until you tap.
 - A trip gathers those days' routes, places and photos; add notes, export GPX, make a share card or a postcard.
 - Hikes, runs and rides can be recorded on their own at high precision, with Apple Watch recording heart rate and saving a workout.
 - **Workouts** (from 1.1.0): the hikes, walks, runs and rides you record and those imported from Health are kept together on the Trips page, with how many, how far and how long at the top and filters for the kind and the year.
@@ -176,6 +177,7 @@ The visas in your passport, stacked like cards in Apple Wallet, each showing how
 - **Point and it's read**: aim the camera at a visa page and its country, type, entries, length of stay and dates are read live, with a torch if you need it. The two machine-readable lines are corrected field by field and checked against their check digits for the number, birth date and expiry; a few agreeing frames settle it, and the name is checked against the one printed above. Or read it from a photo, or type it in.
 - **Leaf through it like Wallet**: tap a card and it rises to the top while the rest settle into a pile below; tilt the phone and it leans with a slow glint of light. Its back shows the days left as a ring and the details in a grid.
 - **The sums done for you**: the Schengen 90/180 rule worked out from the days you've actually been there; how many times each visa has been used and for how long; a warning when your passport has under six months left. Reminders 90, 30 and 7 days before anything runs out.
+- **Visa-free destinations** (from 1.1.4): for the nationality set in Settings, every country and region the passport enters without a visa. The card is the colour of the passport cover, with the open places picked out in foil on a world map; inside they're grouped by continent and searchable, each with how many days a visit may last and any travel authorisation or online arrival card needed first. Passports of China, Taiwan, Hong Kong, Macao, the United States, Japan, Singapore and Malaysia are covered.
 - Visas live only in your own iCloud; reading happens on your iPhone, and nothing from the camera or your photos is saved or uploaded.
 
 ---
