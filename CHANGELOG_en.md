@@ -6,6 +6,12 @@ What changed in each version of Waytrace: what's new, what was adjusted and what
 
 ---
 
+## Next version
+
+**Fixed**
+
+- With nationality left on “Automatic (where you've spent the most time)” and no passport in the visa folder, the visa folder showed no visa-free destinations. On automatic it now uses the country you've spent the most time in, so if you're mostly in China it shows where a Chinese passport goes without a visa.
+
 ## 1.1.4 · 2026-12-11
 
 **Added**

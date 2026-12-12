@@ -42,9 +42,10 @@ enum VisaFree {
         data.flatMap { try? Date($0.updated, strategy: .iso8601.year().month().day()) }
     }
 
-    /// The passport the person holds: the nationality they chose, or the one in the wallet.
+    /// The passport the person holds: the nationality they chose, the one in the wallet, or,
+    /// with nationality left on automatic, the country they've spent the most time in.
     @MainActor static var passport: String? {
-        Nationality.code ?? TravelDocuments.shared.passport?.country
+        Nationality.code ?? TravelDocuments.shared.passport?.country ?? PlaceSummaries.shared.stamps.home
     }
 
     /// "Chinese Passport": China's own name for its passport rather than the region's, which
