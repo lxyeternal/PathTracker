@@ -123,6 +123,8 @@ final class LocationEngine {
         static let chunkMaxPoints = 400
         static let chunkMaxDuration: TimeInterval = 20 * 60
         static let gapBreak: TimeInterval = 10 * 60
+        /// Coarse fixes come only every few hundred metres, so a longer silence ends a track.
+        static let coarseGapBreak: TimeInterval = 30 * 60
         /// Faster than this between two fixes, outside of a plane, is a GPS jump.
         static let maxGroundSpeed: CLLocationSpeed = 75
         static let coarseAccuracy: CLLocationAccuracy = 250
@@ -998,6 +1000,11 @@ final class LocationEngine {
         }
         guard !usesLiveUpdates, isRecording else { return }
         for location in locations where location.horizontalAccuracy > 0 && location.horizontalAccuracy <= Tuning.coarseAccuracy {
+            // Long enough with nothing new and the phone sat still: the last fix of the evening
+            // isn't joined to the first of the morning as a journey through the night.
+            if let last = pendingPoints.last, location.timestamp.timeIntervalSince(last.timestamp) > Tuning.coarseGapBreak {
+                flushChunk(carryOver: false)
+            }
             currentLocation = location
             noteFlight(to: location)
             lastAcceptedLocation = nil

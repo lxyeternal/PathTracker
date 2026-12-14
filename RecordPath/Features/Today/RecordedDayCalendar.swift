@@ -295,10 +295,13 @@ struct RecordedDayCalendar: View {
             let from = max(stay.arrival, start), to = min(stay.departure ?? Date(), end)
             return CalendarDiary.Place(name: stay.displayName, arrival: stay.arrival, duration: max(to.timeIntervalSince(from), 0))
         }
-        let chunks = FetchDescriptor<TrackChunk>(predicate: #Predicate { $0.endDate >= start && $0.startDate < end })
-        let distance = ((try? context.fetch(chunks)) ?? []).reduce(0) {
-            $0 + CalendarDiary.share(of: $1.distance, from: $1.startDate, to: $1.endDate, in: day)
-        }
+        // Counted as the day's page counts it: a journey on the day it set off, whole.
+        let from = start.addingTimeInterval(-Timeline.dayReach), to = end.addingTimeInterval(Timeline.dayReach)
+        let nearbyStays = FetchDescriptor<Stay>(predicate: #Predicate { $0.arrival < to && ($0.departure ?? to) > from })
+        let chunks = FetchDescriptor<TrackChunk>(predicate: #Predicate { $0.endDate >= from && $0.startDate < to },
+                                                 sortBy: [SortDescriptor(\.startDate)])
+        let distance = Timeline.day(day, stays: (try? context.fetch(nearbyStays)) ?? [], chunks: (try? context.fetch(chunks)) ?? [])
+            .chunks.reduce(0) { $0 + $1.distance }
         glance = [3, 2, 1].map { CalendarDiary.glance(places: places, distance: distance, limit: $0) }.removingDuplicates()
     }
 

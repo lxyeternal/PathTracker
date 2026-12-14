@@ -134,12 +134,4 @@ enum CalendarDiary {
         if distance >= 50 { parts.append(Format.distance(distance)) }
         return parts.joined(separator: " · ")
     }
-
-    /// The day's share of a track that may run past midnight on either side.
-    static func share(of distance: Double, from start: Date, to end: Date, in day: DateInterval) -> Double {
-        let length = end.timeIntervalSince(start)
-        guard length > 0 else { return day.contains(start) ? distance : 0 }
-        let inside = min(end, day.end).timeIntervalSince(max(start, day.start))
-        return distance * min(max(inside / length, 0), 1)
-    }
 }

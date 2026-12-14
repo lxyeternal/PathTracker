@@ -131,11 +131,4 @@ struct CalendarDiaryTests {
         #expect(CalendarDiary.glance(places: [], distance: 0).isEmpty)
         #expect(CalendarDiary.glance(places: [], distance: 3_000) == Format.distance(3_000))
     }
-
-    @Test func distanceShareCountsOnlyTheDaysPart() {
-        let interval = calendar.dateInterval(of: .day, for: day(11, 13, hour: 12))!
-        // A two-hour drive across midnight: half on each day.
-        #expect(CalendarDiary.share(of: 100, from: day(11, 13, hour: 23), to: day(11, 14, hour: 1), in: interval) == 50)
-        #expect(CalendarDiary.share(of: 100, from: day(11, 14, hour: 9), to: day(11, 14, hour: 10), in: interval) == 0)
-    }
 }

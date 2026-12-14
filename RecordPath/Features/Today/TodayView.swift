@@ -163,8 +163,10 @@ struct DayContentView: View {
     @Environment(LocationEngine.self) private var engine
     @Environment(ActivityProvider.self) private var activityProvider
     @Environment(\.placeTagger) private var tagger
+    /// Stays and tracks from some hours either side of the day, so a journey over midnight is
+    /// seen whole and shown on the day it set off.
     @Query private var candidateStays: [Stay]
-    @Query private var chunks: [TrackChunk]
+    @Query private var nearbyChunks: [TrackChunk]
     @State private var activity: DailyActivity?
     @State private var selectedStay: Stay?
     @State private var selectedMove: MoveSelection?
@@ -193,32 +195,33 @@ struct DayContentView: View {
     init(day: Date) {
         self.day = day
         let interval = Calendar.current.dayInterval(for: day)
-        let start = interval.start, end = interval.end
+        let start = interval.start.addingTimeInterval(-Timeline.dayReach), end = interval.end.addingTimeInterval(Timeline.dayReach)
         // Stays can begin days earlier (a long hotel stay); an open one has no departure yet.
         _candidateStays = Query(filter: #Predicate<Stay> { $0.arrival < end && ($0.departure ?? end) > start },
                                 sort: \Stay.arrival)
-        _chunks = Query(filter: #Predicate<TrackChunk> { $0.endDate >= start && $0.startDate < end },
-                        sort: \TrackChunk.startDate)
+        _nearbyChunks = Query(filter: #Predicate<TrackChunk> { $0.endDate >= start && $0.startDate < end },
+                              sort: \TrackChunk.startDate)
     }
 
     private var interval: DateInterval { Calendar.current.dayInterval(for: day) }
     private var isToday: Bool { Calendar.current.isDateInToday(day) }
 
+    /// The stays that touch the day: a night at home shows on both days it spans.
     private var stays: [Stay] {
-        candidateStays.filter { ($0.departure ?? Date()) > interval.start }
+        let day = interval
+        return candidateStays.filter { $0.arrival < day.end && ($0.departure ?? Date()) > day.start }
     }
 
-    private var entries: [TimelineEntry] { Timeline.entries(stays: stays, chunks: chunks) }
-    /// The day's share of each track: one that runs past midnight counts on each day for its part.
+    /// The day's visits and the journeys that set off on it, whole.
+    private var timeline: (entries: [TimelineEntry], chunks: [TrackChunk]) {
+        Timeline.day(interval, stays: candidateStays, chunks: nearbyChunks)
+    }
+    private var entries: [TimelineEntry] { timeline.entries }
+    /// The tracks drawn for the day: its journeys, all of a journey that went on past midnight.
+    private var chunks: [TrackChunk] { timeline.chunks }
+    /// A journey counts in full on the day it set off, like its row in the timeline.
     private var trackedDistance: Double {
-        let day = interval
-        let tracked = chunks.reduce(0) { total, chunk in
-            let length = chunk.endDate.timeIntervalSince(chunk.startDate)
-            guard length > 0 else { return total + chunk.distance }
-            let inside = min(chunk.endDate, day.end).timeIntervalSince(max(chunk.startDate, day.start))
-            return total + chunk.distance * min(max(inside / length, 0), 1)
-        }
-        return tracked + (isToday ? TrackPoint.distance(of: engine.pendingPoints) : 0)
+        chunks.reduce(0) { $0 + $1.distance } + (isToday ? TrackPoint.distance(of: engine.pendingPoints) : 0)
     }
 
     /// Of the cards that can sit above the timeline, the one with most to say today.

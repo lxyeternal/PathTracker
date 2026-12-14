@@ -6,7 +6,7 @@ What changed in each version of Waytrace: what's new, what was adjusted and what
 
 ---
 
-## 1.1.5
+## 1.1.5 · 2026-12-14
 
 **Added**
 
@@ -46,6 +46,8 @@ What changed in each version of Waytrace: what's new, what was adjusted and what
 - The app could close unexpectedly when the Today page picked a new echo card.
 - On a day's full-screen map, a location-arrow button sat in the status bar's corner next to the battery, and did nothing when looking at an earlier day. It now shows only when today is being recorded and the map shows where you are, and sits below the buttons at the top, like the compass. The route is also framed between the top buttons and the summary at the bottom, no longer under the summary.
 - With nationality left on “Automatic (where you've spent the most time)” and no passport in the visa folder, the visa folder showed no visa-free destinations. On automatic it now uses the country you've spent the most time in, so if you're mostly in China it shows where a Chinese passport goes without a visa.
+- A journey that set off late in the evening and arrived after midnight was counted on the next day, so a new day opened with last night's walk. A journey now belongs to the day it set off, shown whole, with its route and distance; a night at home or in a hotel still shows on both days, so the morning shows where you set off from.
+- In battery saver mode, the last location of the evening and the first of the morning were joined into a journey through the night. Locations more than half an hour apart are no longer joined.
 
 ## 1.1.4 · 2026-12-11
 

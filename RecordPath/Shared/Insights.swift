@@ -88,6 +88,37 @@ enum Timeline {
         return entries.sorted { $0.start < $1.start }
     }
 
+    /// One day's page: the visits that touch it, a night at home on both days, and the journeys
+    /// that set off on it, whole, even when they arrive after midnight; with the tracks those
+    /// journeys and the day's other bits of movement were drawn from. Pass what was recorded
+    /// for some hours either side, so a journey over midnight can be seen whole and placed.
+    static func day(_ interval: DateInterval, stays: [Stay], chunks: [TrackChunk], now: Date = Date())
+        -> (entries: [TimelineEntry], chunks: [TrackChunk]) {
+        let all = entries(stays: stays, chunks: chunks)
+        var inMoves = Set<ObjectIdentifier>(), kept = Set<ObjectIdentifier>()
+        let shown = all.filter { entry in
+            switch entry {
+            case .stay(let first, let rest):
+                return first.arrival < interval.end && ((rest.last ?? first).departure ?? now) > interval.start
+            case .move(let move):
+                let ids = move.chunks.map(ObjectIdentifier.init)
+                inMoves.formUnion(ids)
+                guard interval.contains(move.start), move.start < interval.end else { return false }
+                kept.formUnion(ids)
+                return true
+            }
+        }
+        // Bits too short to be a journey are drawn on the day they were recorded.
+        let tracks = chunks.filter { chunk in
+            let id = ObjectIdentifier(chunk)
+            return kept.contains(id) || (!inMoves.contains(id) && chunk.startDate >= interval.start && chunk.startDate < interval.end)
+        }
+        return (shown, tracks)
+    }
+
+    /// How far either side of a day to look for a journey over midnight.
+    static let dayReach: TimeInterval = 12 * 3600
+
     /// How long recording can stop between two visits and still be one journey. Longer than
     /// this with no visit in between and recording was off, not paused at a kerb.
     static let journeyGap: TimeInterval = 45 * 60

@@ -1831,6 +1831,34 @@ struct TravelModeTests {
         #expect(Timeline.entries(stays: [], chunks: [first, evening]).count == 2)
     }
 
+    @Test func aJourneyOverMidnightStaysWholeOnTheDayItSetOff() {
+        func walk(from start: Double, seconds: Int) -> TrackChunk {
+            let points = (0...(seconds / 5)).map { point(1.34, 103.68 + (start + Double($0) * 5) * 1.3 / 111_320, start + Double($0) * 5, speed: 1.3) }
+            return TrackChunk(points: points, mode: .walking, tripID: nil)
+        }
+        let base = Date(timeIntervalSince1970: 1_800_000_000)
+        let first = DateInterval(start: base, duration: 86_400), second = DateInterval(start: base.addingTimeInterval(86_400), duration: 86_400)
+        // Out at 23:50, saved in two parts either side of midnight, home at 00:30.
+        let late = walk(from: 86_400 - 600, seconds: 1200), afterMidnight = walk(from: 86_400 + 600, seconds: 1200)
+        let home = Stay(arrival: base.addingTimeInterval(86_400 + 1800), coordinate: CLLocationCoordinate2D(latitude: 1.34, longitude: 103.7))
+        home.departure = base.addingTimeInterval(86_400 + 8 * 3600)
+        let morning = walk(from: 86_400 + 8 * 3600, seconds: 1200)
+        let chunks = [late, afterMidnight, morning]
+
+        let evening = Timeline.day(first, stays: [home], chunks: chunks, now: base.addingTimeInterval(3 * 86_400))
+        let moves = evening.entries.compactMap { if case .move(let move) = $0 { move } else { nil } }
+        #expect(moves.count == 1)
+        #expect(moves.first?.chunks.count == 2)
+        #expect(evening.chunks.count == 2)
+        #expect(evening.entries.count == 1)
+
+        // The next day starts from the night at home and doesn't show the walk again.
+        let next = Timeline.day(second, stays: [home], chunks: chunks, now: base.addingTimeInterval(3 * 86_400))
+        #expect(next.entries.count == 2)
+        guard case .stay = next.entries.first else { Issue.record("no stay first"); return }
+        #expect(next.chunks.map(ObjectIdentifier.init) == [ObjectIdentifier(morning)])
+    }
+
     @Test func twoMovesFromTheSameMomentAreTwoRows() {
         // A ride from home and a slow gap drawn from the same departure: each is its own row,
         // and the list must not take one for the other.
