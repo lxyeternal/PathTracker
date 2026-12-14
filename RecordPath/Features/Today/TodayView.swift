@@ -182,6 +182,18 @@ struct DayContentView: View {
     @State private var mapRecentre = 0
     @State private var memories: [OnThisDayCard.Memory] = []
     @Namespace private var mapNamespace
+    @Query(filter: #Predicate<Trip> { $0.endDate == nil }, sort: \Trip.startDate, order: .reverse) private var openTrips: [Trip]
+    @AppStorage("tripSuggestion.dismissed") private var tripDismissedKey = ""
+    /// Where the page is scrolled, read only by the map at its top so the rest isn't redrawn.
+    @State private var scroll = PageScroll()
+    /// The timeline entry being read, lit on the map; settles a moment after scrolling.
+    @State private var focusID: String?
+    @State private var focusTask: Task<Void, Never>?
+
+    static let heroHeight: CGFloat = 460
+    /// How small the map gets while the timeline is read under it.
+    static let heroCollapsed: CGFloat = 330
+    static let space = "dayPage"
 
     init(day: Date) {
         self.day = day
@@ -214,35 +226,59 @@ struct DayContentView: View {
         return tracked + (isToday ? TrackPoint.distance(of: engine.pendingPoints) : 0)
     }
 
+    /// Of the cards that can sit above the timeline, the one with most to say today.
+    private var todayCard: TodayCard {
+        let prompt = TripSuggestionCard.prompt(stays: stays, home: home, open: openTrips.first { !$0.isRecording })
+        return TodayCard.pick(tripSuggestion: prompt.map { $0.key != tripDismissedKey } ?? false, onThisDay: !memories.isEmpty)
+    }
+
     var body: some View {
+        let entries = entries
         ScrollView {
-            hero
-            VStack(alignment: .leading, spacing: 14) {
-                if isToday {
-                    TrackingStatusCard()
-                    TripSuggestionCard(todayStays: stays, home: home)
-                    EchoCard()
-                    if !memories.isEmpty {
-                        OnThisDayCard(memories: memories)
-                            .transition(.move(edge: .top).combined(with: .opacity))
+            VStack(spacing: 0) {
+                PinnedHero(scroll: scroll, height: Self.heroHeight, collapsed: Self.heroCollapsed) { progress in
+                    hero(progress: progress)
+                }
+                .zIndex(1)
+                VStack(alignment: .leading, spacing: 14) {
+                    if isToday {
+                        TrackingStatusCard()
+                        switch todayCard {
+                        case .tripSuggestion: TripSuggestionCard(todayStays: stays, home: home)
+                        case .onThisDay:
+                            OnThisDayCard(memories: memories)
+                                .transition(.move(edge: .top).combined(with: .opacity))
+                        case .echo: EchoCard()
+                        }
+                    }
+
+                    if entries.isEmpty {
+                        emptyTimeline
+                    } else {
+                        timelineHeader
+                        TimelineList(entries: newestFirst ? entries.reversed() : entries, day: day, newestFirst: newestFirst,
+                                     onSelect: { selectedStay = $0 }, onSelectMove: { selectedMove = $0 },
+                                     space: Self.space, onFrame: { scroll.frames[$0] = $1 })
+                            .id(photoAccess)
+                        if let summary = eveningSummary(entries) { summaryLine(summary) }
+                        if photoAccess == .notDetermined && !photosOffered { photosCard }
                     }
                 }
-
-                if entries.isEmpty {
-                    emptyTimeline
-                } else {
-                    timelineHeader
-                    TimelineList(entries: newestFirst ? entries.reversed() : entries, day: day, newestFirst: newestFirst,
-                                 onSelect: { selectedStay = $0 }, onSelectMove: { selectedMove = $0 })
-                        .id(photoAccess)
-                    if photoAccess == .notDetermined && !photosOffered { photosCard }
-                }
+                .padding(.horizontal)
+                .padding(.top, 6)
+                .padding(.bottom, 24)
             }
-            .padding(.horizontal)
-            .padding(.top, 6)
-            .padding(.bottom, 24)
+            .coordinateSpace(.named(Self.space))
         }
         .scrollIndicators(.hidden)
+        .onScrollGeometryChange(for: PageScroll.Geometry.self) {
+            PageScroll.Geometry(offset: $0.contentOffset.y + $0.contentInsets.top, height: $0.containerSize.height)
+        } action: { _, geometry in
+            scroll.offset = geometry.offset
+            scroll.height = geometry.height
+            follow()
+        }
+        .onChange(of: entries.map(\.id)) { scroll.frames = scroll.frames.filter { id, _ in entries.contains { $0.id == id } } }
         // The map runs up under the title and the status bar.
         .ignoresSafeArea(.container, edges: .top)
         // Stays put while the page scrolls, so the title never sits on the route or a card.
@@ -292,7 +328,7 @@ struct DayContentView: View {
 
     /// The day as a picture: its map from edge to edge in the dark, the way travelled a line of
     /// light, fading into the page with how far it went written over the fade.
-    private var hero: some View {
+    private func hero(progress: CGFloat) -> some View {
         ZStack(alignment: .bottom) {
             Group {
                 // Two fingers pinch and move it where it is; a tap opens it full screen.
@@ -301,10 +337,10 @@ struct DayContentView: View {
                 TrackMap(chunks: chunks, stays: stays, livePoints: isToday ? engine.pendingPoints : [],
                          interactive: false, showsUser: isToday && engine.activity == .moving,
                          mapStyle: .standard(elevation: .flat, emphasis: .muted, pointsOfInterest: .excludingAll), glow: true,
-                         twoFingers: true, moved: $mapMoved, recentre: mapRecentre)
+                         twoFingers: true, moved: $mapMoved, recentre: mapRecentre, focus: mapFocus)
                     // The route is framed in the clear middle, below the title and above the figures.
                     .safeAreaPadding(.top, 104)
-                    .safeAreaPadding(.bottom, 110)
+                    .safeAreaPadding(.bottom, 110 - 70 * progress)
                     .overlay(Color.black.opacity(0.08).allowsHitTesting(false))
                     .simultaneousGesture(TapGesture().onEnded {
                         opensReplay = false
@@ -322,7 +358,8 @@ struct DayContentView: View {
                 LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: Color(.systemBackground).opacity(0.66), location: 0.4),
                                        .init(color: Color(.systemBackground).opacity(0.94), location: 0.74),
                                        .init(color: Color(.systemBackground), location: 1)], startPoint: .top, endPoint: .bottom)
-                    .frame(height: 160)
+                    // Shorter once the figures have gone, so the small map keeps its route.
+                    .frame(height: 160 - 90 * progress)
             }
             .allowsHitTesting(false)
 
@@ -362,12 +399,77 @@ struct DayContentView: View {
             }
             .padding(.horizontal, 20)
             .padding(.bottom, 10)
+            // While the timeline is read under the map, the figures step aside for the route.
+            .opacity(1 - min(progress * 1.6, 1))
+            .allowsHitTesting(progress < 0.5)
         }
-        .frame(height: 460)
         .clipped()
         // Read here so the map, built as it opens, sees the choice just made and not the last one.
         .onChange(of: opensReplay) {}
         .animation(.smooth(duration: 0.25), value: mapMoved)
+    }
+
+    /// The place or the way being read, as the map should light it.
+    private var mapFocus: TrackMap.Focus? {
+        guard let focusID, let entry = entries.first(where: { $0.id == focusID }) else { return nil }
+        switch entry {
+        case .stay(let stay, let rest):
+            return TrackMap.Focus(stays: Set(([stay] + rest).map(\.persistentModelID)))
+        case .move(let move):
+            return TrackMap.Focus(chunks: Set(move.chunks.map(\.persistentModelID)))
+        }
+    }
+
+    /// Picks the entry crossing a line a third of the way down the part of the screen below
+    /// the map, and lights it once the page has stayed on it a moment: a quick flick past
+    /// a few places doesn't set the map flickering.
+    private func follow() {
+        let candidate: String?
+        if scroll.offset < 40 {
+            candidate = nil
+        } else {
+            let top = max(Self.heroHeight - scroll.offset, Self.heroCollapsed)
+            let probe = scroll.offset + top + (scroll.height - top) / 3
+            candidate = TimelineFocus.entry(frames: scroll.frames, probe: probe)
+        }
+        guard candidate != focusID else { focusTask?.cancel(); focusTask = nil; return }
+        focusTask?.cancel()
+        focusTask = Task {
+            try? await Task.sleep(for: .milliseconds(candidate == nil ? 150 : 350))
+            guard !Task.isCancelled else { return }
+            withAnimation(.smooth(duration: 0.5)) { focusID = candidate }
+        }
+    }
+
+    /// The day's figures for the line that closes it, once it's evening or the day is over.
+    private func eveningSummary(_ entries: [TimelineEntry]) -> EveningSummary? {
+        guard EveningSummary.isDue(day: day) else { return nil }
+        let visits = stays.map {
+            EveningSummary.Visit(start: $0.arrival, end: $0.departure ?? Date(), coordinate: $0.coordinate, isHome: $0.category == .home)
+        }
+        let moves = entries.compactMap { entry -> DateInterval? in
+            if case .move(let move) = entry, move.end > move.start { return DateInterval(start: move.start, end: move.end) }
+            return nil
+        }
+        return EveningSummary.make(visits: visits, moves: moves, day: interval)
+    }
+
+    /// One quiet line under the day: where it went and how long it spent out.
+    private func summaryLine(_ summary: EveningSummary) -> some View {
+        let out = summary.timeOut.map { Format.duration(EveningSummary.rounded($0)) }
+        let text: String = switch (isToday, out) {
+        case (true, let out?): String(localized: "今天去了 \(summary.places) 个地方，在外面度过了 \(out)", bundle: .appLanguage)
+        case (false, let out?): String(localized: "这一天去了 \(summary.places) 个地方，在外面度过了 \(out)", bundle: .appLanguage)
+        case (true, nil): String(localized: "今天去了 \(summary.places) 个地方", bundle: .appLanguage)
+        case (false, nil): String(localized: "这一天去了 \(summary.places) 个地方", bundle: .appLanguage)
+        }
+        return Text(verbatim: text)
+            .font(.subheadline)
+            .foregroundStyle(.secondary)
+            .frame(maxWidth: .infinity)
+            .multilineTextAlignment(.center)
+            .padding(.top, 14)
+            .padding(.horizontal, 8)
     }
 
     /// How far the day went, large, and under it the steps and the places. Distance is the
@@ -464,6 +566,39 @@ struct DayContentView: View {
             Text(isToday ? "带着手机出发吧，停留超过几分钟的地方会出现在这里。" : "这一天没有记录到轨迹或停留。")
         }
         .padding(.vertical, 24)
+    }
+}
+
+/// Where the day's page is scrolled, and where each timeline entry sits on it. Only the
+/// offset is watched, by the map; the rest is read when needed.
+@Observable
+final class PageScroll {
+    var offset: CGFloat = 0
+    @ObservationIgnored var height: CGFloat = 0
+    @ObservationIgnored var frames: [String: ClosedRange<CGFloat>] = [:]
+
+    struct Geometry: Equatable {
+        let offset: CGFloat
+        let height: CGFloat
+    }
+}
+
+/// The day's map at the top of its page: it shrinks as the page scrolls, then stays, so the
+/// route is still in view beside the part of the timeline being read. Pulled down, it grows.
+private struct PinnedHero<Content: View>: View {
+    let scroll: PageScroll
+    let height: CGFloat
+    let collapsed: CGFloat
+    @ViewBuilder let content: (CGFloat) -> Content
+
+    var body: some View {
+        let offset = scroll.offset
+        let shown = max(collapsed, height - offset)
+        let progress = min(max(offset / (height - collapsed), 0), 1)
+        content(progress)
+            .frame(height: shown)
+            .offset(y: offset)
+            .frame(height: height, alignment: .top)
     }
 }
 

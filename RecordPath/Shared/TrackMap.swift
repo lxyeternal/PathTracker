@@ -1,5 +1,6 @@
 import SwiftUI
 import MapKit
+import SwiftData
 
 /// Draws tracks (colored by how they were travelled) and stays on a map.
 struct TrackMap: View {
@@ -25,6 +26,13 @@ struct TrackMap: View {
     var moved: Binding<Bool>?
     /// Changes to put the whole route back in view.
     var recentre = 0
+    /// One part of the day lit up, the rest dimmed: the place or the way the page is reading.
+    var focus: Focus?
+
+    struct Focus: Equatable {
+        var stays: Set<PersistentIdentifier> = []
+        var chunks: Set<PersistentIdentifier> = []
+    }
 
     @State private var position: MapCameraPosition = .automatic
     @State private var lines: [Line] = []
@@ -80,15 +88,27 @@ struct TrackMap: View {
         return (shown, stays.filter { $0.arrival <= replay }, head)
     }
 
+    /// Lines (by their index among the chunks) that the focus lights; nil when nothing is focused.
+    private var litLines: Set<Int>? {
+        guard let focus else { return nil }
+        return Set(chunks.indices.filter { focus.chunks.contains(chunks[$0].persistentModelID) })
+    }
+
     var body: some View {
         let drawn = drawn
+        let lit = litLines
         return Map(position: $position, interactionModes: interactive ? .all : twoFingers ? [.pan, .zoom] : []) {
             ForEach(pastLines.indices, id: \.self) { index in
                 MapPolyline(coordinates: pastLines[index].coordinates(.city))
                     .stroke(Color.primary.opacity(0.22), style: StrokeStyle(lineWidth: 3, lineCap: .round, lineJoin: .round))
             }
             ForEach(drawn.lines) { line in
-                if glow {
+                if glow, let lit, !lit.contains(line.id) {
+                    // Away from the part being read: a faint thread, no glow.
+                    MapPolyline(coordinates: line.coordinates)
+                        .stroke(Self.light.opacity(0.28), style: StrokeStyle(lineWidth: 2.2, lineCap: .round, lineJoin: .round,
+                                                                             dash: line.inferred ? [0.5, 6] : []))
+                } else if glow {
                     MapPolyline(coordinates: line.coordinates)
                         .stroke(Self.light.opacity(0.16), style: StrokeStyle(lineWidth: 14, lineCap: .round, lineJoin: .round))
                     MapPolyline(coordinates: line.coordinates)
@@ -107,7 +127,7 @@ struct TrackMap: View {
             }
             if livePoints.count > 1, replay == nil {
                 MapPolyline(coordinates: livePoints.map(\.coordinate.onMap))
-                    .stroke(glow ? Self.light : .green,
+                    .stroke(glow ? Self.light.opacity(lit == nil ? 1 : 0.3) : .green,
                             style: StrokeStyle(lineWidth: glow ? 2.6 : 4.5, lineCap: .round, lineJoin: .round, dash: [1, 7]))
             }
             ForEach(drawn.stays) { stay in
@@ -119,11 +139,19 @@ struct TrackMap: View {
                             // A place on the line of light: a bead of the same light, ringed.
                             // A place shown on its own, with no way to or from it, is larger.
                             let alone = chunks.isEmpty && stays.count == 1
+                            let focused = focus?.stays.contains(stay.persistentModelID) == true
+                            let dimmed = focus != nil && !focused
                             Circle().fill(Self.light)
                                 .frame(width: alone ? 13 : 9, height: alone ? 13 : 9)
                                 .overlay(Circle().stroke(.white.opacity(0.9), lineWidth: alone ? 2 : 1.5))
                                 .background(Circle().fill(Self.light.opacity(0.28)).frame(width: alone ? 40 : 24, height: alone ? 40 : 24))
                                 .background(Circle().fill(Self.light.opacity(alone ? 0.12 : 0)).frame(width: 76, height: 76))
+                                // The place being read wears a wider ring of light; the others step back.
+                                .background(Circle().fill(Self.light.opacity(focused && !alone ? 0.18 : 0)).frame(width: 48, height: 48))
+                                .scaleEffect(focused && !alone ? 1.25 : 1)
+                                .opacity(dimmed ? 0.35 : 1)
+                                .animation(.smooth(duration: 0.5), value: focused)
+                                .animation(.smooth(duration: 0.5), value: dimmed)
                         } else {
                             PlaceIcon(category: stay.category, isLandmark: stay.isLandmark, size: interactive ? 30 : 22)
                                 .overlay(Circle().stroke(.white, lineWidth: 2))
