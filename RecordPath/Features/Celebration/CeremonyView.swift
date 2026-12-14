@@ -45,7 +45,8 @@ struct CeremonyView: View {
                 }
                 Spacer(minLength: 0)
                 Button {
-                    items.forEach(Celebrations.shared.finish)
+                    // The one on screen has been seen; the ones after it wait in the passport.
+                    Celebrations.shared.close(items, shownThrough: index)
                     dismiss()
                 } label: {
                     Image(systemName: "xmark")

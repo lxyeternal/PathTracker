@@ -21,6 +21,10 @@ final class AppNavigator {
     private var today = Calendar.current.startOfDay(for: Date())
 
     init() {
+        #if DEBUG
+        // With -ceremonyWaiting, straight to Footprints, where the passport shows its dot.
+        if ProcessInfo.processInfo.arguments.contains("-ceremonyWaiting") { section = .world }
+        #endif
         for name in [Notification.Name.NSCalendarDayChanged, UIApplication.didBecomeActiveNotification] {
             NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
                 MainActor.assumeIsolated { self?.followTheClock() }

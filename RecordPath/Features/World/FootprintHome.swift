@@ -454,6 +454,7 @@ struct FootprintCollections: View {
     private var mustSee = MustSeeProgress.shared
     private var boxes = BlindBoxStore.shared
     private var summaries = PlaceSummaries.shared
+    private var celebrations = Celebrations.shared
 
     init(book: StampBook) { self.book = book }
 
@@ -538,7 +539,20 @@ struct FootprintCollections: View {
                 .frame(width: 66, height: 46)
                 .shadow(color: .black.opacity(0.5), radius: 6, y: 3)
         } text: {
-            Text("护照与印章").font(.headline).foregroundStyle(.white)
+            HStack(spacing: 7) {
+                Text("护照与印章").font(.headline).foregroundStyle(.white)
+                // Ceremonies closed before they were reached wait inside, marked by a small
+                // gold dot until they're watched.
+                if !celebrations.waiting.isEmpty {
+                    Circle()
+                        .fill(LinearGradient(colors: [Color(red: 1, green: 0.86, blue: 0.5), .orange], startPoint: .top, endPoint: .bottom))
+                        .frame(width: 7, height: 7)
+                        .shadow(color: .orange.opacity(0.6), radius: 3)
+                        .accessibilityLabel(Text("有未观看的印章"))
+                        .transition(.opacity.combined(with: .scale))
+                }
+            }
+            .animation(.smooth, value: celebrations.waiting.isEmpty)
             // Abroad on one line, at home on the next: three counts on one line ran onto a
             // second at its last number.
             VStack(alignment: .leading, spacing: 1) {

@@ -9,6 +9,14 @@ struct StampBookRoute: Hashable {
 /// and a stamp for every city, each pressed the first time it's seen.
 struct StampBookView: View {
     private var summaries = PlaceSummaries.shared
+    private var celebrations = Celebrations.shared
+    /// The waiting ceremonies being watched, as they stood when the row was tapped.
+    @State private var watching: Watching?
+
+    struct Watching: Identifiable {
+        let id = UUID()
+        let items: [Celebrations.Item]
+    }
     private var insights: LightUpInsights {
         var insights = summaries.lightUp
         #if DEBUG
@@ -76,6 +84,37 @@ struct StampBookView: View {
 
     enum Scope: Hashable { case passport, provinces, cities, keepsakes }
 
+    /// Ceremonies closed before they were reached: a quiet line offering to play them.
+    private var waitingRow: some View {
+        Button {
+            watching = Watching(items: celebrations.waiting)
+        } label: {
+            HStack(spacing: 10) {
+                Circle()
+                    .fill(Self.gold)
+                    .frame(width: 7, height: 7)
+                    .shadow(color: .orange.opacity(0.6), radius: 3)
+                Text("有 \(celebrations.waiting.count) 个第一次在等你")
+                    .font(.subheadline)
+                    .foregroundStyle(.primary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.85)
+                Spacer(minLength: 8)
+                Text("观看")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(Self.gold)
+            }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 12)
+            .background(.white.opacity(0.06), in: .rect(cornerRadius: 14, style: .continuous))
+            .contentShape(.rect(cornerRadius: 14, style: .continuous))
+        }
+        .buttonStyle(.plain)
+        .transition(.opacity.combined(with: .move(edge: .top)))
+    }
+
+    private static let gold = LinearGradient(colors: [Color(red: 1, green: 0.86, blue: 0.5), .orange], startPoint: .top, endPoint: .bottom)
+
     /// The province seals are China's: only people from there get the page for them.
     private var showsProvinces: Bool { ExploreProgress.showsChina(home: summaries.stamps.home) }
     private var shownScope: Scope { scope == .provinces && !showsProvinces ? .passport : scope }
@@ -83,6 +122,7 @@ struct StampBookView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
+                if !celebrations.waiting.isEmpty { waitingRow }
                 Picker("范围", selection: Binding(get: { shownScope }, set: { scope = $0 }).animation(.snappy)) {
                     Text("护照").tag(Scope.passport)
                     if showsProvinces { Text("省份").tag(Scope.provinces) }
@@ -103,6 +143,8 @@ struct StampBookView: View {
         }
         .navigationTitle("护照与印章")
         .navigationBarTitleDisplayMode(.inline)
+        .animation(.smooth, value: celebrations.waiting.count)
+        .fullScreenCover(item: $watching) { CeremonyView(items: $0.items) }
         .navigationDestination(item: $openCountry) { CountryDetailView(country: $0) }
         .toolbar {
             if let shareImage, shownScope == .provinces {

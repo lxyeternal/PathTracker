@@ -4,7 +4,9 @@ import Observation
 
 /// Firsts waiting to be celebrated in the app: a new country, province, city or sight, or a
 /// milestone. They usually happen with the phone in a pocket, so they wait here (and in a
-/// notification) until the next time the app is open, then play once.
+/// notification) until the next time the app is open, then play once. A ceremony closed
+/// part-way keeps the ones it never reached: they wait quietly in the passport, marked by a
+/// small gold dot, until they're watched there.
 @MainActor
 @Observable
 final class Celebrations {
@@ -33,6 +35,9 @@ final class Celebrations {
         /// A special stamp: which one and what it prints; a set: its id; a postcard: the trip's id.
         var code: String?
         var value: String?
+        /// Reached the app but not yet watched: its ceremony was closed before getting to it.
+        /// It no longer plays by itself; the passport offers it.
+        var isWaiting: Bool?
 
         var coordinate: CLLocationCoordinate2D? {
             guard let latitude, let longitude else { return nil }
@@ -78,9 +83,11 @@ final class Celebrations {
 
     private(set) var pending: [Item] = []
     private let key = "celebrations.pending"
+    private let defaults: UserDefaults
 
-    private init() {
-        if let data = UserDefaults.standard.data(forKey: key),
+    init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
+        if let data = defaults.data(forKey: key),
            let items = try? JSONDecoder().decode([Item].self, from: data) {
             pending = items
         }
@@ -103,23 +110,59 @@ final class Celebrations {
         save()
     }
 
+    /// A ceremony closed on `items[shown]`: that one and the ones before it were seen and are
+    /// done; the rest wait in the passport instead of playing again by themselves.
+    func close(_ items: [Item], shownThrough shown: Int) {
+        let seen = Set(items.prefix(max(shown + 1, 0)).map(\.id))
+        let unseen = Set(items.dropFirst(max(shown + 1, 0)).map(\.id))
+        pending.removeAll { seen.contains($0.id) }
+        for index in pending.indices where unseen.contains(pending[index].id) { pending[index].isWaiting = true }
+        save()
+    }
+
+    /// New firsts not yet shown: they play the next time the app is in front.
     /// Bigger news first: countries, provinces, milestones, then cities; sights last.
     var ceremonies: [Item] {
-        let order: [Item.Kind] = [.blindBox, .postcard, .country, .set, .special, .province, .milestone, .city, .reunion]
-        return pending.filter(\.isCeremony).sorted {
-            (order.firstIndex(of: $0.kind) ?? 9, $0.date) < (order.firstIndex(of: $1.kind) ?? 9, $1.date)
-        }
+        Self.ordered(pending.filter { $0.isCeremony && $0.isWaiting != true })
     }
+
+    /// Firsts whose ceremony was closed before reaching them, waiting in the passport.
+    var waiting: [Item] {
+        Self.ordered(pending.filter { $0.isCeremony && $0.isWaiting == true })
+    }
+
+    private static let order: [Item.Kind] = [.blindBox, .postcard, .country, .set, .special, .province, .milestone, .city, .reunion]
+
+    private static func rank(_ item: Item) -> Int {
+        item.isCeremony ? order.firstIndex(of: item.kind) ?? order.count : order.count + 1
+    }
+
+    private static func ordered(_ items: [Item]) -> [Item] {
+        items.sorted { (rank($0), $0.date) < (rank($1), $1.date) }
+    }
+
+    static let limit = 12
 
     var nextSight: Item? { pending.first { $0.kind == .sight } }
 
     private func save() {
-        // Old news isn't worth a ceremony: keep at most a dozen.
-        if pending.count > 12 { pending.removeFirst(pending.count - 12) }
-        UserDefaults.standard.set(try? JSONEncoder().encode(pending), forKey: key)
+        // Old news isn't worth a ceremony: keep at most a dozen. The smallest news goes first,
+        // the oldest of it first, so a new country is never pushed out by a run of cities.
+        if pending.count > Self.limit {
+            let dropped = Set(pending.sorted { (Self.rank($0), $1.date) > (Self.rank($1), $0.date) }
+                .prefix(pending.count - Self.limit).map(\.id))
+            pending.removeAll { dropped.contains($0.id) }
+        }
+        defaults.set(try? JSONEncoder().encode(pending), forKey: key)
     }
 
     #if DEBUG
+    /// Everything waiting in the passport, as if the ceremony had been closed straight away.
+    func postponeAll() {
+        for index in pending.indices where pending[index].isCeremony { pending[index].isWaiting = true }
+        save()
+    }
+
     /// One of each, for trying the ceremonies out.
     func addSamples() {
         let now = Date().timeIntervalSince1970

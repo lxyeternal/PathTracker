@@ -131,6 +131,9 @@ final class AppServices {
                 Celebrations.shared.pending.filter { $0.kind != kind }.forEach(Celebrations.shared.finish)
             }
         }
+        // Launched with -ceremonyWaiting as well: the samples as if their ceremony had been
+        // closed at once, waiting in the passport behind its gold dot.
+        if arguments.contains("-ceremonyWaiting") { Celebrations.shared.postponeAll() }
         #endif
         UNUserNotificationCenter.current().delegate = notificationPresenter
         Diagnostics.record(String(format: "launch ready in %.1fs", Date().timeIntervalSince(began)))
