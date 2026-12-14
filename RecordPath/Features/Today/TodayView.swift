@@ -125,19 +125,12 @@ struct TodayView: View {
 private struct DayPickerSheet: View {
     @Binding var day: Date
     @Environment(\.dismiss) private var dismiss
-    @State private var selection: Date
-
-    init(day: Binding<Date>) {
-        _day = day
-        _selection = State(initialValue: day.wrappedValue)
-    }
 
     var body: some View {
         NavigationStack {
-            RecordedDayCalendar(selection: $selection)
+            RecordedDayCalendar(selection: day) { pick($0) }
                 .padding(.horizontal)
                 .frame(maxHeight: .infinity, alignment: .top)
-                .onChange(of: selection) { _, newValue in pick(newValue) }
                 .navigationTitle("选择日期")
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
