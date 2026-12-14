@@ -38,6 +38,8 @@ private struct TripDetailContent: View {
     /// Photos in the library from the trip's days, read on the device.
     @State private var libraryPhotos: [PHAsset] = []
     @State private var showingGallery = false
+    @State private var viewingDayAssets: DayAssets?
+    @State private var viewingDayPosted: DayPosted?
     @Namespace private var namespace
 
     init(trip: Trip) {
@@ -54,33 +56,12 @@ private struct TripDetailContent: View {
 
     private var photos: [TripPhoto] { (trip.photos ?? []).sorted { $0.takenAt < $1.takenAt } }
 
-    private var countries: [String] {
-        stays.compactMap(\.countryCode).removingDuplicates()
-    }
 
     var body: some View {
-        ScrollViewReader { proxy in
-            ScrollView {
-                VStack(alignment: .leading, spacing: 14) {
-                    // The route first, then what it added up to; the photos sit with the notes,
-                    // as the telling of it.
-                    mapCard
-                    if trip.isActive { endButton }
-                    metrics
-                    photosSection(proxy)
-                    if libraryPhotos.isEmpty && photos.isEmpty { addPhotosRow }
-                    notesSection
-                    if !trip.isActive && !stays.isEmpty {
-                        PostcardInvite(trip: trip, stays: stays, chunks: chunks, assets: libraryPhotos)
-                    }
-                    if !trip.isRecording && !stays.isEmpty { daysSection }
-                }
-                .padding(.horizontal)
-                .padding(.bottom, 24)
-            }
+        Group {
+            // A run or a ride keeps its figures first; a trip reads as an album, day by day.
+            if trip.isRecording { workoutPage } else { albumPage }
         }
-        .navigationTitle("\(trip.coverEmoji) \(trip.title)")
-        .navigationBarTitleDisplayMode(.inline)
         .task(id: trip.interval) {
             guard DayPhotos.canRead else { return }
             let interval = trip.interval
@@ -120,6 +101,8 @@ private struct TripDetailContent: View {
         .sheet(isPresented: $showingEdit) { EditTripSheet(trip: trip) }
         .sheet(item: $selectedStay) { StayDetailView(stay: $0) }
         .fullScreenCover(item: $viewingPhoto) { PhotoPager(photos: photos, selection: $0.id) }
+        .fullScreenCover(item: $viewingDayAssets) { AssetPager(assets: $0.assets, selection: $0.id) }
+        .fullScreenCover(item: $viewingDayPosted) { PhotoPager(photos: $0.photos, selection: $0.id) }
         .fullScreenCover(isPresented: $showingMap) {
             DayMapScreen(title: trip.title, chunks: chunks, stays: stays,
                          livePoints: trip.isActive ? engine.pendingPoints : [])
@@ -148,6 +131,239 @@ private struct TripDetailContent: View {
             Text("合并后是\(Self.mergedRange(trip, other))，两段的照片和备注都会留下。")
         }
         .onChange(of: pickerItems) { _, items in importPhotos(items) }
+    }
+
+    private var workoutPage: some View {
+        ScrollViewReader { proxy in
+            ScrollView {
+                VStack(alignment: .leading, spacing: 14) {
+                    mapCard
+                    if trip.isActive { endButton }
+                    metrics
+                    photosSection(proxy)
+                    if libraryPhotos.isEmpty && photos.isEmpty { addPhotosRow }
+                    notesSection
+                    if !trip.isActive && !stays.isEmpty {
+                        PostcardInvite(trip: trip, stays: stays, chunks: chunks, assets: libraryPhotos)
+                    }
+                }
+                .padding(.horizontal)
+                .padding(.bottom, 24)
+            }
+        }
+        .navigationTitle("\(trip.coverEmoji) \(trip.title)")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+
+    // MARK: The album
+
+    private var albumPage: some View {
+        let days = albumDays
+        let spread = dayPhotos(days)
+        return ScrollView {
+            VStack(alignment: .leading, spacing: 30) {
+                cover
+                VStack(alignment: .leading, spacing: 40) {
+                    VStack(alignment: .leading, spacing: 20) {
+                        figures
+                        if trip.isActive { endButton }
+                    }
+                    ForEach(Array(days.enumerated()), id: \.element.id) { index, day in
+                        daySection(day, photos: spread[index])
+                    }
+                    ending
+                }
+                .padding(.horizontal)
+            }
+            .padding(.bottom, 32)
+        }
+        .nightDetailPage(title: "\(trip.coverEmoji) \(trip.title)")
+    }
+
+    /// The places of the trip itself: not the home it left from or came back to.
+    private var albumStays: [Stay] { TripAlbum.stays(candidateStays, in: trip.interval) }
+
+    private var albumDays: [TripAlbumDay] { TripAlbum.days(of: trip.interval, stays: candidateStays) }
+
+    /// The map of where it went, its name over the map's foot, and when and through which cities.
+    private var cover: some View {
+        let tripStays = albumStays
+        let cities = TripAlbum.cities(of: tripStays)
+        return NightHero(title: "\(trip.coverEmoji) \(trip.title)", subtitle: cities.joined(separator: " → "),
+                         recentreLabel: "查看地图", moved: false, onRecentre: {},
+                         accessory: chunks.isEmpty && tripStays.isEmpty ? nil : AnyView(mapButton)) {
+            TrackMap(chunks: chunks, stays: tripStays, livePoints: trip.isActive ? engine.pendingPoints : [], interactive: false,
+                     mapStyle: .standard(elevation: .flat, emphasis: .muted, pointsOfInterest: .excludingAll), glow: true)
+                .allowsHitTesting(false)
+                .overlay {
+                    if chunks.isEmpty && tripStays.isEmpty {
+                        Label(trip.isActive ? "出发后轨迹会出现在这里" : "这段时间没有轨迹", systemImage: "map")
+                            .font(.headline).foregroundStyle(FootprintNight.secondary)
+                    }
+                }
+                .contentShape(.rect)
+                .onTapGesture { if !(chunks.isEmpty && tripStays.isEmpty) { showingMap = true } }
+        } eyebrow: {
+            Text(verbatim: trip.dateRangeText).foregroundStyle(TrackMap.light)
+        }
+        .matchedTransitionSource(id: "trip-map", in: namespace)
+    }
+
+    private var mapButton: some View {
+        Button { showingMap = true } label: {
+            Image(systemName: "arrow.up.left.and.arrow.down.right")
+                .font(.subheadline.weight(.semibold))
+                .frame(width: 44, height: 44)
+                .contentShape(.circle)
+        }
+        .buttonStyle(.plain)
+        .glassEffect(.regular.interactive(), in: .circle)
+        .accessibilityLabel(Text("查看地图"))
+    }
+
+    /// How long, how many cities, how far, and in how many countries when more than one.
+    private var figures: some View {
+        let tripStays = albumStays
+        let countries = TripAlbum.countries(of: tripStays)
+        return HStack(alignment: .top, spacing: 10) {
+            DetailFigure(text: "\(Calendar.current.days(in: trip.interval).count)", label: String(localized: "天数", bundle: .appLanguage))
+            DetailFigure(text: "\(TripAlbum.cities(of: tripStays).count)", label: String(localized: "城市", bundle: .appLanguage))
+            DetailFigure(text: Format.distance(distance), label: String(localized: "距离", bundle: .appLanguage))
+            if countries.count > 1 {
+                DetailFigure(text: "\(countries.count)", label: String(localized: "国家和地区", bundle: .appLanguage))
+            }
+        }
+        .padding(.horizontal, 4)
+        .padding(.top, -8)
+    }
+
+    /// One day: which, when and where, its places in order, and the photos taken that day.
+    private func daySection(_ day: TripAlbumDay, photos: [AlbumPhoto]) -> some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Button { navigator.show(day: day.date) } label: {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(verbatim: String(format: "DAY %02d", day.number))
+                        .font(.caption.weight(.bold))
+                        .tracking(2)
+                        .foregroundStyle(TrackMap.light)
+                    HStack(alignment: .firstTextBaseline, spacing: 6) {
+                        Text(verbatim: day.date.formatted(.dateTime.month().day().weekday(.abbreviated).locale(appLocale)))
+                            .font(.title3.weight(.semibold))
+                            .foregroundStyle(.white)
+                        Image(systemName: "chevron.forward")
+                            .font(.footnote.weight(.semibold))
+                            .foregroundStyle(FootprintNight.tertiary)
+                    }
+                    if !day.cities.isEmpty {
+                        Text(verbatim: day.cities.joined(separator: " → "))
+                            .font(.subheadline)
+                            .foregroundStyle(FootprintNight.secondary)
+                            .lineLimit(2)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .padding(.horizontal, 4)
+            if !day.places.isEmpty { dayPlaces(day) }
+            if !photos.isEmpty { daySpread(photos) }
+        }
+    }
+
+    /// The day's places as on its timeline, one short line each: when, what kind, what.
+    private func dayPlaces(_ day: TripAlbumDay) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            ForEach(day.places) { stay in
+                Button { selectedStay = stay } label: {
+                    HStack(spacing: 12) {
+                        Text(verbatim: stay.arrival >= day.interval.start ? Self.clock(stay.arrival, zone: stay.localTimeZone) : "")
+                            .font(.footnote)
+                            .monospacedDigit()
+                            .foregroundStyle(FootprintNight.secondary)
+                            .frame(width: 44, alignment: .leading)
+                        PlaceMark(category: stay.category, isLandmark: stay.isLandmark, size: 20)
+                            .frame(width: 22, height: 22)
+                        Text(verbatim: stay.displayName)
+                            .font(.subheadline.weight(.medium))
+                            .foregroundStyle(.white)
+                            .lineLimit(1)
+                        Spacer(minLength: 0)
+                    }
+                    .padding(.vertical, 8)
+                    .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .background(alignment: .topLeading) {
+            // The day's line, through the marks.
+            if day.places.count > 1 {
+                Rectangle().fill(TrackMap.light.opacity(0.25))
+                    .frame(width: 1.5)
+                    .padding(.vertical, 19)
+                    .padding(.leading, 44 + 12 + 10.25)
+            }
+        }
+        .padding(.horizontal, 4)
+    }
+
+    /// "08:36", as on the timeline.
+    private static func clock(_ date: Date, zone: TimeZone?) -> String {
+        date.formatted(.verbatim("\(hour: .twoDigits(clock: .twentyFourHour, hourCycle: .zeroBased)):\(minute: .twoDigits)",
+                                 timeZone: zone ?? .current, calendar: .current))
+    }
+
+    private func daySpread(_ photos: [AlbumPhoto]) -> some View {
+        PhotoSpread(count: photos.count) { index, size in
+            switch photos[index] {
+            case .library(let asset): AssetFill(asset: asset, size: size)
+            case .posted(let photo): PhotoThumbnail(photo: photo, square: false, pixels: max(size.width, size.height) * 3)
+            }
+        } open: { index in
+            switch photos[index] {
+            case .library(let asset):
+                viewingDayAssets = DayAssets(id: asset.localIdentifier, assets: photos.compactMap(\.asset))
+            case .posted(let photo):
+                viewingDayPosted = DayPosted(id: photo.id, photos: photos.compactMap(\.posted))
+            }
+        }
+    }
+
+    /// Each day's photos, in the order taken: the library's from that day, and any added by
+    /// hand to the trip or to one of its places.
+    private func dayPhotos(_ days: [TripAlbumDay]) -> [[AlbumPhoto]] {
+        var result = Array(repeating: [AlbumPhoto](), count: days.count)
+        let posted = (photos + albumStays.flatMap { $0.photos ?? [] }).removingDuplicates()
+        let all = posted.map(AlbumPhoto.posted) + libraryPhotos.map(AlbumPhoto.library)
+        for photo in all.sorted(by: { $0.date < $1.date }) {
+            if let index = TripAlbum.dayIndex(for: photo.date, in: days) { result[index].append(photo) }
+        }
+        return result
+    }
+
+    /// After the days: the story in words, all the photos, and the postcard.
+    private var ending: some View {
+        VStack(alignment: .leading, spacing: 24) {
+            notesSection
+            HStack(spacing: 12) {
+                if !libraryPhotos.isEmpty {
+                    Button { showingGallery = true } label: {
+                        Label("\(libraryPhotos.count) 张照片", systemImage: "photo.on.rectangle.angled")
+                    }
+                    .buttonStyle(.glass)
+                }
+                PhotosPicker(selection: $pickerItems, maxSelectionCount: 30, matching: .images) {
+                    Label("添加照片", systemImage: "plus")
+                }
+                .buttonStyle(.glass)
+                if isImporting { ProgressView() }
+            }
+            .font(.subheadline.weight(.semibold))
+            if !trip.isActive && !stays.isEmpty {
+                PostcardInvite(trip: trip, stays: stays, chunks: chunks, assets: libraryPhotos)
+            }
+        }
     }
 
     /// The finished trips just before and just after this one, within a few days of it, that it
@@ -180,50 +396,6 @@ private struct TripDetailContent: View {
         trip.endDate = end
         try? context.save()
         UINotificationFeedbackGenerator().notificationOccurred(.success)
-    }
-
-    /// The trip day by day, each day opening its full timeline.
-    private var tripDays: [(day: Date, stays: [Stay])] {
-        let calendar = Calendar.current
-        let days = calendar.days(in: trip.interval)
-        return days.map { day in
-            let interval = calendar.dayInterval(for: day)
-            return (day, stays.filter { $0.arrival < interval.end && ($0.departure ?? Date()) > interval.start })
-        }
-    }
-
-    private var daysSection: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            SectionHeader(title: "每一天", trailing: "\(tripDays.count) 天")
-            ForEach(Array(tripDays.enumerated()), id: \.offset) { index, entry in
-                VStack(alignment: .leading, spacing: 0) {
-                    Button {
-                        navigator.show(day: entry.day)
-                    } label: {
-                        HStack {
-                            Text("第 \(index + 1) 天").font(.headline)
-                            Text(entry.day.formatted(.dateTime.month().day().weekday(.abbreviated).locale(appLocale)))
-                                .foregroundStyle(.secondary)
-                            Spacer()
-                            Label("当天轨迹", systemImage: "calendar").font(.subheadline).foregroundStyle(.tint)
-                        }
-                        .padding(.horizontal, 16)
-                        .padding(.vertical, 12)
-                        .contentShape(.rect)
-                    }
-                    .buttonStyle(.plain)
-                    if entry.stays.isEmpty {
-                        Text("这一天没有停留记录").font(.subheadline).foregroundStyle(.secondary)
-                            .padding(.horizontal, 16).padding(.bottom, 12)
-                    }
-                    ForEach(entry.stays) { stay in
-                        Button { selectedStay = stay } label: { PlaceRow(stay: stay, timeOnly: true) }.buttonStyle(.plain)
-                    }
-                }
-                .padding(.bottom, 4)
-                .background(.background.secondary, in: .rect(cornerRadius: 14, style: .continuous))
-            }
-        }
     }
 
     private var mapCard: some View {
@@ -294,29 +466,14 @@ private struct TripDetailContent: View {
                 (String(localized: "地点", bundle: .appLanguage), "\(stays.count)")]
     }
 
-    @ViewBuilder
+    /// A run or a ride's figures, as fitness apps show them.
     private var metrics: some View {
-        if trip.isRecording {
-            MetricGrid {
-                MetricTile(title: "距离", value: Format.distance(distance),
-                           symbol: "point.topright.arrow.triangle.backward.to.point.bottomleft.scurvepath", tint: .blue)
-                MetricTile(title: "用时", value: Format.duration(trip.interval.duration), symbol: "clock.fill", tint: .orange)
-                MetricTile(title: trip.activity == .cycling ? "均速" : "配速", value: paceText, symbol: "speedometer", tint: .green)
-                MetricTile(title: "爬升", value: Format.elevation(elevationGain), symbol: "mountain.2.fill", tint: .brown)
-            }
-        } else {
-            tripMetrics
-        }
-    }
-
-    private var tripMetrics: some View {
         MetricGrid {
             MetricTile(title: "距离", value: Format.distance(distance),
                        symbol: "point.topright.arrow.triangle.backward.to.point.bottomleft.scurvepath", tint: .blue)
             MetricTile(title: "用时", value: Format.duration(trip.interval.duration), symbol: "clock.fill", tint: .orange)
-            MetricTile(title: "地点", value: "\(stays.count)", symbol: "mappin.and.ellipse", tint: .pink)
-            MetricTile(title: "国家与地区", value: countries.isEmpty ? "—" : String.flags(for: countries, separator: ""),
-                       symbol: "flag.fill", tint: .red)
+            MetricTile(title: trip.activity == .cycling ? "均速" : "配速", value: paceText, symbol: "speedometer", tint: .green)
+            MetricTile(title: "爬升", value: Format.elevation(elevationGain), symbol: "mountain.2.fill", tint: .brown)
         }
     }
 
@@ -467,4 +624,30 @@ struct EditTripSheet: View {
         }
         .presentationDetents([.medium, .large])
     }
+}
+
+/// A photo on a day of the album: one from the library, or one added by hand.
+private enum AlbumPhoto {
+    case library(PHAsset)
+    case posted(TripPhoto)
+
+    var date: Date {
+        switch self {
+        case .library(let asset): asset.creationDate ?? .distantPast
+        case .posted(let photo): photo.takenAt
+        }
+    }
+
+    var asset: PHAsset? { if case .library(let asset) = self { asset } else { nil } }
+    var posted: TripPhoto? { if case .posted(let photo) = self { photo } else { nil } }
+}
+
+private struct DayAssets: Identifiable {
+    let id: String
+    let assets: [PHAsset]
+}
+
+private struct DayPosted: Identifiable {
+    let id: UUID
+    let photos: [TripPhoto]
 }
