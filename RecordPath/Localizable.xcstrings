@@ -34239,6 +34239,94 @@
           }
         }
       }
+    },
+    "随记": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notes"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "メモ"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "隨記"
+          }
+        }
+      }
+    },
+    "记下这一刻": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Capture This Moment"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この瞬間を残す"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "記下這一刻"
+          }
+        }
+      }
+    },
+    "在时间线上点开一个地点，就能用照片和文字记下那一刻。旅程里添加的照片也会出现在这里。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open a place on your timeline to keep the moment in photos and words. Photos added to trips appear here too."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "タイムラインで場所を開くと、その瞬間を写真と言葉で残せます。旅に追加した写真もここに表示されます。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在時間線上點開一個地點，就能用照片和文字記下那一刻。旅程裡加入的照片也會出現在這裡。"
+          }
+        }
+      }
+    },
+    "在时间线上点开一个地点，用照片和文字记下那一刻，它们会收在这里。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open a place on your timeline and keep the moment in photos and words; they're collected here."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "タイムラインで場所を開き、その瞬間を写真と言葉で残すと、ここにまとめられます。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在時間線上點開一個地點，用照片和文字記下那一刻，它們會收在這裡。"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

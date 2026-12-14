@@ -36,7 +36,7 @@ struct GalleryView: View {
                 ContentUnavailableView {
                     Label("还没有照片", systemImage: "photo.stack")
                 } description: {
-                    Text("在时间线上点开一个地点，就能发布照片和心情。旅程里添加的照片也会出现在这里。")
+                    Text("在时间线上点开一个地点，就能用照片和文字记下那一刻。旅程里添加的照片也会出现在这里。")
                 }
                 .padding(.top, 80)
             } else {
@@ -121,7 +121,7 @@ struct GalleryPreview: View {
                             .foregroundStyle(.tint)
                             .frame(width: 52, height: 52)
                             .background(Color.accentColor.opacity(0.12), in: .rect(cornerRadius: 12, style: .continuous))
-                        Text("在时间线上点开一个地点，发布照片和心情，它们会收在这里。")
+                        Text("在时间线上点开一个地点，用照片和文字记下那一刻，它们会收在这里。")
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
                             .multilineTextAlignment(.leading)

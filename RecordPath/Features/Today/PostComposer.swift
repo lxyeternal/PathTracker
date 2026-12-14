@@ -47,7 +47,7 @@ struct PostComposer: View {
                 }
                 .padding()
             }
-            .navigationTitle("发布")
+            .navigationTitle("记下这一刻")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -57,7 +57,7 @@ struct PostComposer: View {
                     if isSaving {
                         ProgressView()
                     } else {
-                        Button("发布", systemImage: "paperplane.fill", action: save)
+                        Button("保存", systemImage: "checkmark", action: save)
                             .disabled(!hasChanges)
                     }
                 }

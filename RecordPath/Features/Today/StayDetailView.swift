@@ -90,10 +90,12 @@ struct StayDetailView: View {
                             .frame(width: 44, height: 44)
                             .background(RoundedRectangle(cornerRadius: 11, style: .continuous).fill(TrackMap.light.opacity(0.16)))
                         VStack(alignment: .leading, spacing: 2) {
-                            Text("发布照片和心情").font(.headline).foregroundStyle(.primary)
-                            Text(photos.isEmpty ? String(localized: "留下这一刻", bundle: .appLanguage)
-                                                : String(localized: "从这 \(photos.count) 张里挑几张，写下这一刻", bundle: .appLanguage))
-                                .font(.subheadline).foregroundStyle(.secondary)
+                            Text("记下这一刻").font(.headline).foregroundStyle(.primary)
+                            // With photos taken here, a line on picking from them; without, the title says it all.
+                            if !photos.isEmpty {
+                                Text(String(localized: "从这 \(photos.count) 张里挑几张，写下这一刻", bundle: .appLanguage))
+                                    .font(.subheadline).foregroundStyle(.secondary)
+                            }
                         }
                     }
                 }
@@ -115,7 +117,7 @@ struct StayDetailView: View {
                 Button("编辑", systemImage: "square.and.pencil") { composing = true }
             }
         } header: {
-            Text("动态")
+            Text("随记")
         }
     }
 

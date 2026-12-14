@@ -15,6 +15,7 @@ What changed in each version of Waytrace: what's new, what was adjusted and what
 
 **Changed**
 
+- A place's “Post” section is now “Notes”, “Post Photos and Thoughts” is now “Capture This Moment”, and you finish with “Save” (a check mark) instead of “Post” and a paper plane. These photos and words stay with you; the old wording made it sound as if they would be shared.
 - The Weekly Recap card on the Stats page now spans the whole row: how far you went last week and how many places on the left, the week's seven days as bars on the right, with the busiest day lit.
 
 **Fixed**
