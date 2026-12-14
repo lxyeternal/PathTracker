@@ -12,11 +12,18 @@ What changed in each version of Waytrace: what's new, what was adjusted and what
 
 - A new way of travelling: Boat. Ferries and boat trips out to an island used to be filed as drives. Now, when a ride goes out over the sea or a lake, the stretch on the water is recognised and saved as a boat ride, while the drive to the pier stays a drive. The last two weeks are looked through once too. If it gets one wrong, Boat is in the list of ways to set by hand.
 - “Split in Two” is now “Split Route”: the route is drawn on a map, and tapping anywhere along it, or sliding the bar below, shows the time at that point and how far it is from the start; “Split Here” cuts it there. A route can be split into two, three or more parts, each with its own way of travelling, and the map colours each part by it. To undo a cut, go back to that point and tap “Join Here”.
+- The Today page's map follows the timeline: as you scroll, it stays at the top and lights up the place or stretch you're reading, dimming the rest of the route.
+- On past days, and on today after 9 pm, the timeline ends with a line about the day, such as “That day you went to 5 places and spent 12 hr out”.
+- Lights on the Footprints globe grow brighter and a little larger the more you've been there: a place seen once is a faint point, and home and the places you live glow strongest. The first time a city appears on the globe, a thin gold ring spreads out from it, once.
 
 **Changed**
 
 - A place's “Post” section is now “Notes”, “Post Photos and Thoughts” is now “Capture This Moment”, and you finish with “Save” (a check mark) instead of “Post” and a paper plane. These photos and words stay with you; the old wording made it sound as if they would be shared.
 - The Weekly Recap card on the Stats page now spans the whole row: how far you went last week and how many places on the left, the week's seven days as bars on the right, with the busiest day lit.
+- A place's photos are laid out by how many there are: one shown large, two or three in a staggered row, more as a small pile with +N.
+- The timeline says where each place came from: places found in your photos show “Taken at 14:32”, and places added by hand show “Added by hand”.
+- At most one card sits above the timeline: besides the recording status, one of a trip suggestion, On This Day or an echo.
+- Closing a stamp ceremony part-way now counts only the ones you saw. The rest wait in your passport, marked by a small gold dot on its card on the Footprints page, and play when you tap Watch there instead of popping up on every launch. A new country is no longer pushed out of the queue by a run of new cities.
 
 **Fixed**
 
