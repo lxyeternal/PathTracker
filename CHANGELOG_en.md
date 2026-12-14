@@ -20,6 +20,7 @@ What changed in each version of Waytrace: what's new, what was adjusted and what
 - Tapping an entry stamp, a province seal or a city stamp in the passport now opens that day: the stamp, the date of your first visit, a photo from the day and the route you took, with a way to see the whole day or open the city, province or country.
 - The passport has three ribbon bookmarks (Recent, Year and Country) that turn straight to their page, and it opens where you last left it.
 - In the calendar opened from the Today page, the days of a trip are joined by a thin gold band, and the day you first reached a city or country carries a tiny stamp. Tap a day to see where you went and how far, plus the trip's name if it was part of one; tap again to open that day.
+- A “How you live” section on the Stats page: your everyday radius this year against last year, the cities where you spent the most days, your most travelled route, places you haven't been to in a while, and how your main city and everyday routes changed year by year. Each card appears only when there's enough data.
 
 **Changed**
 
@@ -29,9 +30,11 @@ What changed in each version of Waytrace: what's new, what was adjusted and what
 - The timeline says where each place came from: places found in your photos show “Taken at 14:32”, and places added by hand show “Added by hand”.
 - At most one card sits above the timeline: besides the recording status, one of a trip suggestion, On This Day or an echo.
 - Closing a stamp ceremony part-way now counts only the ones you saw. The rest wait in your passport, marked by a small gold dot on its card on the Footprints page, and play when you tap Watch there instead of popping up on every launch. A new country is no longer pushed out of the queue by a run of new cities.
+- A trip's page now reads like an album told day by day. The cover shows the trip's map, name, cities and dates, with days, cities and distance in one line below. Then come DAY 01, DAY 02 and so on, each with that day's cities, its places in order and its photos; tap a day to open it on Today. Notes and the travel postcard come at the end. Workouts keep their layout.
 
 **Fixed**
 
+- The app could close unexpectedly when the Today page picked a new echo card.
 - On a day's full-screen map, a location-arrow button sat in the status bar's corner next to the battery, and did nothing when looking at an earlier day. It now shows only when today is being recorded and the map shows where you are, and sits below the buttons at the top, like the compass. The route is also framed between the top buttons and the summary at the bottom, no longer under the summary.
 - With nationality left on “Automatic (where you've spent the most time)” and no passport in the visa folder, the visa folder showed no visa-free destinations. On automatic it now uses the country you've spent the most time in, so if you're mostly in China it shows where a Chinese passport goes without a visa.
 

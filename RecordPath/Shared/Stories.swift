@@ -388,7 +388,8 @@ enum EchoSchedule {
         guard let echo = echoes.first(where: { !seen.contains($0.id) }) else { return nil }
         defaults.set(echo.id, forKey: currentKey)
         defaults.set(now, forKey: shownKey)
-        defaults.set(Array(seen.union([echo.id])).suffix(200), forKey: seenKey)
+        // An array, not the slice suffix gives back: UserDefaults can't store a slice and throws.
+        defaults.set(Array(Array(seen.union([echo.id])).suffix(200)), forKey: seenKey)
         return echo
     }
 
