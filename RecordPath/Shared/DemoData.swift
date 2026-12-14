@@ -3,6 +3,7 @@ import Foundation
 import SwiftData
 import CoreLocation
 import MapKit
+import UIKit
 
 /// Realistic sample history for development and screenshots: two weeks of home ↔ school
 /// commutes in Shanghai with a morning run, a day in Hangzhou with a hike, a trip to Tokyo and
@@ -86,6 +87,38 @@ enum DemoData {
     private static let daxing = Place(name: "北京大兴国际机场", coordinate: .init(latitude: 39.5085, longitude: 116.4043),
                                       category: poi.airport.rawValue, city: "北京", country: "中国", code: "CN", region: "中国北京北京")
 
+    /// Yesterday's places with one, two, three and six photos posted, to see how a place lays
+    /// out its photos by how many there are.
+    @MainActor
+    static func photoSpread(in context: ModelContext) {
+        let calendar = Calendar.current
+        guard let yesterday = calendar.date(byAdding: .day, value: -1, to: calendar.startOfDay(for: Date())) else { return }
+        let start = yesterday, end = calendar.startOfDay(for: Date())
+        let stays = ((try? context.fetch(FetchDescriptor<Stay>(predicate: #Predicate { $0.arrival >= start && $0.arrival < end },
+                                                               sortBy: [SortDescriptor(\.arrival)]))) ?? [])
+        let skies: [(UIColor, UIColor)] = [(.systemTeal, .systemIndigo), (.systemOrange, .systemPink), (.systemMint, .systemBlue),
+                                           (.systemYellow, .systemRed), (.systemPurple, .systemBlue), (.systemGreen, .systemTeal)]
+        for (stay, count) in zip(stays.dropFirst(), [1, 2, 3, 6]) {
+            for index in 0..<count {
+                let colours = skies[(index + count) % skies.count]
+                let size = index % 2 == 0 ? CGSize(width: 1200, height: 900) : CGSize(width: 900, height: 1200)
+                let image = UIGraphicsImageRenderer(size: size).image { context in
+                    let gradient = CGGradient(colorsSpace: nil, colors: [colours.0.cgColor, colours.1.cgColor] as CFArray, locations: [0, 1])!
+                    context.cgContext.drawLinearGradient(gradient, start: .zero, end: CGPoint(x: size.width, y: size.height), options: [])
+                    UIColor.white.withAlphaComponent(0.35).setFill()
+                    UIBezierPath(ovalIn: CGRect(x: size.width * 0.6, y: size.height * 0.15, width: size.width * 0.22, height: size.width * 0.22)).fill()
+                    UIColor.black.withAlphaComponent(0.25).setFill()
+                    UIBezierPath(rect: CGRect(x: 0, y: size.height * 0.72, width: size.width, height: size.height * 0.28)).fill()
+                }
+                guard let data = image.jpegData(compressionQuality: 0.8) else { continue }
+                let photo = TripPhoto(imageData: data, takenAt: stay.arrival.addingTimeInterval(Double(index) * 300), coordinate: stay.coordinate)
+                photo.stay = stay
+                context.insert(photo)
+            }
+        }
+        try? context.save()
+    }
+
     @MainActor
     static func generate(in context: ModelContext) {
         try? context.delete(model: TrackChunk.self)
@@ -105,14 +138,9 @@ enum DemoData {
             let weekday = calendar.component(.weekday, from: day)
             let isWeekend = weekday == 1 || weekday == 7
             var plan: [(Place, Double, Double, MovementMode)] // place, arrive hour, leave hour, mode to get there
-            if isWeekend {
-                plan = [(home, 0, 10.5, .walking),
-                        (offset % 2 == 0 ? park : bund, 11.3, 14.6, .automotive),
-                        (mall, 15.4, 17.8, .automotive),
-                        (home, 18.1, 24, .walking)]
-            } else if offset == 1 {
-                // Yesterday has one of everything the timeline can show: the subway, a note,
-                // a place found from a photo, a sight, and the ride home.
+            if offset == 1 {
+                // Yesterday has one of everything the timeline can show, whatever day it fell on:
+                // the subway, a note, a place found from a photo, a sight, and the ride home.
                 plan = [(home, 0, 7.9, .walking),
                         (school, 8.6, 11.8, .subway),
                         (cafeTalk, 12.0, 12.9, .walking),
@@ -120,6 +148,11 @@ enum DemoData {
                         (mall, 16.0, 17.0, .automotive),
                         (gym, 18.1, 19.0, .cycling),
                         (home, 19.9, 24, .cycling)]
+            } else if isWeekend {
+                plan = [(home, 0, 10.5, .walking),
+                        (offset % 2 == 0 ? park : bund, 11.3, 14.6, .automotive),
+                        (mall, 15.4, 17.8, .automotive),
+                        (home, 18.1, 24, .walking)]
             } else if offset == 3 {
                 // A morning run along the Bund before class, recorded on its own.
                 plan = [(home, 0, 6.3, .walking),

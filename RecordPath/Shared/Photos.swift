@@ -42,9 +42,11 @@ struct PhotoThumbnail: View {
     var cornerRadius: CGFloat = 0
     /// Off to fill whatever frame it's given.
     var square = true
+    /// The longest side decoded, in pixels: larger where the photo is shown large.
+    var pixels: CGFloat = 360
     @State private var image: UIImage?
 
-    private static let cache = NSCache<NSUUID, UIImage>()
+    private static let cache = NSCache<NSString, UIImage>()
 
     var body: some View {
         Color.secondary.opacity(0.15)
@@ -57,11 +59,12 @@ struct PhotoThumbnail: View {
             }
             .clipped()
             .clipShape(.rect(cornerRadius: cornerRadius, style: .continuous))
-            .task(id: photo.id) {
-                let key = photo.id as NSUUID
+            .task(id: "\(photo.id)|\(pixels)") {
+                let key = "\(photo.id)|\(pixels)" as NSString
+                let pixels = pixels
                 if let cached = Self.cache.object(forKey: key) { image = cached; return }
                 guard let data = photo.imageData else { return }
-                let thumbnail = await ImageDecoder.run { UIImage(data: data)?.preparingThumbnail(of: CGSize(width: 360, height: 360)) }
+                let thumbnail = await ImageDecoder.run { UIImage(data: data)?.preparingThumbnail(of: CGSize(width: pixels, height: pixels)) }
                 if let thumbnail { Self.cache.setObject(thumbnail, forKey: key) }
                 withAnimation(.easeOut(duration: 0.2)) { image = thumbnail }
             }
