@@ -361,16 +361,9 @@ struct StatsView: View {
         .task { if ParallelSharing.shared.hasConsented { await sharing.refresh() } }
     }
 
-    /// Last week's days as bars across the tile, and what it came to.
+    /// Last week: what it came to, and its days as bars.
     private var weeksTile: some View {
-        let recap = WeekRecap.make(week: WeekRecap.lastWeek(), stays: summaries.stays, lines: atlas.lines)
-        return StoryTile(title: String(localized: "每周回顾", bundle: .appLanguage),
-                         detail: recap.isEmpty ? String(localized: "每周一，上一周会出现在这里。", bundle: .appLanguage)
-                                               : String(localized: "上周 · \(recap.summaryLine)", bundle: .appLanguage)) {
-            WeekBars(daily: recap.daily, barWidth: 8)
-                .frame(width: 150, height: 44)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
-        }
+        WeekTile(recap: WeekRecap.make(week: WeekRecap.lastWeek(), stays: summaries.stays, lines: atlas.lines))
     }
 
     /// The friends whose footprints are shared, or the invitation.

@@ -162,7 +162,8 @@ struct TrackMap: View {
         }
         .mapControls {
             if interactive {
-                MapUserLocationButton()
+                // Only where the map shows where you are: on a past day it would lead nowhere.
+                if showsUser { MapUserLocationButton() }
                 MapCompass()
                 MapScaleView()
             }
@@ -230,7 +231,7 @@ struct TrackMap: View {
         case .walking, .running: 1_500
         case .cycling: 3_000
         case .automotive, .unknown: 7_000
-        case .subway, .train: 12_000
+        case .subway, .train, .boat: 12_000
         case .flying: 2_500_000
         }
     }

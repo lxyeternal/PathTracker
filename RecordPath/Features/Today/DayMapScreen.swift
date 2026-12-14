@@ -25,10 +25,16 @@ struct DayMapScreen: View {
 
     var body: some View {
         NavigationStack {
-            TrackMap(chunks: chunks, stays: stays, livePoints: livePoints, pastLines: showsPast ? pastLines : [], interactive: true,
-                     showsUser: !livePoints.isEmpty, mapStyle: styleChoice.style,
-                     onSelectStay: { selectedStay = $0 }, replay: replay.clock)
-                .ignoresSafeArea()
+            GeometryReader { proxy in
+                // The map runs under the bars, but its controls and its framing of the day stay
+                // between them, not in the status bar's corner or under the summary.
+                TrackMap(chunks: chunks, stays: stays, livePoints: livePoints, pastLines: showsPast ? pastLines : [], interactive: true,
+                         showsUser: !livePoints.isEmpty, mapStyle: styleChoice.style,
+                         onSelectStay: { selectedStay = $0 }, replay: replay.clock)
+                    .safeAreaPadding(.top, proxy.safeAreaInsets.top)
+                    .safeAreaPadding(.bottom, proxy.safeAreaInsets.bottom)
+                    .ignoresSafeArea()
+            }
                 .safeAreaInset(edge: .bottom) {
                     summary
                 }

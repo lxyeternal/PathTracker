@@ -57,7 +57,7 @@ struct MoveDetailView: View {
 
                         CardSection {
                             CardPickerRow("出行方式", selection: $mode) {
-                                ForEach(MovementMode.allCases.filter { $0 != .unknown }, id: \.self) { mode in
+                                ForEach(MovementMode.choosable, id: \.self) { mode in
                                     Label(mode.title, systemImage: mode.symbol).tag(mode)
                                 }
                             }
@@ -71,7 +71,7 @@ struct MoveDetailView: View {
                                 }
                             }
                             if move.end.timeIntervalSince(move.start) > 180 {
-                                Button("拆成两段", systemImage: "scissors") { splitting = true }
+                                Button("拆分路线", systemImage: "scissors") { splitting = true }
                             }
                             Button("删除这段轨迹", systemImage: "trash", role: .destructive) { confirmingDelete = true }
                         }

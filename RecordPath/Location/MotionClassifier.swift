@@ -82,7 +82,7 @@ final class MotionClassifier {
         static let shortestFlight: Double = 20_000
     }
 
-    static let vehicles: Set<MovementMode> = [.cycling, .automotive, .subway, .train]
+    static let vehicles: Set<MovementMode> = [.cycling, .automotive, .subway, .train, .boat]
     static let fastRail = Tuning.fastRail
     static let fastStretch = Tuning.fastStretch
     static let onlyByAir = Tuning.onlyByAir
@@ -454,7 +454,8 @@ final class MotionClassifier {
             let part = parts[index]
             if part.fixed { return true }
             switch part.mode {
-            case .running: return true
+            // A boat is its own leg: the drive to the pier and the one after it stay drives.
+            case .running, .boat: return true
             case .walking:
                 guard let rate = part.stepRate else {
                     // Without a step count only a short blip between two stretches of one ride

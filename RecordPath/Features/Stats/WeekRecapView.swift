@@ -77,6 +77,102 @@ private struct WeekRow: View {
     }
 }
 
+/// Last week across the page: what it came to on the left, its seven days as bars on the
+/// right, the busiest one lit.
+struct WeekTile: View {
+    let recap: WeekRecap
+
+    /// Monday first, as short as the language writes them: 一, M, 月.
+    private var weekdays: [String] {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.locale = appLocale
+        let symbols = calendar.veryShortStandaloneWeekdaySymbols
+        return Array(symbols[1...]) + [symbols[0]]
+    }
+
+    var body: some View {
+        HStack(alignment: .bottom, spacing: 18) {
+            VStack(alignment: .leading, spacing: 0) {
+                Text("每周回顾")
+                    .font(.system(.headline, design: .serif, weight: .bold))
+                    .foregroundStyle(.white)
+                Text(verbatim: String(localized: "上周 · \(WeekRecap.title(recap.week))", bundle: .appLanguage))
+                    .font(.caption).foregroundStyle(.white.opacity(0.6))
+                    .lineLimit(1).minimumScaleFactor(0.8)
+                    .padding(.top, 3)
+                Spacer(minLength: 12)
+                if recap.isEmpty {
+                    Text("每周一，上一周会出现在这里。")
+                        .font(.footnote).foregroundStyle(.white.opacity(0.6))
+                        .fixedSize(horizontal: false, vertical: true)
+                } else {
+                    figure
+                    if !recap.places.isEmpty {
+                        Text(verbatim: String(localized: "\(recap.places.count) 个地方", bundle: .appLanguage))
+                            .font(.caption).foregroundStyle(.white.opacity(0.6))
+                            .padding(.top, 2)
+                    }
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            days
+                .frame(maxWidth: .infinity)
+        }
+        .padding(16)
+        .frame(height: 150)
+        .background {
+            ZStack {
+                StoryTile<EmptyView>.night
+                RadialGradient(colors: [TrackMap.light.opacity(0.16), TrackMap.light.opacity(0)], center: .topLeading, startRadius: 0, endRadius: 260)
+            }
+        }
+        .clipShape(.rect(cornerRadius: 16, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(.white.opacity(0.08), lineWidth: 1))
+        .contentShape(.rect(cornerRadius: 16, style: .continuous))
+        .environment(\.colorScheme, .dark)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text("每周回顾"))
+        .accessibilityValue(Text(verbatim: recap.isEmpty ? "" : recap.summaryLine))
+    }
+
+    /// The ground covered, the number large and the unit beside it.
+    private var figure: some View {
+        let text = Format.distance(recap.distance)
+        let cut = text.firstIndex { !($0.isNumber || $0 == "." || $0 == ",") } ?? text.endIndex
+        return HStack(alignment: .firstTextBaseline, spacing: 3) {
+            Text(verbatim: String(text[..<cut]))
+                .font(.system(size: 34, weight: .heavy, design: .rounded))
+                .foregroundStyle(TrackMap.light)
+            Text(verbatim: String(text[cut...]).trimmingCharacters(in: .whitespaces))
+                .font(.subheadline.weight(.semibold)).foregroundStyle(.white.opacity(0.6))
+        }
+        .lineLimit(1).minimumScaleFactor(0.7)
+    }
+
+    /// Seven bars, each over its day's letter.
+    private var days: some View {
+        let most = recap.daily.max() ?? 0
+        let busiest = most > 0 ? recap.daily.firstIndex(of: most) : nil
+        return HStack(alignment: .bottom, spacing: 0) {
+            ForEach(Array(recap.daily.prefix(7).enumerated()), id: \.offset) { index, value in
+                VStack(spacing: 6) {
+                    GeometryReader { proxy in
+                        Capsule()
+                            .fill(value > 0 ? TrackMap.light.opacity(index == busiest ? 1 : 0.5) : .white.opacity(0.12))
+                            .frame(width: 8, height: max(8, proxy.size.height * (most > 0 ? value / most : 0)))
+                            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+                    }
+                    Text(verbatim: weekdays.indices.contains(index) ? weekdays[index] : "")
+                        .font(.caption2.weight(index == busiest ? .bold : .regular))
+                        .foregroundStyle(.white.opacity(index == busiest ? 0.9 : 0.45))
+                }
+                .frame(maxWidth: .infinity)
+            }
+        }
+        .padding(.top, 4)
+    }
+}
+
 /// A week's seven days side by side, Monday first.
 struct WeekBars: View {
     let daily: [Double]

@@ -479,6 +479,7 @@ final class LocationEngine {
             await splitRecentLegs()
             repairShortFlights()
             await rejoinRecentJourneys()
+            await findBoats()
         }
         validateActiveTrip()
         if pausedUntil != nil, !isPaused { resume() }
@@ -694,6 +695,54 @@ final class LocationEngine {
         guard repaired > 0 else { return }
         try? context.save()
         Diagnostics.record("short flights repaired=\(repaired)")
+    }
+
+    // MARK: Boats
+
+    /// Rides of the last two weeks that crossed water become boat rides: a ferry, or a boat
+    /// out to an island, which went at a car's speed. Only the stretch out on the water
+    /// changes; the drive to the pier stays a drive. Each ride is looked at once, after it
+    /// ended, and ways set by hand are left as they are.
+    private func findBoats() async {
+        let since = Date().addingTimeInterval(-14 * 86_400)
+        let settled = Date().addingTimeInterval(-10 * 60)
+        let car = MovementMode.automotive.rawValue, unknown = MovementMode.unknown.rawValue
+        let rides = (try? context.fetch(FetchDescriptor<TrackChunk>(
+            predicate: #Predicate { $0.startDate >= since && $0.endDate < settled && ($0.modeRaw == car || $0.modeRaw == unknown) },
+            sortBy: [SortDescriptor(\.startDate, order: .reverse)]))) ?? []
+        var asked = 0, found = 0
+        for ride in rides where ride.distance >= Waterways.shortest && !ManualModes.isMarked(ride) && !WaterChecks.isChecked(ride) {
+            guard asked < 10 else { break }
+            let points = ride.points
+            let spans = Waterways.offshore(points, isLand: CountryLookup.isOnLand)
+            var water: [Waterways.Span] = []
+            var unanswered = false
+            for span in spans.prefix(3) {
+                asked += 1
+                switch await Waterways.isWater(CLLocation(latitude: span.probe.latitude, longitude: span.probe.longitude)) {
+                case true?: water.append(span)
+                case false?: break
+                case nil: unanswered = true
+                }
+            }
+            // Asked again next time, once the map can answer.
+            if unanswered { continue }
+            guard ride.modelContext != nil, !ride.isDeleted else { continue }
+            WaterChecks.check(ride)
+            guard !water.isEmpty else { continue }
+            let spansByTime = water.map { points[$0.range.lowerBound].timestamp...points[$0.range.upperBound].timestamp }
+            let cuts = spansByTime.flatMap { [$0.lowerBound, $0.upperBound] }
+            let mode = ride.mode
+            MoveSplit.cut(ride, at: cuts, byHand: false, in: context) { piece in
+                let middle = piece.lowerBound.addingTimeInterval(piece.upperBound.timeIntervalSince(piece.lowerBound) / 2)
+                return spansByTime.contains { $0.contains(middle) } ? .boat : mode
+            }
+            found += water.count
+        }
+        // The pieces left on land end at the shore, so looking at them again asks nothing.
+        guard found > 0 else { return }
+        try? context.save()
+        Diagnostics.record("boats found=\(found)")
     }
 
     // MARK: Flights

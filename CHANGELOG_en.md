@@ -8,8 +8,18 @@ What changed in each version of Waytrace: what's new, what was adjusted and what
 
 ## Next version
 
+**Added**
+
+- A new way of travelling: Boat. Ferries and boat trips out to an island used to be filed as drives. Now, when a ride goes out over the sea or a lake, the stretch on the water is recognised and saved as a boat ride, while the drive to the pier stays a drive. The last two weeks are looked through once too. If it gets one wrong, Boat is in the list of ways to set by hand.
+- “Split in Two” is now “Split Route”: the route is drawn on a map, and tapping anywhere along it, or sliding the bar below, shows the time at that point and how far it is from the start; “Split Here” cuts it there. A route can be split into two, three or more parts, each with its own way of travelling, and the map colours each part by it. To undo a cut, go back to that point and tap “Join Here”.
+
+**Changed**
+
+- The Weekly Recap card on the Stats page now spans the whole row: how far you went last week and how many places on the left, the week's seven days as bars on the right, with the busiest day lit.
+
 **Fixed**
 
+- On a day's full-screen map, a location-arrow button sat in the status bar's corner next to the battery, and did nothing when looking at an earlier day. It now shows only when today is being recorded and the map shows where you are, and sits below the buttons at the top, like the compass. The route is also framed between the top buttons and the summary at the bottom, no longer under the summary.
 - With nationality left on “Automatic (where you've spent the most time)” and no passport in the visa folder, the visa folder showed no visa-free destinations. On automatic it now uses the country you've spent the most time in, so if you're mostly in China it shows where a Chinese passport goes without a visa.
 
 ## 1.1.4 · 2026-12-11

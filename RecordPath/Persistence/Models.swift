@@ -189,8 +189,9 @@ final class TripPhoto {
     }
 }
 
+/// New ways go at the end: the route atlas's cache stores a way by its place in this list.
 enum MovementMode: String, CaseIterable {
-    case walking, running, cycling, automotive, subway, train, flying, unknown
+    case walking, running, cycling, automotive, subway, train, flying, unknown, boat
 
     var title: String {
         switch self {
@@ -200,10 +201,14 @@ enum MovementMode: String, CaseIterable {
         case .automotive: String(localized: "乘车", bundle: .appLanguage)
         case .subway: String(localized: "地铁", bundle: .appLanguage)
         case .train: String(localized: "火车", bundle: .appLanguage)
+        case .boat: String(localized: "乘船", bundle: .appLanguage)
         case .flying: String(localized: "飞行", bundle: .appLanguage)
         case .unknown: String(localized: "移动", bundle: .appLanguage)
         }
     }
+
+    /// The ways a person can pick, in the order they're offered.
+    static let choosable: [MovementMode] = [.walking, .running, .cycling, .automotive, .subway, .train, .boat, .flying]
 
     var symbol: String {
         switch self {
@@ -213,6 +218,7 @@ enum MovementMode: String, CaseIterable {
         case .automotive: "car.fill"
         case .subway: "tram.fill.tunnel"
         case .train: "lightrail.fill"
+        case .boat: "ferry.fill"
         case .flying: "airplane"
         case .unknown: "location.north.line.fill"
         }

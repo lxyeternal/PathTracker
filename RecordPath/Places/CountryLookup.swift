@@ -64,6 +64,13 @@ enum CountryLookup {
         (8.0...35.5).contains(point.latitude) && (68.5...97.4).contains(point.longitude)
     }
 
+    /// Whether `coordinate` is inside an outline: false at sea, and on a small island the
+    /// simplified outlines leave out. India, which has no outline, counts as land.
+    static func isOnLand(_ coordinate: CLLocationCoordinate2D) -> Bool {
+        guard CLLocationCoordinate2DIsValid(coordinate) else { return true }
+        return rings.contains { $0.contains(coordinate) } || isInIndiaBox(coordinate)
+    }
+
     /// The ISO code of the country at `coordinate`, or nil at sea and where no outline is near.
     static func code(at coordinate: CLLocationCoordinate2D) -> String? {
         guard CLLocationCoordinate2DIsValid(coordinate) else { return nil }

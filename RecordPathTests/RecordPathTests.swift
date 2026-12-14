@@ -1575,6 +1575,64 @@ struct TravelModeTests {
         #expect(MotionClassifier.journeyModes(parts) == [.walking, .subway, .subway, .subway, .subway, .walking])
     }
 
+    @Test func aBoatStaysABoatBetweenDrives() {
+        // A drive to the pier, an hour on the boat, a drive from the other pier: the boat is the
+        // longest ride, but the drives stay drives and the boat a boat.
+        let parts = [Part(mode: .automotive, duration: 1200), Part(mode: .boat, duration: 3600), Part(mode: .automotive, duration: 600)]
+        #expect(MotionClassifier.journeyModes(parts) == [.automotive, .boat, .automotive])
+    }
+
+    @Test func aRideOutToSeaIsFoundOffshore() {
+        // Land west of 98.4°: 10 km along the coast road, 30 km out across the water, sampled
+        // every minute, then 5 km on the island.
+        let start = Date(timeIntervalSince1970: 1_800_000_000)
+        var points: [TrackPoint] = []
+        func add(_ lon: Double) {
+            points.append(TrackPoint(latitude: 7.9, longitude: lon, altitude: 0, speed: 10, accuracy: 10,
+                                     timestamp: start.addingTimeInterval(Double(points.count) * 60)))
+        }
+        for i in 0...10 { add(98.31 + Double(i) * 0.009) }     // to 98.40
+        for i in 1...30 { add(98.40 + Double(i) * 0.009) }     // to 98.67
+        let isLand = { (c: CLLocationCoordinate2D) in c.longitude < 98.405 || c.longitude > 98.66 }
+        let spans = Waterways.offshore(points, isLand: isLand)
+        #expect(spans.count == 1)
+        if let span = spans.first {
+            #expect(points[span.range.lowerBound].longitude <= 98.405)
+            #expect(points[span.range.upperBound].longitude >= 98.66)
+            #expect(!isLand(span.probe))
+        }
+        // A coast road that only grazes the sea for a moment is no boat.
+        let road = Waterways.offshore(points, isLand: { $0.longitude < 98.405 || $0.longitude > 98.415 })
+        #expect(road.isEmpty)
+    }
+
+    @Test func twoFixesFarApartAcrossTheWaterAreLookedBetween() {
+        let start = Date(timeIntervalSince1970: 1_800_000_000)
+        let a = TrackPoint(latitude: 7.9, longitude: 98.40, altitude: 0, speed: 0, accuracy: 10, timestamp: start)
+        let b = TrackPoint(latitude: 7.9, longitude: 98.70, altitude: 0, speed: 0, accuracy: 10, timestamp: start.addingTimeInterval(3600))
+        let spans = Waterways.offshore([a, b], isLand: { $0.longitude < 98.42 || $0.longitude > 98.68 })
+        #expect(spans.map(\.range) == [0...1])
+    }
+
+    @Test @MainActor func aRideCutTwiceBecomesThreeParts() throws {
+        let container = try ModelContainer(for: Stay.self, TrackChunk.self, Trip.self, TripPhoto.self,
+                                           configurations: ModelConfiguration(isStoredInMemoryOnly: true, cloudKitDatabase: .none))
+        let context = container.mainContext
+        let start = Date(timeIntervalSince1970: 1_800_000_000)
+        let points = (0..<60).map { i in
+            TrackPoint(latitude: 7.9, longitude: 98.3 + Double(i) * 0.001, altitude: 0, speed: 10, accuracy: 10,
+                       timestamp: start.addingTimeInterval(Double(i) * 60))
+        }
+        let chunk = TrackChunk(points: points, mode: .automotive, tripID: nil)
+        context.insert(chunk)
+        MoveSplit.split([chunk], at: [points[20].timestamp, points[40].timestamp], modes: [.automotive, .boat, .walking], in: context)
+        let parts = try context.fetch(FetchDescriptor<TrackChunk>(sortBy: [SortDescriptor(\.startDate)]))
+        #expect(parts.map(\.mode) == [.automotive, .boat, .walking])
+        #expect(parts.map(\.pointCount) == [21, 21, 20])
+        // The line stays unbroken: each part begins where the one before it ended.
+        for (a, b) in zip(parts, parts.dropFirst()) { #expect(a.endDate == b.startDate) }
+    }
+
     @Test func aChangeOfTrainsKeepsItsWalk() {
         let parts = [Part(mode: .walking, duration: 300, stepRate: 1.8), Part(mode: .subway, duration: 600),
                      Part(mode: .walking, duration: 200, stepRate: 1.6), Part(mode: .subway, duration: 900),
