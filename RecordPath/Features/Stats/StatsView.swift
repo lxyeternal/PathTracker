@@ -45,6 +45,7 @@ struct StatsView: View {
     private var milestones: MilestoneProgress { summaries.milestones }
     @Environment(Notifier.self) private var notifier
     @Environment(\.modelContext) private var context
+    private var lifeStories = LifeStoriesCache.shared
 
     private var rangeStart: Date {
         let today = Calendar.current.startOfDay(for: Date())
@@ -97,6 +98,7 @@ struct StatsView: View {
                     distanceCard
                     stepsCard
                     storiesSection
+                    if let stories = lifeStories.stories { LifeStoriesSection(stories: stories) }
                 }
                 .padding(.horizontal)
                 .padding(.bottom, 24)
@@ -141,6 +143,11 @@ struct StatsView: View {
             .navigationDestination(for: WeeksRoute.self) { _ in WeeksView() }
             .navigationDestination(for: WeekRoute.self) { WeekRecapView(start: $0.start) }
             .refreshable { await load() }
+            // The long views of everyday life, worked out again when the places or the roads change.
+            .task(id: "\(summaries.revision)-\(atlas.lines.count)") {
+                await atlas.load()
+                lifeStories.update(container: context.container, revision: summaries.revision, lines: atlas.lines)
+            }
         }
     }
 
