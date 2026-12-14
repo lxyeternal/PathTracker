@@ -35,6 +35,7 @@ What changed in each version of Waytrace: what's new, what was adjusted and what
 - The passport feels more like the real thing: a fine leather grain on the cover, foil with a soft sheen that follows the phone's tilt (still when Reduce Motion is on), fine engraved security lines on the pages, stamps whose ink and edges differ from one to the next, and a soft shadow along the fold as a page turns.
 - Search on the Footprints page is now a magnifying-glass button at the top right; pulling the page down only opens the globe.
 - A cleaner visa wallet: details already printed on the visa aren't listed again; validity is a timeline from issue to expiry marking today and each entry; under “Used for” each trip is listed with its cities, dates and days and opens that trip or day; Edit, Copy Number and Delete are in the ⋯ menu at the top right.
+- The selected tab, text links and buttons such as Back to Today are amber gold too, with dark text on the buttons so they read clearly.
 
 **Fixed**
 

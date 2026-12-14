@@ -95,6 +95,7 @@ struct PhotoImportSheet: View {
                     .font(.headline).frame(maxWidth: .infinity).frame(height: 52)
             }
             .buttonStyle(.glassProminent)
+            .foregroundStyle(Theme.onBrand)
             .padding(.horizontal, 24)
             .padding(.bottom, 12)
         }
@@ -110,6 +111,7 @@ struct PhotoImportSheet: View {
                 if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
             }
             .buttonStyle(.borderedProminent)
+            .foregroundStyle(Theme.onBrand)
         }
     }
 
@@ -163,6 +165,7 @@ struct PhotoImportSheet: View {
                     Text("完成").font(.headline).frame(maxWidth: .infinity).frame(height: 52)
                 }
                 .buttonStyle(.glassProminent)
+                .foregroundStyle(Theme.onBrand)
                 .padding(.top, 8)
             }
             .padding(.horizontal, 24)

@@ -19,6 +19,8 @@ enum Theme {
     static let brand = TrackMap.light
     /// System controls only.
     static let control = Color.blue
+    /// Text and symbols on a solid amber fill.
+    static let onBrand = Color.black.opacity(0.85)
     /// Recording now.
     static let recording = Color.green
     /// Paused, or something that needs the user's attention.
@@ -59,7 +61,7 @@ extension View {
         buttonStyle(.borderedProminent)
             .buttonBorderShape(.capsule)
             .tint(Theme.brand)
-            .foregroundStyle(.black.opacity(0.85))
+            .foregroundStyle(Theme.onBrand)
     }
 
     /// Words that sit over a map or a photo without being a control: a dark veil with a

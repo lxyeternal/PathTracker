@@ -120,6 +120,7 @@ struct LiveVisaScanner: View {
                     Label("用这些信息", systemImage: "checkmark").frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.glassProminent)
+                .foregroundStyle(Theme.onBrand)
                 .disabled(reading.expires == nil)
             }
             .controlSize(.large)

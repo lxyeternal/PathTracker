@@ -42,6 +42,7 @@ struct TodayView: View {
                         Button(backTitle(origin), systemImage: "chevron.backward") { navigator.goBack() }
                             .font(.subheadline.weight(.semibold))
                             .buttonStyle(.glassProminent)
+                            .foregroundStyle(Theme.onBrand)
                             .controlSize(.large)
                             .padding(.bottom, 10)
                             .transition(.move(edge: .bottom).combined(with: .opacity))
@@ -49,6 +50,7 @@ struct TodayView: View {
                         Button("回到今天", systemImage: "arrow.uturn.forward") { backToToday() }
                             .font(.subheadline.weight(.semibold))
                             .buttonStyle(.glassProminent)
+                            .foregroundStyle(Theme.onBrand)
                             .controlSize(.large)
                             .padding(.bottom, 10)
                             .transition(.move(edge: .bottom).combined(with: .opacity))

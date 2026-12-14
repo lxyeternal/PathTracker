@@ -166,6 +166,7 @@ struct SplitMoveSheet: View {
                 }
             }
             .buttonStyle(.borderedProminent).buttonBorderShape(.capsule)
+            .foregroundStyle(Theme.onBrand)
             .disabled(!canCutHere)
         }
     }

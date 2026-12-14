@@ -340,6 +340,7 @@ private struct WalletEmptyState: View {
                         .padding(.vertical, 6)
                 }
                 .buttonStyle(.glassProminent)
+                .foregroundStyle(Theme.onBrand)
                 .controlSize(.large)
                 HStack(spacing: 10) {
                     Button(action: choosePhoto) {
@@ -697,6 +698,7 @@ struct VisaEditor: View {
                         dismiss()
                     }
                     .buttonStyle(.glassProminent)
+                    .foregroundStyle(Theme.onBrand)
                 }
             }
         }
