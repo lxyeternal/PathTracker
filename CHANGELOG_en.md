@@ -15,6 +15,11 @@ What changed in each version of Waytrace: what's new, what was adjusted and what
 - The Today page's map follows the timeline: as you scroll, it stays at the top and lights up the place or stretch you're reading, dimming the rest of the route.
 - On past days, and on today after 9 pm, the timeline ends with a line about the day, such as “That day you went to 5 places and spent 12 hr out”.
 - Lights on the Footprints globe grow brighter and a little larger the more you've been there: a place seen once is a faint point, and home and the places you live glow strongest. The first time a city appears on the globe, a thin gold ring spreads out from it, once.
+- Tap a city's light on the Footprints globe and the globe turns to it, with a card showing the city and country, how many days you stayed and your first visit; tap the card to open the city.
+- Look back by year under the globe: drag through the years to watch your places light up, with the countries, cities, sights and days below following along.
+- Tapping an entry stamp, a province seal or a city stamp in the passport now opens that day: the stamp, the date of your first visit, a photo from the day and the route you took, with a way to see the whole day or open the city, province or country.
+- The passport has three ribbon bookmarks (Recent, Year and Country) that turn straight to their page, and it opens where you last left it.
+- In the calendar opened from the Today page, the days of a trip are joined by a thin gold band, and the day you first reached a city or country carries a tiny stamp. Tap a day to see where you went and how far, plus the trip's name if it was part of one; tap again to open that day.
 
 **Changed**
 
