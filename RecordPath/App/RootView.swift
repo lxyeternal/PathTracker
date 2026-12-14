@@ -87,7 +87,7 @@ struct RootView: View {
                     .transition(.move(edge: .top).combined(with: .opacity))
             }
         }
-        .animation(.snappy, value: parallel.isOpeningInvite)
+        .animation(Theme.quick, value: parallel.isOpeningInvite)
         // Any other end to opening an invitation is said, so a tapped link never does nothing.
         .alert(parallel.acceptNotice?.title ?? "", isPresented: Binding(get: { parallel.acceptNotice != nil }, set: { if !$0 { parallel.acceptNotice = nil } })) {
             Button("好") { parallel.acceptNotice = nil }
@@ -162,14 +162,14 @@ struct Avatar: View {
             } else if let initial = account.profile.displayName?.first {
                 Text(String(initial))
                     .font(.system(size: size * 0.45, weight: .semibold, design: .rounded))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(.black.opacity(0.85))
                     .frame(width: size, height: size)
-                    .background(Circle().fill(Color.accentColor.gradient))
+                    .background(Circle().fill(Theme.brand.gradient))
             } else {
                 Image(systemName: "person.crop.circle.fill")
                     .resizable()
                     .symbolRenderingMode(.hierarchical)
-                    .foregroundStyle(.tint)
+                    .foregroundStyle(Theme.brand)
             }
         }
         .frame(width: size, height: size)

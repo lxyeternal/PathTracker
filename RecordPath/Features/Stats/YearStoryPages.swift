@@ -158,7 +158,7 @@ struct StoryDistancePage: View {
                     Label("另外飞行 \(Format.distance(report.flightDistance))", systemImage: "airplane")
                         .font(.subheadline.weight(.semibold))
                         .padding(.horizontal, 14).padding(.vertical, 8)
-                        .glassEffect(.regular, in: .capsule)
+                        .background(.white.opacity(0.12), in: .capsule)
                         .comesIn(isActive, after: 0.95)
                 }
             }
@@ -395,7 +395,7 @@ struct StoryPlacesPage: View {
         }
         .padding(.horizontal, 14).padding(.vertical, 12)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .glassEffect(.regular, in: .rect(cornerRadius: 20, style: .continuous))
+        .background(.white.opacity(0.12), in: .card)
         .comesIn(isActive, after: delay)
     }
 }
@@ -491,7 +491,7 @@ struct StoryLongestDayPage: View {
                           systemImage: "calendar")
                         .font(.subheadline.weight(.semibold))
                         .padding(.horizontal, 14).padding(.vertical, 8)
-                        .glassEffect(.regular, in: .capsule)
+                        .background(.white.opacity(0.12), in: .capsule)
                         .comesIn(isActive, after: 1.4)
                 }
             }
@@ -592,7 +592,7 @@ struct StoryFavoritePage: View {
                         }
                         .font(.subheadline.weight(.semibold))
                         .padding(.horizontal, 14).padding(.vertical, 10)
-                        .glassEffect(.regular, in: .rect(cornerRadius: 18, style: .continuous))
+                        .background(.white.opacity(0.12), in: .card)
                         .padding(.top, 8)
                         .comesIn(isActive, after: 0.9)
                     }
@@ -780,7 +780,7 @@ struct StoryPassportPage: View {
                     }
                 }
                 .frame(width: width, height: height)
-                .clipShape(.rect(cornerRadius: 14, style: .continuous))
+                .clipShape(.card)
                 .rotationEffect(.degrees(-2))
                 .shadow(color: .black.opacity(0.5), radius: 24, y: 12)
                 .position(x: geo.size.width / 2, y: geo.size.height * 0.36)

@@ -70,7 +70,7 @@ final class AppNavigator {
             origin = section
             dayBeforeJump = day
         }
-        withAnimation(.smooth) {
+        withAnimation(Theme.quick) {
             day = Calendar.current.startOfDay(for: min(date, Date()))
             section = .today
         }
@@ -80,7 +80,7 @@ final class AppNavigator {
     /// Back to the page the day was opened from, leaving Today on the day it showed before.
     func goBack() {
         guard let origin else { return }
-        withAnimation(.smooth) { section = origin }
+        withAnimation(Theme.quick) { section = origin }
         day = dayBeforeJump ?? Calendar.current.startOfDay(for: Date())
         dayBeforeJump = nil
     }

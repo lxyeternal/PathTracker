@@ -53,7 +53,7 @@ struct FoundTripsSection: View {
                                 }
                                 .foregroundStyle(.tint)
                                 .frame(width: 160, height: 290)
-                                .background(.background.secondary, in: .rect(cornerRadius: 12, style: .continuous))
+                                .background(.background.secondary, in: .tile)
                             }
                             .buttonStyle(PressableStyle())
                         }
@@ -75,7 +75,7 @@ struct FoundTripsSection: View {
     @State private var showingAll = false
 
     private func keep(_ found: TripFinder.Found) {
-        withAnimation(.spring(response: 0.45, dampingFraction: 0.8)) {
+        withAnimation(Theme.quick) {
             insert(found)
             try? context.save()
         }
@@ -83,7 +83,7 @@ struct FoundTripsSection: View {
     }
 
     private func keepAll(_ all: [TripFinder.Found]) {
-        withAnimation(.spring(response: 0.5, dampingFraction: 0.85)) {
+        withAnimation(Theme.quick) {
             all.forEach(insert)
             try? context.save()
         }
@@ -98,7 +98,7 @@ struct FoundTripsSection: View {
     }
 
     private func dismiss(_ found: TripFinder.Found) {
-        withAnimation(.smooth) {
+        withAnimation(Theme.quick) {
             dismissedRaw = (dismissed.union([found.id])).joined(separator: ",")
         }
     }
@@ -143,16 +143,16 @@ private struct FoundTripCard: View {
                         .font(.subheadline.weight(.semibold))
                         .frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.glass)
-                .tint(.accentColor)
+                .buttonStyle(.bordered)
+                .tint(Theme.brand)
                 .controlSize(.small)
                 .padding(.top, 6)
             }
             .padding(12)
         }
         .frame(width: 250)
-        .background(.background.secondary, in: .rect(cornerRadius: 12, style: .continuous))
-        .clipShape(.rect(cornerRadius: 12, style: .continuous))
+        .background(.background.secondary, in: .tile)
+        .clipShape(.tile)
         .task(id: found.id) {
             guard DayPhotos.canRead else { return }
             cover = PlacePhotos.cover(for: "trip-" + found.id, interval: found.interval, near: found.center, within: 80_000)
@@ -192,7 +192,7 @@ private struct AllFoundTrips: View {
                                 Text(found.countryCode.map { String.flag(for: $0) } ?? "🧳")
                                     .font(.title2)
                                     .frame(width: 44, height: 44)
-                                    .background(.quaternary.opacity(0.5), in: .rect(cornerRadius: 12, style: .continuous))
+                                    .background(.quaternary.opacity(0.5), in: .tile)
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(found.title).font(.body.weight(.semibold)).lineLimit(1)
                                     Text(found.start.formatted(.dateTime.month().day().locale(appLocale)) + " · "

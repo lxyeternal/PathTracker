@@ -51,7 +51,7 @@ struct CrossingPaths: View {
             context.fill(Path(ellipseIn: meet.insetBy(dx: -4, dy: -4)), with: .color(.yellow.opacity(0.3)))
             context.fill(Path(ellipseIn: meet), with: .color(.yellow))
         }
-        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color(red: 0.1, green: 0.11, blue: 0.2).opacity(framed ? 1 : 0)))
+        .background(RoundedRectangle.tile.fill(Color(red: 0.1, green: 0.11, blue: 0.2).opacity(framed ? 1 : 0)))
     }
 }
 
@@ -492,7 +492,7 @@ struct FriendFootprintsView: View {
         let computed = await Task.detached(priority: .userInitiated) {
             ParallelMatch.compare(mine: Array(ParallelSharing.myDays(in: container, hiddenZones: hidden).values), theirs: theirs)
         }.value
-        withAnimation(.smooth) { result = computed }
+        withAnimation(Theme.quick) { result = computed }
     }
 
     // MARK: Sections
@@ -518,7 +518,7 @@ struct FriendFootprintsView: View {
         .background(
             LinearGradient(colors: [Color(red: 0.12, green: 0.12, blue: 0.24), Color(red: 0.08, green: 0.25, blue: 0.3)],
                            startPoint: .topLeading, endPoint: .bottomTrailing),
-            in: .rect(cornerRadius: 16, style: .continuous)
+            in: .card
         )
     }
 
@@ -557,7 +557,7 @@ struct FriendFootprintsView: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                     }
                     .background(.background.secondary)
-                    .clipShape(.rect(cornerRadius: 12, style: .continuous))
+                    .clipShape(.tile)
                 }
                 .buttonStyle(PressableStyle())
             }
@@ -583,7 +583,7 @@ struct FriendFootprintsView: View {
                 }
             }
             .padding(.horizontal, 16)
-            .background(.background.secondary, in: .rect(cornerRadius: 12, style: .continuous))
+            .background(.background.secondary, in: .tile)
         }
     }
 
@@ -614,7 +614,7 @@ struct FriendFootprintsView: View {
                 }
             }
             .padding(.horizontal, 16)
-            .background(.background.secondary, in: .rect(cornerRadius: 12, style: .continuous))
+            .background(.background.secondary, in: .tile)
         }
     }
 }

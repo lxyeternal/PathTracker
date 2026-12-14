@@ -18,7 +18,7 @@ struct TrackingStatusCard: View {
             if let activeTrip { manualRecording(activeTrip) }
             status
         }
-        .animation(.smooth, value: engine.activeTripID)
+        .animation(Theme.quick, value: engine.activeTripID)
     }
 
     @ViewBuilder
@@ -32,27 +32,27 @@ struct TrackingStatusCard: View {
                 // The trip row above already shows the recording state.
                 EmptyView()
             } else if engine.authorization == .denied || engine.authorization == .restricted {
-                problem(symbol: "location.slash.fill", tint: .red,
+                problem(symbol: "location.slash.fill", tint: Theme.attention,
                         title: "无法访问位置", detail: "请在“设置”中允许漫迹使用位置。",
                         action: "去设置") { openSettings() }
             } else if engine.authorization == .notDetermined {
-                problem(symbol: "location.fill", tint: .blue,
+                problem(symbol: "location.fill", tint: Theme.attention,
                         title: "需要位置权限", detail: "允许后才能记录轨迹。",
                         action: "允许") { engine.requestWhenInUse() }
             } else if !engine.hasAlwaysPermission {
-                problem(symbol: "location.circle.fill", tint: .yellow,
+                problem(symbol: "location.circle.fill", tint: Theme.attention,
                         title: "仅在使用时记录", detail: "点“更改”，在“位置”里选“始终”：关掉 App 后也能继续记录，灵动岛上也不再一直显示定位图标。",
                         action: "更改") { engine.requestAlways() }
             } else if !engine.isPreciseLocation {
-                problem(symbol: "scope", tint: .yellow,
+                problem(symbol: "scope", tint: Theme.attention,
                         title: "精确位置已关闭", detail: "轨迹会偏差很大，建议在设置中打开“精确位置”。",
                         action: "去设置") { openSettings() }
             } else {
                 recording
             }
         }
-        .animation(.smooth, value: engine.activity)
-        .animation(.smooth, value: engine.authorization)
+        .animation(Theme.quick, value: engine.activity)
+        .animation(Theme.quick, value: engine.authorization)
     }
 
     /// Recording only when asked: one clear way to start, and a quiet hint that all-day exists.
@@ -61,7 +61,7 @@ struct TrackingStatusCard: View {
             HStack(spacing: 14) {
                 Image(systemName: "record.circle")
                     .font(.title2)
-                    .foregroundStyle(.orange)
+                    .foregroundStyle(Theme.brand)
                 VStack(alignment: .leading, spacing: 2) {
                     Text("想记录时再记录").font(.subheadline.weight(.semibold))
                     Text("现在没有在记录，也不会使用你的位置。").font(.footnote).foregroundStyle(.secondary)
@@ -71,18 +71,19 @@ struct TrackingStatusCard: View {
             Button { showingNewRecording = true } label: {
                 Label("开始记录", systemImage: "record.circle")
                     .font(.headline)
+                    .foregroundStyle(.black.opacity(0.85))
                     .frame(maxWidth: .infinity)
                     .frame(height: 44)
             }
-            .buttonStyle(.glassProminent)
+            .buttonStyle(.borderedProminent)
             .buttonBorderShape(.capsule)
-            .tint(.orange)
+            .tint(Theme.brand)
             Button("改为全天自动记录") { enable() }
                 .font(.footnote.weight(.medium))
                 .frame(maxWidth: .infinity)
         }
         .padding(14)
-        .background(.background.secondary, in: .rect(cornerRadius: 12, style: .continuous))
+        .background(.background.secondary, in: .tile)
         .sheet(isPresented: $showingNewRecording) { NewRecordingSheet() }
     }
 
@@ -101,7 +102,7 @@ struct TrackingStatusCard: View {
         HStack(spacing: 14) {
             Image(systemName: "pause.circle.fill")
                 .font(.title2)
-                .foregroundStyle(.orange)
+                .foregroundStyle(Theme.attention)
                 .symbolEffect(.bounce, options: .nonRepeating, value: until)
             VStack(alignment: .leading, spacing: 2) {
                 Text("已暂停记录").font(.subheadline.weight(.semibold))
@@ -134,17 +135,17 @@ struct TrackingStatusCard: View {
             }
             .accessibilityLabel("自动恢复")
             Button("继续") { withAnimation { engine.resume() } }
-                .buttonStyle(.glassProminent)
+                .cardAction()
                 .controlSize(.small)
         }
         .padding(14)
-        .background(.background.secondary, in: .rect(cornerRadius: 12, style: .continuous))
+        .background(.background.secondary, in: .tile)
         .sensoryFeedback(.impact(weight: .light), trigger: until)
     }
 
     private var recording: some View {
         HStack(spacing: 10) {
-            PulsingDot(color: engine.activeTripID == nil ? .green : .orange)
+            PulsingDot(color: Theme.recording)
             Text(statusText)
                 .font(.subheadline.weight(.medium))
                 .contentTransition(.opacity)
@@ -228,11 +229,11 @@ struct TrackingStatusCard: View {
             }
             Spacer(minLength: 8)
             Button(action, action: perform)
-                .buttonStyle(.glassProminent)
+                .cardAction()
                 .controlSize(.small)
         }
         .padding(14)
-        .background(.background.secondary, in: .rect(cornerRadius: 12, style: .continuous))
+        .background(.background.secondary, in: .tile)
     }
 
     private func enable() {
@@ -268,7 +269,7 @@ private struct TripRecordingRow: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            PulsingDot(color: .orange)
+            PulsingDot(color: Theme.recording)
             VStack(alignment: .leading, spacing: 2) {
                 Text("\(trip.coverEmoji) \(trip.title)")
                     .font(.subheadline.weight(.semibold))
@@ -283,12 +284,12 @@ private struct TripRecordingRow: View {
             }
             Spacer(minLength: 8)
             Button("结束", systemImage: "stop.fill", action: onEnd)
-                .buttonStyle(.glassProminent)
-                .tint(.orange)
+                .buttonStyle(.bordered)
+                .tint(Theme.brand)
                 .controlSize(.small)
         }
         .padding(14)
-        .background(.background.secondary, in: .rect(cornerRadius: 12, style: .continuous))
+        .background(.background.secondary, in: .tile)
     }
 
     private func detail(now: Date) -> String {

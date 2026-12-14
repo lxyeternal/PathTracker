@@ -160,7 +160,7 @@ struct CountryMap: View {
                     .buttonStyle(.plain)
                     .accessibilityLabel(Text(verbatim: glow.name))
                     .opacity(span < 0.6 ? 0 : 1)
-                    .animation(.smooth, value: span < 0.6)
+                    .animation(Theme.quick, value: span < 0.6)
                 }
                 .annotationTitles(.hidden)
             }

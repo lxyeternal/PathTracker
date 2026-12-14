@@ -181,14 +181,14 @@ struct StampMemoryPage: View {
                             .scaledToFill()
                             .frame(maxWidth: .infinity)
                             .frame(height: Self.mapHeight)
-                            .clipShape(.rect(cornerRadius: 18, style: .continuous))
+                            .clipShape(.card)
                             .transition(.opacity)
                             .accessibilityLabel(Text("轨迹"))
                     }
                 }
                 .padding(.top, 28)
-                .animation(.smooth, value: route != nil)
-                .animation(.smooth, value: assetImage != nil || posted != nil)
+                .animation(Theme.quick, value: route != nil)
+                .animation(Theme.quick, value: assetImage != nil || posted != nil)
                 }
 
                 HStack(spacing: 10) {
@@ -254,7 +254,7 @@ struct StampMemoryPage: View {
                 .frame(maxWidth: .infinity)
                 .frame(height: 220)
                 .background { StampPaper(theme: PassportStyle.shared.theme) }
-                .clipShape(.rect(cornerRadius: 18, style: .continuous))
+                .clipShape(.card)
         } else {
             art.frame(height: 190)
         }
@@ -281,13 +281,13 @@ struct StampMemoryPage: View {
             Color.clear
                 .aspectRatio(4 / 3, contentMode: .fit)
                 .overlay { PhotoThumbnail(photo: posted, square: false, pixels: 1400) }
-                .clipShape(.rect(cornerRadius: 18, style: .continuous))
+                .clipShape(.card)
                 .transition(.opacity)
         } else if let assetImage {
             Color.clear
                 .aspectRatio(4 / 3, contentMode: .fit)
                 .overlay { Image(uiImage: assetImage).resizable().scaledToFill() }
-                .clipShape(.rect(cornerRadius: 18, style: .continuous))
+                .clipShape(.card)
                 .transition(.opacity)
                 .accessibilityLabel(Text("照片"))
         }

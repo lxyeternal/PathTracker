@@ -131,7 +131,7 @@ struct StintsByYear: View {
                 ScrollViewReader { proxy in
                     VStack(alignment: .leading, spacing: 14) {
                         MonthStrip(year: current.year, stints: current.stints) { month in
-                            withAnimation(.smooth) { proxy.scrollTo(anchor(current.year, month), anchor: .top) }
+                            withAnimation(Theme.quick) { proxy.scrollTo(anchor(current.year, month), anchor: .top) }
                         }
                         ForEach(months(current.stints), id: \.month) { group in
                             monthBlock(year: current.year, month: group.month, stints: group.stints)
@@ -142,7 +142,7 @@ struct StintsByYear: View {
                     .transition(.opacity)
                 }
             }
-            .animation(.smooth, value: year)
+            .animation(Theme.quick, value: year)
             .onAppear { if year == 0 { year = years[0].year } }
         }
     }
@@ -167,7 +167,7 @@ struct StintsByYear: View {
             }
             .padding(.horizontal, 4)
             list(open ? stints : Array(stints.prefix(Self.perMonth)), more: open ? 0 : stints.count - Self.perMonth) {
-                withAnimation(.smooth) { _ = opened.insert(key) }
+                withAnimation(Theme.quick) { _ = opened.insert(key) }
             }
         }
     }
@@ -190,7 +190,7 @@ struct StintsByYear: View {
                         Spacer()
                         Image(systemName: "chevron.down").font(.caption.weight(.semibold))
                     }
-                    .foregroundStyle(Color.accentColor)
+                    .foregroundStyle(Theme.brand)
                     .padding(.horizontal, 16).padding(.vertical, 12)
                     .contentShape(.rect)
                 }
@@ -198,7 +198,7 @@ struct StintsByYear: View {
             }
         }
         .padding(.vertical, 6)
-        .background(.background.secondary, in: .rect(cornerRadius: 14, style: .continuous))
+        .background(.background.secondary, in: .card)
     }
 }
 
@@ -219,7 +219,7 @@ private struct MonthStrip: View {
                 Button { if days[index] > 0 { select(index + 1) } } label: {
                     VStack(spacing: 5) {
                         Capsule()
-                            .fill(days[index] > 0 ? AnyShapeStyle(Color.accentColor.gradient) : AnyShapeStyle(Color.secondary.opacity(0.15)))
+                            .fill(days[index] > 0 ? AnyShapeStyle(Theme.brand.gradient) : AnyShapeStyle(Color.secondary.opacity(0.15)))
                             .frame(height: days[index] > 0 ? max(8, 54 * CGFloat(days[index]) / CGFloat(most) * (grown ? 1 : 0.1)) : 4)
                         Text(verbatim: "\(index + 1)")
                             .font(.caption2.weight(days[index] > 0 ? .semibold : .regular))
@@ -237,7 +237,7 @@ private struct MonthStrip: View {
         }
         .frame(height: 76)
         .padding(14)
-        .background(.background.secondary, in: .rect(cornerRadius: 12, style: .continuous))
+        .background(.background.secondary, in: .tile)
         .onAppear { withAnimation(.spring(response: 0.6, dampingFraction: 0.8).delay(0.1)) { grown = true } }
         .onChange(of: year) {
             grown = false

@@ -46,7 +46,7 @@ struct TripsView: View {
                         startCard
                     }
 
-                    Picker("列表", selection: $list.animation(.snappy)) {
+                    Picker("列表", selection: $list.animation(Theme.quick)) {
                         Text("旅程 \(trips.count)").tag(ListKind.trips)
                         Text("运动 \(recordings.count)").tag(ListKind.recordings)
                     }
@@ -149,7 +149,7 @@ struct TripsView: View {
                                  startPoint: .leading, endPoint: .trailing))
             if years(of: items).count > 1 {
                 Menu {
-                    Picker("年份", selection: $year.animation(.snappy)) {
+                    Picker("年份", selection: $year.animation(Theme.quick)) {
                         Text(verbatim: String(localized: "route.span.all", defaultValue: "全部", bundle: .appLanguage)).tag(0)
                         ForEach(years(of: items), id: \.self) { Text(verbatim: String($0)).tag($0) }
                     }
@@ -160,8 +160,8 @@ struct TripsView: View {
                         Image(systemName: "chevron.down").font(.caption2.weight(.bold)).opacity(0.6)
                     }
                     .padding(.horizontal, 14).padding(.vertical, 8)
-                    .foregroundStyle(year == 0 ? Color.primary : Color.white)
-                    .background(year == 0 ? AnyShapeStyle(.quaternary.opacity(0.6)) : AnyShapeStyle(Color.accentColor), in: .capsule)
+                    .foregroundStyle(year == 0 ? Color.primary : Color.black)
+                    .background(year == 0 ? AnyShapeStyle(.quaternary.opacity(0.6)) : AnyShapeStyle(Theme.brand), in: .capsule)
                 }
                 .buttonStyle(.plain)
             }
@@ -171,15 +171,15 @@ struct TripsView: View {
     private func kindChip(_ kind: ActivityType?) -> some View {
         let selected = activity == kind
         return Button {
-            withAnimation(.snappy) { activity = kind }
+            withAnimation(Theme.quick) { activity = kind }
         } label: {
             HStack(spacing: 5) {
                 if let kind { Image(systemName: kind.symbol).font(.footnote.weight(.semibold)) }
                 Text(verbatim: kind?.title ?? String(localized: "route.span.all", defaultValue: "全部", bundle: .appLanguage)).font(.subheadline.weight(.semibold))
             }
             .padding(.horizontal, 14).padding(.vertical, 8)
-            .foregroundStyle(selected ? Color.white : Color.primary)
-            .background(selected ? AnyShapeStyle(Color.accentColor) : AnyShapeStyle(.quaternary.opacity(0.6)), in: .capsule)
+            .foregroundStyle(selected ? Color.black : Color.primary)
+            .background(selected ? AnyShapeStyle(Theme.brand) : AnyShapeStyle(.quaternary.opacity(0.6)), in: .capsule)
         }
         .buttonStyle(.plain)
         .sensoryFeedback(.selection, trigger: activity)
@@ -213,15 +213,15 @@ struct TripsView: View {
     private func chip(_ title: String, count: Int, value: Int) -> some View {
         let selected = year == value
         return Button {
-            withAnimation(.snappy) { year = value }
+            withAnimation(Theme.quick) { year = value }
         } label: {
             HStack(spacing: 5) {
                 Text(verbatim: title).font(.subheadline.weight(.semibold))
                 Text("\(count)").font(.caption.weight(.bold)).opacity(0.7)
             }
             .padding(.horizontal, 14).padding(.vertical, 8)
-            .foregroundStyle(selected ? Color.white : Color.primary)
-            .background(selected ? AnyShapeStyle(Color.accentColor) : AnyShapeStyle(.quaternary.opacity(0.6)), in: .capsule)
+            .foregroundStyle(selected ? Color.black : Color.primary)
+            .background(selected ? AnyShapeStyle(Theme.brand) : AnyShapeStyle(.quaternary.opacity(0.6)), in: .capsule)
         }
         .buttonStyle(.plain)
         .sensoryFeedback(.selection, trigger: year)
@@ -242,7 +242,7 @@ struct TripsView: View {
             if list == .recordings, engine.activeTripID == nil {
                 Button("开始记录", systemImage: "record.circle") { showingNewRecording = true }
                     .buttonStyle(.bordered)
-                    .tint(.orange)
+                    .tint(Theme.brand)
                     .padding(.top, 4)
             }
         }
@@ -256,18 +256,18 @@ struct TripsView: View {
             HStack(spacing: 16) {
                 Image(systemName: "suitcase.fill")
                     .font(.system(size: 28, weight: .semibold))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(.black.opacity(0.8))
                     .frame(width: 64, height: 64)
-                    .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color.blue.gradient))
+                    .background(RoundedRectangle.tile.fill(Theme.brand.gradient))
                 VStack(alignment: .leading, spacing: 4) {
                     Text("开始一段旅程").font(.title3.bold())
                     Text("出游或出差的几天，轨迹和地点会自动收进来。").font(.subheadline).foregroundStyle(.secondary)
                 }
                 Spacer()
-                Image(systemName: "plus.circle.fill").font(.title).foregroundStyle(.blue)
+                Image(systemName: "plus.circle.fill").font(.title).foregroundStyle(Theme.brand)
             }
             .padding(16)
-            .background(.background.secondary, in: .rect(cornerRadius: 14, style: .continuous))
+            .background(.background.secondary, in: .card)
         }
         .buttonStyle(PressableStyle())
     }
@@ -287,10 +287,10 @@ private struct ActiveTripCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(spacing: 8) {
-                PulsingDot(color: .orange)
+                PulsingDot(color: Theme.recording)
                 Text(trip.activity.map { String(localized: "\($0.title)记录中", bundle: .appLanguage) }
                      ?? String(localized: "旅程进行中", bundle: .appLanguage))
-                    .font(.subheadline.weight(.semibold)).foregroundStyle(.orange)
+                    .font(.subheadline.weight(.semibold)).foregroundStyle(Theme.recording)
                 Spacer()
                 Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(.tertiary)
             }
@@ -300,7 +300,7 @@ private struct ActiveTripCard: View {
             }
             HStack(spacing: 24) {
                 TimelineView(.periodic(from: .now, by: 1)) { context in
-                    statistic(title: "用时", value: Format.duration(context.date.timeIntervalSince(trip.startDate)))
+                    statistic(title: "用时", value: Format.duration(context.date.timeIntervalSince(trip.startDate)), splits: false)
                 }
                 statistic(title: "距离", value: Format.distance(chunks.reduce(0) { $0 + $1.distance }
                                                              + TrackPoint.distance(of: engine.pendingPoints)))
@@ -309,17 +309,17 @@ private struct ActiveTripCard: View {
         .padding(18)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background {
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
+            RoundedRectangle.card
                 .fill(.background.secondary)
-                .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Color.orange.opacity(0.4), lineWidth: 1))
+                .overlay(RoundedRectangle.card.stroke(Theme.recording.opacity(0.4), lineWidth: 1))
         }
         .foregroundStyle(.primary)
     }
 
-    private func statistic(title: LocalizedStringKey, value: String) -> some View {
+    private func statistic(title: LocalizedStringKey, value: String, splits: Bool = true) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(title).font(.caption).foregroundStyle(.secondary)
-            Text(value).font(.system(.title3, design: .rounded, weight: .semibold)).contentTransition(.numericText())
+            Figure(text: value, size: 22, splits: splits)
         }
     }
 }
@@ -336,12 +336,12 @@ private struct WorkoutSummary: View {
                       symbol: "figure.run", tint: .orange)
             Divider().frame(height: 34)
             DayFigure(value: Format.distance(workouts.reduce(0) { $0 + (distances[$1.id] ?? 0) }), label: "距离",
-                      symbol: "point.topright.arrow.triangle.backward.to.point.bottomleft.scurvepath", tint: .blue)
+                      symbol: "point.topright.arrow.triangle.backward.to.point.bottomleft.scurvepath", tint: Theme.brand)
             Divider().frame(height: 34)
-            DayFigure(value: time, label: "用时", symbol: "clock.fill", tint: .green)
+            DayFigure(value: time, label: "用时", symbol: "clock.fill", tint: .secondary)
         }
         .padding(.vertical, 12)
-        .background(.background.secondary, in: .rect(cornerRadius: 12, style: .continuous))
+        .background(.background.secondary, in: .tile)
     }
 
     /// The time in one unit, so it stays as short as the figures beside it: "1.5小时", "40分钟".
@@ -397,8 +397,8 @@ struct TripRow: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(.background.secondary)
-        .clipShape(.rect(cornerRadius: 12, style: .continuous))
-        .contentShape(.rect(cornerRadius: 12, style: .continuous))
+        .clipShape(.tile)
+        .contentShape(.tile)
         .foregroundStyle(.primary)
         .task(id: trip.id) { city = Self.city(of: trip, in: context) }
     }
@@ -554,13 +554,13 @@ struct EmojiPicker: View {
             HStack(spacing: 8) {
                 ForEach(Self.options, id: \.self) { item in
                     Button {
-                        withAnimation(.snappy) { selection = item }
+                        withAnimation(Theme.quick) { selection = item }
                     } label: {
                         Text(item)
                             .font(.system(size: 28))
                             .frame(width: 48, height: 48)
-                            .background(Circle().fill(selection == item ? Color.accentColor.opacity(0.2) : .clear))
-                            .overlay(Circle().stroke(selection == item ? Color.accentColor : .clear, lineWidth: 2))
+                            .background(Circle().fill(selection == item ? Theme.brand.opacity(0.2) : .clear))
+                            .overlay(Circle().stroke(selection == item ? Theme.brand : .clear, lineWidth: 2))
                     }
                     .buttonStyle(.plain)
                     .accessibilityAddTraits(selection == item ? .isSelected : [])

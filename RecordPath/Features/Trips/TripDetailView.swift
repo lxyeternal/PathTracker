@@ -351,12 +351,12 @@ private struct TripDetailContent: View {
                     Button { showingGallery = true } label: {
                         Label("\(libraryPhotos.count) 张照片", systemImage: "photo.on.rectangle.angled")
                     }
-                    .buttonStyle(.glass)
+                    .buttonStyle(.bordered)
                 }
                 PhotosPicker(selection: $pickerItems, maxSelectionCount: 30, matching: .images) {
                     Label("添加照片", systemImage: "plus")
                 }
-                .buttonStyle(.glass)
+                .buttonStyle(.bordered)
                 if isImporting { ProgressView() }
             }
             .font(.subheadline.weight(.semibold))
@@ -403,15 +403,15 @@ private struct TripDetailContent: View {
             TrackMap(chunks: chunks, stays: stays, livePoints: trip.isActive ? engine.pendingPoints : [], interactive: false)
                 .allowsHitTesting(false)
                 .frame(height: 280)
-                .clipShape(.rect(cornerRadius: 16, style: .continuous))
+                .clipShape(.card)
                 .overlay {
                     if chunks.isEmpty && stays.isEmpty {
                         ZStack {
-                            Rectangle().fill(.ultraThinMaterial)
+                            Rectangle().fill(.black.opacity(0.55))
                             Label(trip.isActive ? "出发后轨迹会出现在这里" : "这段时间没有轨迹", systemImage: "map")
                                 .font(.headline).foregroundStyle(.secondary)
                         }
-                        .clipShape(.rect(cornerRadius: 16, style: .continuous))
+                        .clipShape(.card)
                     } else {
                         Label("查看地图", systemImage: "arrow.up.left.and.arrow.down.right")
                             .font(.footnote.weight(.semibold))
@@ -431,11 +431,13 @@ private struct TripDetailContent: View {
         Button { confirmingEnd = true } label: {
             Label(trip.isRecording ? "结束记录" : "结束旅程", systemImage: "flag.checkered")
                 .font(.headline)
+                .foregroundStyle(.black.opacity(0.85))
                 .frame(maxWidth: .infinity)
                 .frame(height: 50)
         }
-        .buttonStyle(.glassProminent)
-        .tint(.orange)
+        .buttonStyle(.borderedProminent)
+        .buttonBorderShape(.capsule)
+        .tint(Theme.brand)
     }
 
     private var distance: Double {
@@ -470,10 +472,10 @@ private struct TripDetailContent: View {
     private var metrics: some View {
         MetricGrid {
             MetricTile(title: "距离", value: Format.distance(distance),
-                       symbol: "point.topright.arrow.triangle.backward.to.point.bottomleft.scurvepath", tint: .blue)
-            MetricTile(title: "用时", value: Format.duration(trip.interval.duration), symbol: "clock.fill", tint: .orange)
-            MetricTile(title: trip.activity == .cycling ? "均速" : "配速", value: paceText, symbol: "speedometer", tint: .green)
-            MetricTile(title: "爬升", value: Format.elevation(elevationGain), symbol: "mountain.2.fill", tint: .brown)
+                       symbol: "point.topright.arrow.triangle.backward.to.point.bottomleft.scurvepath", tint: Theme.brand)
+            MetricTile(title: "用时", value: Format.duration(trip.interval.duration), symbol: "clock.fill", tint: Theme.brand)
+            MetricTile(title: trip.activity == .cycling ? "均速" : "配速", value: paceText, symbol: "speedometer", tint: Theme.brand)
+            MetricTile(title: "爬升", value: Format.elevation(elevationGain), symbol: "mountain.2.fill", tint: Theme.brand)
         }
     }
 
@@ -512,7 +514,7 @@ private struct TripDetailContent: View {
                         LazyHStack(spacing: 6) {
                             ForEach(photos) { photo in
                                 Button { viewingPhoto = photo } label: {
-                                    PhotoThumbnail(photo: photo, cornerRadius: 12)
+                                    PhotoThumbnail(photo: photo, cornerRadius: Theme.tileRadius)
                                         .frame(width: 96, height: 96)
                                 }
                                 .buttonStyle(PressableStyle())
@@ -538,7 +540,7 @@ private struct TripDetailContent: View {
                 Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(.tertiary)
             }
             .padding(16)
-            .background(.background.secondary, in: .rect(cornerRadius: 14, style: .continuous))
+            .background(.background.secondary, in: .card)
         }
         .buttonStyle(.plain)
     }
@@ -549,7 +551,7 @@ private struct TripDetailContent: View {
             TextField(trip.isRecording ? "记下这次的感受…" : "记下这段旅程的故事…", text: $trip.notes, axis: .vertical)
                 .lineLimit(3...12)
                 .padding(16)
-                .background(.background.secondary, in: .rect(cornerRadius: 14, style: .continuous))
+                .background(.background.secondary, in: .card)
                 .onSubmit { try? context.save() }
         }
     }

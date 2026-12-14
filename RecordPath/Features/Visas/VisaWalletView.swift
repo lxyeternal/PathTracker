@@ -121,11 +121,11 @@ struct VisaWalletView: View {
                     Text("正在识别签证…").font(.subheadline.weight(.medium))
                 }
                 .padding(28)
-                .glassEffect(.regular, in: .rect(cornerRadius: 16, style: .continuous))
+                .background(.background.secondary, in: .card)
                 .transition(.scale(scale: 0.9).combined(with: .opacity))
             }
         }
-        .animation(.smooth, value: reading)
+        .animation(Theme.quick, value: reading)
     }
 
     private func card(_ document: TravelDocument) -> some View {
@@ -135,7 +135,7 @@ struct VisaWalletView: View {
             .matchedGeometryEffect(id: document.id, in: namespace)
             .shadow(color: .black.opacity(0.08), radius: 1.5, y: -1)
             .shadow(color: .black.opacity(0.12), radius: 14, y: selected == document.id ? 10 : -2)
-            .contentShape(.rect(cornerRadius: 16))
+            .contentShape(.card)
             .onTapGesture {
                 guard !alone else { return }
                 withAnimation(Self.spring) {
@@ -361,7 +361,7 @@ struct SchengenCard: View {
                 Circle().stroke(.quaternary, lineWidth: 9)
                 Circle()
                     .trim(from: 0, to: CGFloat(min(allowance.used, limit)) / CGFloat(max(limit, 1)))
-                    .stroke(remaining < 15 ? Color.orange.gradient : Color.blue.gradient, style: StrokeStyle(lineWidth: 9, lineCap: .round))
+                    .stroke(remaining < 15 ? Theme.attention.gradient : Theme.brand.gradient, style: StrokeStyle(lineWidth: 9, lineCap: .round))
                     .rotationEffect(.degrees(-90))
                 VStack(spacing: 0) {
                     Text("\(remaining)").font(.title2.weight(.bold)).monospacedDigit()
@@ -372,7 +372,7 @@ struct SchengenCard: View {
             VStack(alignment: .leading, spacing: 5) {
                 Label("申根 90/180 天", systemImage: "eurosign.circle.fill")
                     .font(.headline)
-                    .foregroundStyle(.blue)
+                    .foregroundStyle(Theme.brand)
                 Text("最近 180 天里，你在申根区待了 \(allowance.used) 天，还能再待 \(remaining) 天。")
                     .font(.subheadline)
                     .fixedSize(horizontal: false, vertical: true)
@@ -384,7 +384,7 @@ struct SchengenCard: View {
         }
         .padding(plain ? 0 : 18)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(plain ? AnyShapeStyle(.clear) : AnyShapeStyle(.background.secondary), in: .rect(cornerRadius: 14, style: .continuous))
+        .background(plain ? AnyShapeStyle(.clear) : AnyShapeStyle(.background.secondary), in: .card)
     }
 }
 
@@ -404,7 +404,7 @@ struct VisaDetails: View {
         self.onDelete = onDelete
     }
 
-    private var tint: Color { document.isExpired ? .red : document.isExpiringSoon ? .orange : .green }
+    private var tint: Color { document.isExpired ? Theme.destructive : document.isExpiringSoon ? Theme.attention : Theme.brand }
 
     /// Laid out like the back of a pass in Wallet: one sheet, its parts divided by hairlines.
     var body: some View {
@@ -426,7 +426,7 @@ struct VisaDetails: View {
                 hairline
                 fields.padding(18)
             }
-            .background(.background.secondary, in: .rect(cornerRadius: 14, style: .continuous))
+            .background(.background.secondary, in: .card)
             HStack(spacing: 12) {
                 Button("编辑", systemImage: "square.and.pencil", action: onEdit)
                     .frame(maxWidth: .infinity)
@@ -493,7 +493,7 @@ struct VisaDetails: View {
                 .fixedSize(horizontal: false, vertical: true)
         } icon: {
             Image(systemName: short ? "exclamationmark.triangle.fill" : "info.circle.fill")
-                .foregroundStyle(short ? .orange : .blue)
+                .foregroundStyle(short ? Theme.attention : .secondary)
         }
     }
 
@@ -617,7 +617,7 @@ struct VisaEditor: View {
                     VisaCard(document: preview)
                         .cardRowInsets(EdgeInsets())
                         .cardSectionClear()
-                        .animation(.smooth, value: preview)
+                        .animation(Theme.quick, value: preview)
                 } footer: {
                     Text("签证信息只保存在你的 iCloud 里。识别在手机上完成，画面和照片不会保存或上传。")
                 }
@@ -711,7 +711,7 @@ struct VisaEditor: View {
                 }
             } icon: {
                 Image(systemName: reading.verified ? "checkmark.seal.fill" : "text.viewfinder")
-                    .foregroundStyle(reading.verified ? .green : .blue)
+                    .foregroundStyle(reading.verified ? Theme.brand : .secondary)
             }
         }
     }

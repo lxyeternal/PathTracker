@@ -66,7 +66,7 @@ struct PhotoThumbnail: View {
                 guard let data = photo.imageData else { return }
                 let thumbnail = await ImageDecoder.run { UIImage(data: data)?.preparingThumbnail(of: CGSize(width: pixels, height: pixels)) }
                 if let thumbnail { Self.cache.setObject(thumbnail, forKey: key) }
-                withAnimation(.easeOut(duration: 0.2)) { image = thumbnail }
+                withAnimation(Theme.quick) { image = thumbnail }
             }
     }
 }
@@ -181,7 +181,7 @@ private struct ZoomableImage: View {
                         .onChanged { zoom = max(1, settledZoom * $0.magnification) }
                         .onEnded { _ in settledZoom = zoom })
                     .onTapGesture(count: 2) {
-                        withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) {
+                        withAnimation(Theme.quick) {
                             zoom = zoom > 1 ? 1 : 2.5
                             settledZoom = zoom
                         }

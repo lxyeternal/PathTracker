@@ -134,7 +134,7 @@ struct SettingsView: View {
     private var languageSection: some View {
         CardSection {
             CardPickerRow(selection: Binding(get: { LanguageSettings.shared.language },
-                                             set: { newValue in withAnimation(.smooth) { LanguageSettings.shared.set(newValue) } })) {
+                                             set: { newValue in withAnimation(Theme.quick) { LanguageSettings.shared.set(newValue) } })) {
                 ForEach(AppLanguage.allCases) { language in
                     Text(verbatim: language.nativeName).tag(language)
                 }
@@ -185,7 +185,7 @@ struct SettingsView: View {
                 }
             }
             if engine.activeTripID != nil {
-                Label("手动记录进行中，使用高精度定位", systemImage: "record.circle").foregroundStyle(.orange)
+                Label("手动记录进行中，使用高精度定位", systemImage: "record.circle").foregroundStyle(Theme.recording)
             }
         } footer: {
             Text(precisionFooter)
@@ -273,7 +273,7 @@ struct SettingsView: View {
             } value: {
                 VStack(alignment: .trailing, spacing: 1) {
                     Text(syncStatus == .available ? String(localized: "自动同步", bundle: .appLanguage) : syncStatus.title)
-                        .foregroundStyle(syncStatus == .available ? .green : .secondary)
+                        .foregroundStyle(syncStatus == .available ? Theme.brand : .secondary)
                     if syncStatus == .available, let last = cloud.lastSync {
                         Text("上次 \(last.formatted(.relative(presentation: .named).locale(appLocale)))")
                             .font(.caption).foregroundStyle(.secondary)
@@ -327,7 +327,7 @@ struct SettingsView: View {
                 }
                 if PhotoFootprints.authorization == .limited {
                     Text("漫迹目前只能访问部分照片，导入可能不完整。可在系统设置里改为“完全访问”后重新导入。")
-                        .foregroundStyle(.orange)
+                        .foregroundStyle(Theme.attention)
                 }
                 Text("支持 AllTrails、Strava、Google Earth 等应用导出的 GPX，以及灵敢足迹等应用导出的 CSV。")
             }
@@ -410,7 +410,7 @@ struct SettingsView: View {
         }
         CardSection {
             Button(role: .destructive) { confirmingDeleteAll = true } label: {
-                Label { Text("删除所有数据") } icon: { Image(systemName: "trash").foregroundStyle(.red) }
+                Label { Text("删除所有数据") } icon: { Image(systemName: "trash").foregroundStyle(Theme.destructive) }
             }
         }
     }
@@ -484,8 +484,8 @@ struct SettingsView: View {
                 HStack(spacing: 12) {
                     Label(zone.name, systemImage: "eye.slash")
                     Spacer(minLength: 8)
-                    Button { withAnimation(.smooth) { zones.remove(zone) } } label: {
-                        Image(systemName: "minus.circle.fill").font(.title3).foregroundStyle(.red)
+                    Button { withAnimation(Theme.quick) { zones.remove(zone) } } label: {
+                        Image(systemName: "minus.circle.fill").font(.title3).foregroundStyle(Theme.destructive)
                             .frame(width: 44, height: 30, alignment: .trailing)
                     }
                     .buttonStyle(.plain)
@@ -566,7 +566,7 @@ struct SettingsView: View {
             HStack(spacing: 8) {
                 Label { Text(title).foregroundStyle(.primary) } icon: { Image(systemName: symbol).foregroundStyle(tint) }
                 Spacer(minLength: 8)
-                Text(value).foregroundStyle(needsAction ? .orange : .secondary)
+                Text(value).foregroundStyle(needsAction ? Theme.attention : .secondary)
                 Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
             }
         }

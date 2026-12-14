@@ -150,8 +150,8 @@ struct TrackMap: View {
                                 .background(Circle().fill(Self.light.opacity(focused && !alone ? 0.18 : 0)).frame(width: 48, height: 48))
                                 .scaleEffect(focused && !alone ? 1.25 : 1)
                                 .opacity(dimmed ? 0.35 : 1)
-                                .animation(.smooth(duration: 0.5), value: focused)
-                                .animation(.smooth(duration: 0.5), value: dimmed)
+                                .animation(Theme.quick, value: focused)
+                                .animation(Theme.quick, value: dimmed)
                         } else {
                             PlaceIcon(category: stay.category, isLandmark: stay.isLandmark, size: interactive ? 30 : 22)
                                 .overlay(Circle().stroke(.white, lineWidth: 2))

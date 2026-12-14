@@ -46,7 +46,7 @@ struct RailSnapSheet: View {
             CardForm {
                 map(legs ?? [], recorded: track)
                     .frame(height: 320)
-                    .clipShape(.rect(cornerRadius: 22, style: .continuous))
+                    .clipShape(.card)
                 CardSection {
                     stationRow("上车站", selection: $from)
                     stationRow("下车站", selection: $to)

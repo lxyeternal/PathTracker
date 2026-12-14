@@ -64,8 +64,8 @@ struct TripCard: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .background(.background.secondary)
-        .clipShape(.rect(cornerRadius: 14, style: .continuous))
-        .contentShape(.rect(cornerRadius: 14, style: .continuous))
+        .clipShape(.card)
+        .contentShape(.card)
         .foregroundStyle(.primary)
         .task(id: "\(trip.id)-\(trip.startDate.timeIntervalSince1970)-\(trip.endDate?.timeIntervalSince1970 ?? 0)") { await load() }
     }
@@ -84,7 +84,7 @@ struct TripCard: View {
                 .frame(width: size.width, height: size.height)
                 .transition(.opacity)
         } else {
-            LinearGradient(colors: [Color.blue.opacity(0.10), Color.teal.opacity(0.16)], startPoint: .topLeading, endPoint: .bottomTrailing)
+            LinearGradient(colors: [Theme.brand.opacity(0.08), Theme.brand.opacity(0.16)], startPoint: .topLeading, endPoint: .bottomTrailing)
         }
     }
 
@@ -133,7 +133,7 @@ struct TripCard: View {
             if let region = Self.region(around: pins),
                let rendered = await MapBackdrop.render(region: region, size: size, pins: pins, dark: colorScheme == .dark) {
                 Self.maps[key] = rendered
-                withAnimation(.easeOut(duration: 0.35)) { map = rendered }
+                withAnimation(Theme.quick) { map = rendered }
             }
         }
 
@@ -143,7 +143,7 @@ struct TripCard: View {
         let favourites = found.filter(\.isFavorite)
         let pool = favourites.count >= 3 ? favourites : found
         let step = max(1, pool.count / 3)
-        withAnimation(.spring(response: 0.5, dampingFraction: 0.8)) {
+        withAnimation(Theme.quick) {
             photos = stride(from: 0, to: pool.count, by: step).prefix(3).map { pool[$0] }
             photoCount = max(photoCount, found.count)
         }
@@ -202,7 +202,7 @@ private struct DateBadge: View {
         .frame(minWidth: 54)
         .fixedSize()
         .background(.white)
-        .clipShape(.rect(cornerRadius: 10, style: .continuous))
+        .clipShape(.tile)
         .shadow(color: .black.opacity(0.18), radius: 6, y: 3)
     }
 }
@@ -220,7 +220,7 @@ private struct CityTag: View {
                 .background(.regularMaterial, in: .capsule)
                 .shadow(color: .black.opacity(0.12), radius: 3, y: 1)
             Circle()
-                .fill(prominent ? Color.orange : Color.accentColor)
+                .fill(prominent ? Theme.brand : Theme.brand.opacity(0.6))
                 .frame(width: 10, height: 10)
                 .overlay(Circle().stroke(.white, lineWidth: 2))
         }

@@ -86,9 +86,9 @@ struct StoryTile<Art: View>: View {
                 RadialGradient(colors: [TrackMap.light.opacity(0.16), TrackMap.light.opacity(0)], center: .topLeading, startRadius: 0, endRadius: 220)
             }
         }
-        .clipShape(.rect(cornerRadius: 16, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(.white.opacity(0.08), lineWidth: 1))
-        .contentShape(.rect(cornerRadius: 16, style: .continuous))
+        .clipShape(.card)
+        .overlay(RoundedRectangle.card.strokeBorder(.white.opacity(0.08), lineWidth: 1))
+        .contentShape(.card)
         .environment(\.colorScheme, .dark)
         .accessibilityElement(children: .combine)
     }

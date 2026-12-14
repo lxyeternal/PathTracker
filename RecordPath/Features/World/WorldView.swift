@@ -65,7 +65,7 @@ struct WorldView: View {
                             FootprintFigures(scope: Binding(get: { shownScope }, set: { scope = $0 }), progress: progress,
                                              showsScopes: showsChina) { places }
                                 .padding(.top, 4)
-                                .animation(.smooth(duration: 0.4), value: progress)
+                                .animation(Theme.quick, value: progress)
                                 .task(id: stays.count) {
                                     await RouteAtlas.shared.load()
                                     travelled = ExploreProgress.distances(lines: RouteAtlas.shared.lines, stays: stays)
@@ -250,7 +250,7 @@ struct WorldView: View {
             if !full { Spacer(minLength: 0) }
         }
         .padding(.horizontal, 4)
-        .animation(.smooth, value: shownScope)
+        .animation(Theme.quick, value: shownScope)
     }
 
     private static let flagsShown = 6
@@ -345,7 +345,7 @@ struct WorldView: View {
                     HStack(spacing: 20) {
                         ForEach(filters, id: \.id) { option in
                             Button {
-                                withAnimation(.smooth) { sightFilter = option.id }
+                                withAnimation(Theme.quick) { sightFilter = option.id }
                             } label: {
                                 // Words, the one chosen lit and underlined in gold: a quiet
                                 // choice that leaves the pictures below to speak.
@@ -415,8 +415,8 @@ struct FrequentPlaceCard: View {
             .padding(.bottom, 34)
         }
         .frame(width: 150, height: 150)
-        .clipShape(.rect(cornerRadius: 12, style: .continuous))
-        .contentShape(.rect(cornerRadius: 12, style: .continuous))
+        .clipShape(.tile)
+        .contentShape(.tile)
     }
 }
 
@@ -481,7 +481,7 @@ struct WorldMap: View {
                 Annotation("", coordinate: dot.coordinate, anchor: .center) {
                     Button { if let stay = PlaceSummaries.shared.stay(dot.id) { onSelect?(stay) } } label: {
                         Circle()
-                            .fill(dot.isLandmark ? Color.yellow : Color.accentColor)
+                            .fill(dot.isLandmark ? Color.yellow : Theme.brand)
                             .frame(width: interactive ? 14 : 10, height: interactive ? 14 : 10)
                             .overlay(Circle().stroke(.white, lineWidth: 2))
                     }

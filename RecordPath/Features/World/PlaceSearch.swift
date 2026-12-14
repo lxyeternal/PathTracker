@@ -94,7 +94,7 @@ struct PlaceSearchResults: View {
                     }
                 }
                 .padding(.vertical, 6)
-                .background(.background.secondary, in: .rect(cornerRadius: 14, style: .continuous))
+                .background(.background.secondary, in: .card)
             }
             if !places.isEmpty {
                 SectionHeader(title: "地点", trailing: "\(places.count)")
@@ -105,7 +105,7 @@ struct PlaceSearchResults: View {
                     }
                 }
                 .padding(.vertical, 6)
-                .background(.background.secondary, in: .rect(cornerRadius: 14, style: .continuous))
+                .background(.background.secondary, in: .card)
             }
         }
     }
@@ -239,7 +239,7 @@ struct PlaceVisitsView: View {
         }
         .sheet(item: $selected, onDismiss: pruneDeleted) { StayDetailView(stay: $0) }
         .fullScreenCover(item: $viewingAsset) { AssetPager(assets: photos, selection: $0.id) }
-        .animation(.smooth(duration: 0.35), value: showsMap)
+        .animation(Theme.quick, value: showsMap)
         .task(id: latest.id) {
             guard latest.isLandmark || must != nil else { return }
             // The photos of every visit, the newest first, up to the last thirty visits.
@@ -249,7 +249,7 @@ struct PlaceVisitsView: View {
             }.value
             guard must == nil, picture == nil else { return }
             let found = await SightPictures.picture(for: visits, name: place.name)
-            withAnimation(.easeOut(duration: 0.4)) { picture = found }
+            withAnimation(Theme.quick) { picture = found }
         }
     }
 
@@ -319,7 +319,7 @@ struct PlaceVisitsView: View {
             }
             if visits.count > Self.shown, !showsAll {
                 Button {
-                    withAnimation(.smooth) { showsAll = true }
+                    withAnimation(Theme.quick) { showsAll = true }
                 } label: {
                     HStack(spacing: 4) {
                         Text("展开其余 \(visits.count - Self.shown) 次")

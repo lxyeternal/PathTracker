@@ -456,7 +456,7 @@ struct JourneyView: View {
                 JourneyRouteArt(progress: progress, drawn: drawn)
                     .id(route.id)
                     .frame(height: 380)
-                    .clipShape(.rect(cornerRadius: 16, style: .continuous))
+                    .clipShape(.card)
                 Text("这是一段虚拟旅程：你在地面上走过的路（不含飞行），按城市之间的直线距离铺在这条路上，不代表你真的到过这些地方。")
                     .font(.footnote).foregroundStyle(.secondary)
                 numbers(progress)
@@ -490,7 +490,7 @@ struct JourneyView: View {
             figure("\(progress.lastStopIndex + 1) / \(route.stops.count)", "相当于第几站")
         }
         .padding(.vertical, 14)
-        .background(.background.secondary, in: .rect(cornerRadius: 12, style: .continuous))
+        .background(.background.secondary, in: .tile)
     }
 
     private func figure(_ value: String, _ label: LocalizedStringKey) -> some View {
@@ -509,7 +509,7 @@ struct JourneyView: View {
                 HStack(spacing: 12) {
                     ForEach(ClassicRoute.all) { option in
                         Button {
-                            withAnimation(.snappy) { routeID = option.id }
+                            withAnimation(Theme.quick) { routeID = option.id }
                         } label: {
                             RoutePosterCard(route: option, travelled: distance, selected: option.id == route.id)
                         }

@@ -27,20 +27,20 @@ struct EchoCard: View {
                     Spacer(minLength: 0)
                     Button("关闭", systemImage: "xmark") {
                         EchoSchedule.dismiss()
-                        withAnimation(.smooth) { self.echo = nil }
+                        withAnimation(Theme.quick) { self.echo = nil }
                     }
                     .labelStyle(.iconOnly)
                     .font(.footnote.weight(.semibold))
                     .foregroundStyle(.secondary)
                 }
                 .padding(16)
-                .background(.background.secondary, in: .rect(cornerRadius: 14, style: .continuous))
+                .background(.background.secondary, in: .card)
                 .transition(.move(edge: .top).combined(with: .opacity))
             }
         }
         .onChange(of: summaries.echoes, initial: true) { _, echoes in
             let picked = EchoSchedule.pick(from: echoes)
-            withAnimation(.smooth) { echo = picked }
+            withAnimation(Theme.quick) { echo = picked }
         }
     }
 }

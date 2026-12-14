@@ -59,8 +59,8 @@ struct WorldStampMap: View {
             // Still on the page, so the page scrolls past it; opened up, it moves freely.
             map(interactive: false)
                 .frame(height: 340)
-                .clipShape(.rect(cornerRadius: 16, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(.white.opacity(0.08), lineWidth: 1))
+                .clipShape(.card)
+                .overlay(RoundedRectangle.card.strokeBorder(.white.opacity(0.08), lineWidth: 1))
                 .overlay(alignment: .bottomTrailing) { keyLegend.padding(12) }
                 .overlay(alignment: .topTrailing) {
                     Button { isFullScreen = true } label: {
@@ -169,7 +169,7 @@ struct WorldStampMap: View {
             legend(color: .white, text: "城市")
         }
         .padding(.horizontal, 12).padding(.vertical, 7)
-        .glassEffect(.regular, in: .capsule)
+        .veil(in: .capsule)
         .environment(\.colorScheme, .dark)
     }
 
@@ -275,14 +275,14 @@ struct WorldStampMap: View {
                 if country.id != listed.last?.id { Divider().padding(.leading, 58) }
             }
         }
-        .background(.background.secondary, in: .rect(cornerRadius: 14, style: .continuous))
+        .background(.background.secondary, in: .card)
     }
 
     /// Everywhere not reached yet, folded away: there to browse, not to scold.
     private var waiting: some View {
         VStack(alignment: .leading, spacing: 10) {
             Button {
-                withAnimation(.smooth) { showsUnvisited.toggle() }
+                withAnimation(Theme.quick) { showsUnvisited.toggle() }
             } label: {
                 HStack {
                     Text("还没去过的 \(unvisited.count) 个").font(.subheadline.weight(.medium))
@@ -308,7 +308,7 @@ struct WorldStampMap: View {
                     }
                 }
                 .padding(14)
-                .background(.background.secondary, in: .rect(cornerRadius: 22, style: .continuous))
+                .background(.background.secondary, in: .card)
                 .transition(.opacity.combined(with: .move(edge: .top)))
             }
         }

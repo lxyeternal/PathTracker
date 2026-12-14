@@ -49,9 +49,9 @@ struct CommemorativeView: View {
             if corners.count == 4 {
                 CornersMap(corners: corners, visited: book.countries)
                     .frame(height: 236)
-                    .background(CornersMap.sea, in: .rect(cornerRadius: 16, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(.white.opacity(0.06), lineWidth: 0.5))
-                    .clipShape(.rect(cornerRadius: 16, style: .continuous))
+                    .background(CornersMap.sea, in: .card)
+                    .overlay(RoundedRectangle.card.strokeBorder(.white.opacity(0.06), lineWidth: 0.5))
+                    .clipShape(.card)
             }
             // The corners and the highest point, each set the same way.
             Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 6) {

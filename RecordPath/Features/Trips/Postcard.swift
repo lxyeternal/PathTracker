@@ -713,7 +713,7 @@ struct PostcardSheet: View {
                         if let sent {
                             Label("已寄出，\(sent.deliver.formatted(.dateTime.year().month().day().locale(appLocale)))送达", systemImage: "envelope.badge.fill")
                                 .font(.subheadline.weight(.semibold))
-                                .foregroundStyle(.orange)
+                                .foregroundStyle(Theme.brand)
                                 .transition(.scale.combined(with: .opacity))
                         }
                     }
@@ -721,7 +721,7 @@ struct PostcardSheet: View {
                     actions
                 }
                 .padding(.vertical, 16)
-                .animation(.smooth, value: flipped)
+                .animation(Theme.quick, value: flipped)
             }
             .scrollDismissesKeyboard(.interactively)
             .navigationTitle("旅行明信片")
@@ -768,10 +768,10 @@ struct PostcardSheet: View {
                             }
                             .foregroundStyle(.secondary)
                             .frame(width: 66, height: 66)
-                            .background(.background.secondary, in: .rect(cornerRadius: 12, style: .continuous))
+                            .background(.background.secondary, in: .tile)
                             .overlay {
                                 if design.photoID == PostcardPhoto.file.id {
-                                    RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(Color.orange, lineWidth: 2.5)
+                                    RoundedRectangle.tile.stroke(Theme.brand, lineWidth: 2.5)
                                 }
                             }
                         }
@@ -786,7 +786,7 @@ struct PostcardSheet: View {
                 Spacer()
                 if design.zoom != 1 || design.shift != .zero {
                     Button("复原") {
-                        withAnimation(.smooth) {
+                        withAnimation(Theme.quick) {
                             design.zoom = 1
                             design.shift = .zero
                         }
@@ -806,7 +806,7 @@ struct PostcardSheet: View {
                     .lineLimit(3...6)
                     .focused($writing)
                     .padding(12)
-                    .background(.background.secondary, in: .rect(cornerRadius: 16, style: .continuous))
+                    .background(.background.secondary, in: .card)
                     .padding(.horizontal, 20)
             }
             section("字迹") {
@@ -814,14 +814,14 @@ struct PostcardSheet: View {
                     ForEach(PostcardDesign.Hand.allCases) { hand in
                         let selected = design.hand == hand
                         Button {
-                            withAnimation(.snappy) { design.hand = hand }
+                            withAnimation(Theme.quick) { design.hand = hand }
                         } label: {
                             Text(hand.name)
                                 .font(hand.font(for: "字", size: 16))
                                 .frame(maxWidth: .infinity).frame(height: 40)
                                 .foregroundStyle(selected ? Color.white : design.ink.color)
                                 .background(selected ? AnyShapeStyle(design.ink.color) : AnyShapeStyle(.background.secondary),
-                                            in: .rect(cornerRadius: 12, style: .continuous))
+                                            in: .tile)
                         }
                         .buttonStyle(.plain)
                         .id("\(hand.rawValue)-\(fontsReady)")
@@ -834,7 +834,7 @@ struct PostcardSheet: View {
                 HStack(spacing: 14) {
                     ForEach(PostcardDesign.Ink.allCases) { ink in
                         Button {
-                            withAnimation(.snappy) { design.ink = ink }
+                            withAnimation(Theme.quick) { design.ink = ink }
                         } label: {
                             Circle().fill(ink.color)
                                 .frame(width: 30, height: 30)
@@ -860,7 +860,7 @@ struct PostcardSheet: View {
     private func templateTile(_ template: PostcardDesign.Template) -> some View {
         let selected = design.template == template
         return Button {
-            withAnimation(.smooth) { design.template = template }
+            withAnimation(Theme.quick) { design.template = template }
         } label: {
             VStack(spacing: 6) {
                 if let content {
@@ -876,8 +876,8 @@ struct PostcardSheet: View {
             }
             .padding(4)
             .overlay(alignment: .top) {
-                RoundedRectangle(cornerRadius: 12, style: .continuous)
-                    .stroke(selected ? Color.orange : .clear, lineWidth: 2.5)
+                RoundedRectangle.tile
+                    .stroke(selected ? Theme.brand : .clear, lineWidth: 2.5)
                     .frame(width: 128, height: 88)
             }
             // The preview takes no touches, so the whole tile is the button.
@@ -909,9 +909,9 @@ struct PostcardSheet: View {
                 if loadingPhoto == photo.id { ProgressView().tint(.white) }
             }
             .frame(width: 66, height: 66)
-            .clipShape(.rect(cornerRadius: 12, style: .continuous))
+            .clipShape(.tile)
             .overlay {
-                RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(selected ? Color.orange : .clear, lineWidth: 2.5)
+                RoundedRectangle.tile.stroke(selected ? Theme.brand : .clear, lineWidth: 2.5)
             }
         }
         .buttonStyle(.plain)
@@ -926,7 +926,7 @@ struct PostcardSheet: View {
                         .font(.headline).frame(maxWidth: .infinity).frame(height: 50)
                 }
                 .buttonStyle(.glassProminent)
-                .tint(.orange)
+                .tint(Theme.brand)
                 .disabled(content == nil)
             }
             if let share {
@@ -957,7 +957,7 @@ struct PostcardSheet: View {
         let made = PostcardContent.make(trip: trip, stays: stays, chunks: chunks, home: home)
         design = sent?.design ?? made.design
         message = sent?.message ?? made.message
-        withAnimation(.smooth) { content = made }
+        withAnimation(Theme.quick) { content = made }
         await fetchFont()
         photos = await PostcardPhoto.recommended(trip: trip, assets: assets) + [PostcardPhoto.route]
         await loadPhoto()
@@ -969,7 +969,7 @@ struct PostcardSheet: View {
         loadingPhoto = id
         let image = await PostcardPhoto.image(id: id, trip: trip, chunks: chunks, home: home)
         if loadingPhoto == id { loadingPhoto = nil }
-        withAnimation(.smooth) { content?.image = image }
+        withAnimation(Theme.quick) { content?.image = image }
         renderShare()
     }
 
@@ -1185,7 +1185,7 @@ struct PostcardInvite: View {
                 Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(.tertiary)
             }
             .padding(14)
-            .background(.background.secondary, in: .rect(cornerRadius: 14, style: .continuous))
+            .background(.background.secondary, in: .card)
         }
         .buttonStyle(PressableStyle())
         // Again when photos are added to the trip, since one of them may now lead.

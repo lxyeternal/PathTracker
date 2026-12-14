@@ -34,7 +34,7 @@ struct PhotosStep: View {
             Spacer(minLength: 0)
             buttons
         }
-        .animation(.smooth, value: phase)
+        .animation(Theme.quick, value: phase)
         .onAppear { withAnimation(.easeInOut(duration: 2.4).repeatForever(autoreverses: true)) { float = true } }
         .onChange(of: summaries.stamps.cities.count + summaries.stamps.provinces.count + summaries.stamps.passport.count) { land() }
     }
@@ -143,7 +143,7 @@ struct PhotosStep: View {
         VStack(spacing: 0) {
             Text("\(value)").font(.system(size: 30, weight: .bold, design: .rounded)).monospacedDigit()
                 .contentTransition(.numericText(value: Double(value)))
-                .animation(.snappy, value: value)
+                .animation(Theme.quick, value: value)
             Text(label).font(.caption).foregroundStyle(.secondary)
         }
     }

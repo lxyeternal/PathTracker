@@ -111,7 +111,7 @@ struct MemoryThumbnail: View {
             .clipped()
             .task(id: url) {
                 let loaded = await MemoryImages.image(url, side: 400)
-                withAnimation(.easeOut(duration: 0.2)) { image = loaded }
+                withAnimation(Theme.quick) { image = loaded }
             }
             .accessibilityLabel("照片")
     }

@@ -40,7 +40,7 @@ final class MustSeeProgress {
         let text = manual.sorted().joined(separator: ",")
         UserDefaults.standard.set(text, forKey: Self.manualKey)
         NSUbiquitousKeyValueStore.default.set(text, forKey: Self.manualKey)
-        withAnimation(.smooth) { firstVisits = merged() }
+        withAnimation(Theme.quick) { firstVisits = merged() }
     }
 
     private func merged() -> [String: Date] {
@@ -57,7 +57,7 @@ final class MustSeeProgress {
             MustSee.firstVisits(MustSee.china + MustSee.world, visits: visits)
         }.value
         self.found = found
-        withAnimation(.smooth) {
+        withAnimation(Theme.quick) {
             firstVisits = merged()
             isLoaded = true
         }
@@ -212,7 +212,7 @@ struct MustSeeView: View {
             ForEach(MustSee.List.allCases) { option in
                 let isOn = option == list
                 Button {
-                    withAnimation(.snappy) { list = option }
+                    withAnimation(Theme.quick) { list = option }
                 } label: {
                     VStack(spacing: 2) {
                         Text(option == .china ? "中国 100" : "世界 100").font(.headline)
@@ -241,7 +241,7 @@ struct MustSeeView: View {
     private var hero: some View {
         VStack(spacing: 0) {
             Map(position: $position, selection: Binding(get: { selected?.id }, set: { id in
-                withAnimation(.snappy) { selected = places.first { $0.id == id } }
+                withAnimation(Theme.quick) { selected = places.first { $0.id == id } }
             })) {
                 ForEach(places) { place in
                     let lit = visited(place) != nil
@@ -292,7 +292,7 @@ struct MustSeeView: View {
             .padding(.bottom, 20)
             .background(Color(red: 0.06, green: 0.07, blue: 0.13))
         }
-        .clipShape(.rect(cornerRadius: 18, style: .continuous))
+        .clipShape(.card)
         .shadow(color: .black.opacity(0.18), radius: 18, y: 8)
     }
 
@@ -336,7 +336,7 @@ struct MustSeeView: View {
         }
         .padding(16)
         .background(LinearGradient(colors: [Color.orange.opacity(0.16), Color.yellow.opacity(0.08)], startPoint: .leading, endPoint: .trailing),
-                    in: .rect(cornerRadius: 12, style: .continuous))
+                    in: .tile)
         .transition(.move(edge: .top).combined(with: .opacity))
     }
 
@@ -366,7 +366,7 @@ struct MustSeeView: View {
                 Image(systemName: "chevron.forward").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
             }
             .padding(14)
-            .background(.background.secondary, in: .rect(cornerRadius: 12, style: .continuous))
+            .background(.background.secondary, in: .tile)
         }
         .buttonStyle(PressableStyle())
     }
@@ -392,7 +392,7 @@ struct MustSeeView: View {
                     if place.id != members.last?.id { Divider().padding(.leading, 82) }
                 }
             }
-            .background(.background.secondary, in: .rect(cornerRadius: 12, style: .continuous))
+            .background(.background.secondary, in: .tile)
         }
     }
 
@@ -472,7 +472,7 @@ struct MustSeeView: View {
         if !seenRaw.isEmpty {
             let fresh = (MustSee.china + MustSee.world).filter { lit.contains($0.id) && !seen.contains($0.id) }
             if !fresh.isEmpty {
-                withAnimation(.spring(response: 0.5, dampingFraction: 0.8)) { justLit = fresh }
+                withAnimation(Theme.celebration) { justLit = fresh }
                 UINotificationFeedbackGenerator().notificationOccurred(.success)
             }
         }
@@ -582,7 +582,7 @@ struct MustSeeCard: View {
         .background(
             LinearGradient(colors: [Color(red: 0.08, green: 0.09, blue: 0.2), Color(red: 0.2, green: 0.14, blue: 0.32)],
                            startPoint: .topLeading, endPoint: .bottomTrailing),
-            in: .rect(cornerRadius: 16, style: .continuous)
+            in: .card
         )
         .task(id: summaries.revision) { await progress.update(from: summaries.stays) }
     }
@@ -602,7 +602,7 @@ struct MustSeeCard: View {
         }
         .padding(12)
         .frame(maxWidth: .infinity)
-        .background(.white.opacity(0.06), in: .rect(cornerRadius: 12, style: .continuous))
+        .background(.white.opacity(0.06), in: .tile)
     }
 }
 
@@ -631,7 +631,7 @@ struct MustSeeThumb: View {
 
     var body: some View {
         ZStack {
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
+            RoundedRectangle.tile
                 .fill(lit ? AnyShapeStyle(LinearGradient(colors: [Color(red: 1, green: 0.78, blue: 0.35), .orange], startPoint: .topLeading, endPoint: .bottomTrailing))
                           : AnyShapeStyle(Color.secondary.opacity(0.12)))
             Image(systemName: place.kind.symbol)
@@ -642,9 +642,9 @@ struct MustSeeThumb: View {
             }
         }
         .frame(width: 54, height: 54)
-        .clipShape(.rect(cornerRadius: 12, style: .continuous))
+        .clipShape(.tile)
         .overlay {
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
+            RoundedRectangle.tile
                 .strokeBorder(lit ? Color.orange : .clear, lineWidth: 2)
         }
         .overlay(alignment: .bottomTrailing) {
@@ -658,7 +658,7 @@ struct MustSeeThumb: View {
         }
         .task(id: place.id) {
             let found = await MustSeePhotos.thumb(place.id)
-            withAnimation(.easeOut(duration: 0.25)) { image = found }
+            withAnimation(Theme.quick) { image = found }
         }
     }
 }

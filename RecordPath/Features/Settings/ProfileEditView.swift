@@ -150,7 +150,7 @@ struct ProfileEditView: View {
         isLoadingPhoto = true
         Task {
             if let data = try? await item.loadTransferable(type: Data.self) {
-                withAnimation(.smooth) { account.setAvatar(from: data) }
+                withAnimation(Theme.quick) { account.setAvatar(from: data) }
             }
             isLoadingPhoto = false
             photoItem = nil
@@ -180,9 +180,9 @@ private struct EditableAvatar: View {
     private var badge: some View {
         Image(systemName: "camera.fill")
             .font(.system(size: 15, weight: .semibold))
-            .foregroundStyle(.white)
+            .foregroundStyle(.black.opacity(0.85))
             .frame(width: 34, height: 34)
-            .background(Circle().fill(Color.accentColor))
+            .background(Circle().fill(Theme.brand))
             .overlay(Circle().stroke(Color(uiColor: .systemGroupedBackground), lineWidth: 3))
     }
 }

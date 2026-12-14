@@ -35,7 +35,7 @@ struct SkySection: View {
             CardValueRow {
                 Text("\(moon.phase.title) · \(moon.illumination.formatted(.percent.precision(.fractionLength(0)).locale(appLocale)))")
             } label: {
-                Label("那晚的月亮", systemImage: moon.phase.symbol)
+                Label { Text("那晚的月亮") } icon: { Image(systemName: moon.phase.symbol).foregroundStyle(Theme.brand) }
             }
         } header: {
             Text("那天的天空")

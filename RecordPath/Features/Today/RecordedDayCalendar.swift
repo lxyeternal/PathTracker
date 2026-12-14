@@ -78,7 +78,7 @@ struct RecordedDayCalendar: View {
         VStack(spacing: 14) {
             HStack {
                 Button {
-                    withAnimation(.snappy) { choosingMonth.toggle() }
+                    withAnimation(Theme.quick) { choosingMonth.toggle() }
                 } label: {
                     HStack(spacing: 6) {
                         Text(month.formatted(.dateTime.year().month(.wide).locale(appLocale)))
@@ -86,10 +86,10 @@ struct RecordedDayCalendar: View {
                         Image(systemName: "chevron.forward")
                             .font(.subheadline.weight(.bold))
                             .rotationEffect(.degrees(choosingMonth ? 90 : 0))
-                            .foregroundStyle(Color.accentColor)
+                            .foregroundStyle(Theme.brand)
                     }
                     .font(.title3.bold())
-                    .foregroundStyle(choosingMonth ? Color.accentColor : Color.primary)
+                    .foregroundStyle(choosingMonth ? Theme.brand : Color.primary)
                     .contentShape(.rect)
                 }
                 .buttonStyle(.plain)
@@ -108,7 +108,7 @@ struct RecordedDayCalendar: View {
 
             if choosingMonth {
                 MonthChooser(selected: month, recorded: recordedMonths, calendar: calendar) { picked in
-                    withAnimation(.snappy) {
+                    withAnimation(Theme.quick) {
                         month = picked
                         choosingMonth = false
                     }
@@ -194,7 +194,7 @@ struct RecordedDayCalendar: View {
             .transition(.opacity)
         } else {
             HStack(spacing: 6) {
-                Circle().fill(.orange).frame(width: 6, height: 6)
+                Circle().fill(Theme.brand).frame(width: 6, height: 6)
                 Text("有记录的日子").font(.caption).foregroundStyle(.secondary)
                 Spacer()
                 Text("这个月 \(recorded.count) 天").font(.caption).foregroundStyle(.secondary)
@@ -222,16 +222,16 @@ struct RecordedDayCalendar: View {
                             .frame(height: 28)
                     }
                     Circle()
-                        .fill(isSelected ? Color.accentColor : .clear)
+                        .fill(isSelected ? Theme.brand : .clear)
                         .frame(width: 36, height: 36)
                     if isFocused && !isSelected {
                         Circle()
-                            .strokeBorder(Color.accentColor, lineWidth: 1.5)
+                            .strokeBorder(Theme.brand, lineWidth: 1.5)
                             .frame(width: 36, height: 36)
                     }
                     Text("\(calendar.component(.day, from: day))")
                         .font(.body.weight(isSelected || isToday || isFocused ? .semibold : .regular))
-                        .foregroundStyle(isSelected ? Color.white : isToday ? Color.accentColor : isFuture ? Color.secondary.opacity(0.4) : Color.primary)
+                        .foregroundStyle(isSelected ? Color.black : isToday ? Theme.brand : isFuture ? Color.secondary.opacity(0.4) : Color.primary)
                 }
                 .frame(maxWidth: .infinity)
                 .frame(height: 36)
@@ -240,7 +240,7 @@ struct RecordedDayCalendar: View {
                         FirstVisitMark(visit: first, seed: StampSeed.of("\(day.timeIntervalSince1970)"))
                     } else {
                         Circle()
-                            .fill(hasData ? Color.orange : .clear)
+                            .fill(hasData ? Theme.brand : .clear)
                             .frame(width: 5, height: 5)
                     }
                 }
@@ -276,13 +276,13 @@ struct RecordedDayCalendar: View {
         if hasData, let focused, calendar.isDate(day, inSameDayAs: focused) {
             open(day)
         } else {
-            withAnimation(.snappy) { focused = day }
+            withAnimation(Theme.quick) { focused = day }
         }
     }
 
     private func shiftMonth(_ value: Int) {
         guard let next = calendar.date(byAdding: .month, value: value, to: month), next <= Date() else { return }
-        withAnimation(.snappy) { month = next }
+        withAnimation(Theme.quick) { month = next }
     }
 
     private func loadGlance() {
@@ -443,16 +443,16 @@ private struct MonthChooser: View {
                     .font(.subheadline.weight(isSelected || hasData ? .semibold : .regular))
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
-                    .foregroundStyle(isSelected ? Color.white : isFuture ? Color.secondary.opacity(0.4) : hasData ? Color.primary : Color.secondary)
+                    .foregroundStyle(isSelected ? Color.black : isFuture ? Color.secondary.opacity(0.4) : hasData ? Color.primary : Color.secondary)
                 Circle()
-                    .fill(hasData ? (isSelected ? Color.white : Color.orange) : .clear)
+                    .fill(hasData ? (isSelected ? Color.black : Theme.brand) : .clear)
                     .frame(width: 4, height: 4)
             }
             .frame(maxWidth: .infinity)
             .frame(height: 44)
             .background(
-                RoundedRectangle(cornerRadius: 12, style: .continuous)
-                    .fill(isSelected ? Color.accentColor : hasData ? Color.orange.opacity(0.12) : Color.secondary.opacity(0.06))
+                RoundedRectangle.tile
+                    .fill(isSelected ? Theme.brand : hasData ? Theme.brand.opacity(0.12) : Color.secondary.opacity(0.06))
             )
             .contentShape(.rect)
         }

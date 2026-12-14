@@ -125,8 +125,8 @@ struct RouteVignette: View {
             .frame(maxHeight: .infinity, alignment: .top)
             .padding(.top, 2)
         }
-        .clipShape(.rect(cornerRadius: 10, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(.white.opacity(0.15), lineWidth: 1))
+        .clipShape(.tile)
+        .overlay(RoundedRectangle.tile.strokeBorder(.white.opacity(0.15), lineWidth: 1))
         .shadow(color: route.sky[1].opacity(0.3), radius: 8, y: 3)
         .accessibilityHidden(true)
     }
@@ -188,8 +188,8 @@ struct RoutePosterCard: View {
                 LinearGradient(colors: [.clear, .black.opacity(0.35)], startPoint: .center, endPoint: .bottom)
             }
         }
-        .clipShape(.rect(cornerRadius: 12, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous)
+        .clipShape(.tile)
+        .overlay(RoundedRectangle.tile
             .strokeBorder(.white.opacity(selected ? 0.95 : 0.12), lineWidth: selected ? 2.5 : 1))
         .shadow(color: route.sky[1].opacity(selected ? 0.45 : 0), radius: 10, y: 5)
         .scaleEffect(selected ? 1 : 0.94)
@@ -336,9 +336,9 @@ struct JourneyStops: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(
             LinearGradient(colors: [route.tint.opacity(0.16), route.tint.opacity(0.05)], startPoint: .topLeading, endPoint: .bottomTrailing),
-            in: .rect(cornerRadius: 12, style: .continuous)
+            in: .tile
         )
-        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(route.tint.opacity(0.25), lineWidth: 1))
+        .overlay(RoundedRectangle.tile.strokeBorder(route.tint.opacity(0.25), lineWidth: 1))
     }
 }
 
