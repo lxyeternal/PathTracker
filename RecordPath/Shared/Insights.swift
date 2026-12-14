@@ -196,8 +196,11 @@ struct WorldInsights {
 
     init() {}
 
-    init(stays: [Stay]) {
+    /// With `end`, the insights as they stood then: only what had begun before it, each stay cut
+    /// off there, and without the frequent places, which a look back has no use for.
+    init(stays: [Stay], until end: Date? = nil) {
         let calendar = Calendar.current
+        let stays = end.map { end in stays.filter { $0.arrival < end } } ?? stays
         var byCountry: [String: CountrySummary] = [:]
         var cities = Set<String>()
         var days = Set<Date>()
@@ -208,7 +211,8 @@ struct WorldInsights {
         let passingThrough = StampBook.passingThrough(stays)
 
         for stay in stays {
-            let interval = DateInterval(start: stay.arrival, end: max(stay.departure ?? Date(), stay.arrival))
+            let leaving = min(stay.departure ?? Date(), end?.addingTimeInterval(-1) ?? .distantFuture)
+            let interval = DateInterval(start: stay.arrival, end: max(leaving, stay.arrival))
             let stayDays = calendar.days(in: interval)
             days.formUnion(stayDays)
             guard let code = stay.countryCode, !passingThrough.contains(stay.persistentModelID) else { continue }
@@ -247,7 +251,7 @@ struct WorldInsights {
         trackedDays = days.count
         firstDay = days.min()
         landmarks.sort { $0.arrival > $1.arrival }
-        frequentPlaces = Self.clusters(of: stays)
+        if end == nil { frequentPlaces = Self.clusters(of: stays) }
     }
 
     /// The same insights pointing at another context's copies of the places.

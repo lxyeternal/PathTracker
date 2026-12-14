@@ -21,13 +21,20 @@ enum FootprintNight {
 }
 
 /// Every place you've been, on the Earth at night, with no frame: it floats in the page's sky.
-/// Tapping it opens the full map.
+/// Tapping a city's light flies to it and raises a card about it; tapping anywhere else opens
+/// the full map.
 struct FootprintGlobe: View {
     let dots: [MapDot]
     let home: CLLocationCoordinate2D?
     let cities: [CitySummary]
     /// Faces China instead of home when the page is counting China.
     var china = false
+    /// Looking back: only what had been reached by the end of this year. Nil is now.
+    var year: Int?
+    /// The years the globe can look back over, worked out with its lights.
+    var onYears: (GlobeYears) -> Void = { _ in }
+    var onOpenMap: () -> Void = {}
+    var onOpenCity: (CityRoute) -> Void = { _ in }
 
     @State private var position: MapCameraPosition
     @State private var arrived = false
@@ -41,18 +48,33 @@ struct FootprintGlobe: View {
     @State private var lights: [GlobeLight] = []
     /// Cities that have just appeared on the globe, each ringed once.
     @State private var halos: [CitySummary] = []
+    /// What each light had gathered by the end of each year, and the grid the lights are on.
+    @State private var timeline = GlobeYears.empty
+    @State private var lightSize = 1.2
+    /// The city flown to, its card raised.
+    @State private var chosen: CitySummary?
+    @State private var chosenLight: Int64?
+    /// Where the camera looked when it last came to rest, to tell which side of the Earth faces us.
+    @State private var resting: CLLocationCoordinate2D
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// From this far out the Earth is a whole ball in the frame.
     private static let distance: CLLocationDistance = 23_000_000
 
-    init(dots: [MapDot], home: CLLocationCoordinate2D?, cities: [CitySummary], china: Bool = false) {
+    init(dots: [MapDot], home: CLLocationCoordinate2D?, cities: [CitySummary], china: Bool = false, year: Int? = nil,
+         onYears: @escaping (GlobeYears) -> Void = { _ in }, onOpenMap: @escaping () -> Void = {},
+         onOpenCity: @escaping (CityRoute) -> Void = { _ in }) {
         self.dots = dots
         self.home = home
         self.cities = cities
         self.china = china
+        self.year = year
+        self.onYears = onYears
+        self.onOpenMap = onOpenMap
+        self.onOpenCity = onOpenCity
         _lights = State(initialValue: Self.lights(for: dots))
         let center = china ? Self.chinaCenter : Self.center(home: home, dots: dots)
+        _resting = State(initialValue: center)
         // Starts turned a little to the west and settles on home, as if the globe had been spun.
         _position = State(initialValue: .camera(MapCamera(centerCoordinate: CLLocationCoordinate2D(latitude: center.latitude, longitude: center.longitude - 60),
                                                           distance: Self.distance)))
@@ -75,7 +97,28 @@ struct FootprintGlobe: View {
     /// One glow per area: a city's hundred visits are one light seen from space, brighter and a
     /// little larger the more they are.
     private static func lights(for dots: [MapDot]) -> [GlobeLight] {
-        GlobeLight.lights(dots.map { ($0.coordinate, $0.visits) }, cell: 1.2, limit: 140)
+        layout(for: dots).lights
+    }
+
+    private static func layout(for dots: [MapDot]) -> (size: Double, lights: [GlobeLight]) {
+        GlobeLight.layout(dots.map { ($0.coordinate, $0.visits) }, cell: 1.2, limit: 140)
+    }
+
+    /// The most any light has now: the top of every year's scale, so a place brightens as the
+    /// years add visits to it.
+    private var busiest: Int { lights.last?.visits ?? 1 }
+
+    /// A light's visits as the year being looked back at had them.
+    private func visits(_ light: GlobeLight) -> Int { timeline.visits(light, by: year) }
+
+    /// Whether anything had been reached near `coordinate` by the year looked back at.
+    private func isLit(near coordinate: CLLocationCoordinate2D) -> Bool {
+        guard year != nil else { return true }
+        let here = CLLocation(latitude: coordinate.latitude, longitude: coordinate.longitude)
+        return lights.contains { light in
+            visits(light) > 0
+                && here.distance(from: CLLocation(latitude: light.coordinate.latitude, longitude: light.coordinate.longitude)) < 150_000
+        }
     }
 
     /// Changes whenever a place is added or visited again.
@@ -88,10 +131,56 @@ struct FootprintGlobe: View {
         return cities.lazy
             .filter { from.distance(from: CLLocation(latitude: $0.center.latitude, longitude: $0.center.longitude)) > 150_000 }
             .prefix(40)
+            .filter { isLit(near: $0.center.onMap) }
             .map { [home.onMap, $0.center.onMap] }
     }
 
     var body: some View {
+        MapReader { proxy in
+            globe
+                // A sideways swipe turns the Earth, and it runs on a little after the finger lifts.
+                // Only a sideways one: an upright swipe is left to the page's scrolling.
+                .overlay { Color.clear.contentShape(.rect)
+                    .onTapGesture(coordinateSpace: .local) { point in tap(at: point, proxy: proxy) }
+                    .gesture(SidewaysPan { phase, translation, velocity in
+                        switch phase {
+                        case .began:
+                            if chosen != nil { close(settling: false) }
+                            spinAtStart = spin
+                            dragIsSideways = true
+                        case .changed:
+                            spin = spinAtStart - translation * Self.degreesPerPoint
+                            position = camera(spin: spin)
+                        case .ended:
+                            dragIsSideways = nil
+                            // Carried on as far as the finger was moving, settling slowly.
+                            spin -= max(-120, min(120, velocity * 0.25 * Self.degreesPerPoint))
+                            withAnimation(.smooth(duration: 1.4)) { position = camera(spin: spin) }
+                        }
+                    })
+                }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("全部足迹")
+        .accessibilityAddTraits(.isButton)
+        .accessibilityAction { onOpenMap() }
+        // The city flown to, on a card that rises from the bottom of the globe.
+        .overlay(alignment: .bottom) {
+            if let chosen {
+                GlobeCityCard(city: chosen) { onOpenCity(CityRoute(key: chosen.key, name: chosen.name)) } onClose: { close(settling: true) }
+                    .padding(.horizontal, 16)
+                    .padding(.bottom, 6)
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+                    .id(chosen.key)
+            }
+        }
+        .animation(.smooth(duration: 0.45), value: chosen?.key)
+        .sensoryFeedback(.selection, trigger: chosen?.key) { _, key in key != nil }
+        // Looking back closes the card: the city may not have been reached yet.
+        .onChange(of: year) { if chosen != nil { close(settling: true) } }
+    }
+
+    private var globe: some View {
         Map(position: $position, interactionModes: []) {
             ForEach(Array(routes.enumerated()), id: \.offset) { _, line in
                 MapPolyline(coordinates: line, contourStyle: .geodesic)
@@ -99,22 +188,20 @@ struct FootprintGlobe: View {
             }
             ForEach(lights) { light in
                 Annotation("", coordinate: light.coordinate, anchor: .center) {
-                    // Once is a faint point and home glows the strongest; eased so a trip's few
-                    // days stay a small light beside the places lived in.
-                    let s = pow(light.strength, 1.5)
-                    Circle()
-                        .fill(FootprintNight.glow.opacity(0.4 + 0.6 * s))
-                        .frame(width: 2.5 + 5.5 * s, height: 2.5 + 5.5 * s)
-                        .shadow(color: FootprintNight.glow.opacity(0.45 + 0.55 * s), radius: 1.5 + 3.5 * s)
-                        .shadow(color: FootprintNight.glow.opacity(0.1 + 0.6 * s), radius: 3 + 12 * s)
+                    // Every light stays on the map and only its glow changes, so looking back
+                    // over the years fades places in and out rather than popping them.
+                    let shown = visits(light)
+                    GlobeLightDot(strength: year == nil ? light.strength : GlobeLight.strength(visits: shown, busiest: busiest),
+                                  lit: shown > 0, chosen: chosenLight == light.id)
                 }
                 .annotationTitles(.hidden)
             }
-            ForEach(halos) { city in
+            // Only now: rings belong to arriving, not to looking back.
+            if year == nil { ForEach(halos) { city in
                 Annotation("", coordinate: city.center.onMap, anchor: .center) { GlobeHalo() }
                     .annotationTitles(.hidden)
-            }
-            if let home {
+            } }
+            if let home, isLit(near: home.onMap) {
                 Annotation("", coordinate: home.onMap, anchor: .center) {
                     Circle().fill(.white).frame(width: 7, height: 7)
                         .shadow(color: .white, radius: 6)
@@ -129,27 +216,9 @@ struct FootprintGlobe: View {
         .mask(LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.12), .init(color: .black, location: 1)],
                              startPoint: .top, endPoint: .bottom))
         .environment(\.colorScheme, .dark)
-        // The map itself takes no touches, so the whole area is made the button's.
-        .contentShape(.rect)
-        // A sideways swipe turns the Earth, and it runs on a little after the finger lifts.
-        // Only a sideways one: an upright swipe is left to the page's scrolling.
-        .overlay { Color.clear.contentShape(.rect).gesture(SidewaysPan { phase, translation, velocity in
-            switch phase {
-            case .began:
-                spinAtStart = spin
-                dragIsSideways = true
-            case .changed:
-                spin = spinAtStart - translation * Self.degreesPerPoint
-                position = camera(spin: spin)
-            case .ended:
-                dragIsSideways = nil
-                // Carried on as far as the finger was moving, settling slowly.
-                spin -= max(-120, min(120, velocity * 0.25 * Self.degreesPerPoint))
-                withAnimation(.smooth(duration: 1.4)) { position = camera(spin: spin) }
-            }
-        }) }
+        .onMapCameraChange(frequency: .onEnd) { resting = $0.camera.centerCoordinate }
         .sensoryFeedback(.impact(weight: .light, intensity: 0.5), trigger: dragIsSideways) { _, sideways in sideways == true }
-        .task(id: placesSignature) { lights = Self.lights(for: dots) }
+        .task(id: placesSignature) { relight() }
         .task {
             guard !arrived else { return }
             arrived = true
@@ -163,12 +232,58 @@ struct FootprintGlobe: View {
         .task(id: cities.map(\.key)) { await ringNewCities() }
         // Switching between the world and China turns it back to face the one chosen.
         .onChange(of: china) {
+            close(settling: false)
             spin = 0
             withAnimation(.smooth(duration: 1.2)) { position = camera(spin: 0) }
         }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("全部足迹")
-        .accessibilityAddTraits(.isButton)
+    }
+
+    /// The lights for the places as they are, and how each stood at the end of every year.
+    private func relight() {
+        let layout = Self.layout(for: dots)
+        lights = layout.lights
+        lightSize = layout.size
+        let places = PlaceSummaries.shared.stays.map { (coordinate: $0.coordinate.onMap, date: $0.arrival) }
+        timeline = GlobeYears(places: places, lights: layout.lights, size: layout.size)
+        onYears(timeline)
+    }
+
+    /// A tap near a light flies to its city; anywhere else closes the card, or with none open
+    /// opens the full map.
+    private func tap(at point: CGPoint, proxy: MapProxy) {
+        let near = lights
+            .filter { visits($0) > 0 && GlobeTap.faces($0.coordinate, from: resting) }
+            .compactMap { light in proxy.convert(light.coordinate, to: .local).map { (id: light.id, point: $0) } }
+        if let id = GlobeTap.nearest(to: point, among: near, within: 30),
+           let light = lights.first(where: { $0.id == id }),
+           let city = GlobeTap.city(at: light.coordinate, in: cities) {
+            chosenLight = id
+            fly(to: city)
+        } else if chosen != nil {
+            close(settling: true)
+        } else {
+            onOpenMap()
+        }
+    }
+
+    /// Only a touch nearer, so the whole Earth still floats inside its frame with no edge cut
+    /// off; the city is turned a little above the middle so the card under it leaves it in view.
+    private static let closeDistance: CLLocationDistance = 21_000_000
+
+    private func fly(to city: CitySummary) {
+        chosen = city
+        let center = city.center.onMap
+        withAnimation(.smooth(duration: 1.1)) {
+            position = .camera(MapCamera(centerCoordinate: CLLocationCoordinate2D(latitude: max(-30, min(30, center.latitude - 14)), longitude: center.longitude),
+                                         distance: Self.closeDistance))
+        }
+    }
+
+    /// Lowers the card and, unless a swipe is taking over, lets the globe settle back to where it was.
+    private func close(settling: Bool) {
+        chosen = nil
+        chosenLight = nil
+        if settling { withAnimation(.smooth(duration: 1.1)) { position = camera(spin: spin) } }
     }
 
     static let glow = FootprintNight.glow
@@ -199,6 +314,204 @@ struct FootprintGlobe: View {
         if longitude > 180 { longitude -= 360 } else if longitude < -180 { longitude += 360 }
         return .camera(MapCamera(centerCoordinate: CLLocationCoordinate2D(latitude: center.latitude, longitude: longitude),
                                  distance: Self.distance))
+    }
+}
+
+/// One light on the globe. Its glow eases between years as places are reached and visited
+/// again; the one flown to is ringed.
+private struct GlobeLightDot: View {
+    let strength: Double
+    let lit: Bool
+    let chosen: Bool
+
+    var body: some View {
+        // Once is a faint point and home glows the strongest; eased so a trip's few days stay a
+        // small light beside the places lived in.
+        let s = pow(strength, 1.5)
+        Circle()
+            .fill(FootprintNight.glow.opacity(0.4 + 0.6 * s))
+            .frame(width: 2.5 + 5.5 * s, height: 2.5 + 5.5 * s)
+            .shadow(color: FootprintNight.glow.opacity(0.45 + 0.55 * s), radius: 1.5 + 3.5 * s)
+            .shadow(color: FootprintNight.glow.opacity(0.1 + 0.6 * s), radius: 3 + 12 * s)
+            .background {
+                Circle().strokeBorder(.white.opacity(chosen ? 0.85 : 0), lineWidth: 1)
+                    .frame(width: 18, height: 18)
+                    .scaleEffect(chosen ? 1 : 0.4)
+            }
+            .opacity(lit ? 1 : 0)
+            .scaleEffect(lit ? 1 : 0.3)
+            .animation(.easeInOut(duration: 0.6), value: lit)
+            .animation(.easeInOut(duration: 0.6), value: strength)
+            .animation(.smooth(duration: 0.4), value: chosen)
+    }
+}
+
+/// The city flown to: its name and country, how many days you've spent there and since when. Tapping
+/// it opens the city; swiping it down lowers it.
+private struct GlobeCityCard: View {
+    let city: CitySummary
+    let onOpen: () -> Void
+    let onClose: () -> Void
+    @State private var days = 0
+    @State private var first: Date?
+    @State private var drag: CGFloat = 0
+
+    var body: some View {
+        HStack(spacing: 12) {
+            RoundFlag(flag: .flag(for: city.countryCode), size: 34, ring: .clear)
+            VStack(alignment: .leading, spacing: 3) {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Text(city.name)
+                        .font(.headline)
+                        .foregroundStyle(.white)
+                    Text(verbatim: WorldInsights.countryName(code: city.countryCode, fallback: nil))
+                        .font(.subheadline)
+                        .foregroundStyle(FootprintNight.secondary)
+                }
+                .lineLimit(1)
+                Text(details)
+                    .font(.footnote)
+                    .monospacedDigit()
+                    .foregroundStyle(FootprintNight.secondary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+                    .opacity(first == nil ? 0 : 1)
+            }
+            Spacer(minLength: 8)
+            Image(systemName: "chevron.forward")
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(FootprintNight.tertiary)
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 12)
+        .background {
+            RoundedRectangle(cornerRadius: 20, style: .continuous)
+                .fill(.ultraThinMaterial)
+                .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(Color.black.opacity(0.35)))
+                .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(.white.opacity(0.12), lineWidth: 0.5))
+                .shadow(color: .black.opacity(0.5), radius: 14, y: 6)
+        }
+        .environment(\.colorScheme, .dark)
+        .contentShape(.rect(cornerRadius: 20, style: .continuous))
+        .offset(y: max(0, drag))
+        .onTapGesture(perform: onOpen)
+        .gesture(DragGesture(minimumDistance: 6)
+            .onChanged { drag = $0.translation.height }
+            .onEnded { value in
+                if value.translation.height > 36 || value.predictedEndTranslation.height > 90 {
+                    onClose()
+                } else {
+                    withAnimation(.smooth(duration: 0.3)) { drag = 0 }
+                }
+            })
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isButton)
+        .accessibilityAction(named: Text("关闭")) { onClose() }
+        .task(id: city.key) { load() }
+    }
+
+    private var details: String {
+        let since = first?.formatted(.dateTime.year().month().day().locale(appLocale)) ?? ""
+        // The same days as the city page's own figure, so the two never disagree.
+        return [String(localized: "停留了 \(days) 天", bundle: .appLanguage),
+                String(localized: "始于 \(since)", bundle: .appLanguage)].joined(separator: " · ")
+    }
+
+    /// The city's days, counted as its page counts them.
+    private func load() {
+        let stays = PlaceSummaries.shared.stays
+        let names = CityNames.canonical(for: stays)
+        let mine = stays.filter { stay in
+            stay.countryCode == city.countryCode && CityNames.key(stay).flatMap { names[$0] } == city.name
+        }
+        let calendar = Calendar.current
+        days = Set(mine.flatMap { calendar.days(in: DateInterval(start: $0.arrival, end: max($0.departure ?? Date(), $0.arrival))) }).count
+        first = mine.map(\.arrival).min()
+    }
+}
+
+/// The years to look back over, as a row of fine ticks: dragging along it goes from the first
+/// year recorded to now, and the globe and its figures follow. The far end is now.
+struct GlobeYearScrubber: View {
+    let years: [Int]
+    /// Nil is now.
+    @Binding var year: Int?
+
+    private var index: Int { year.flatMap { years.firstIndex(of: $0) } ?? years.count - 1 }
+
+    var body: some View {
+        HStack(spacing: 12) {
+            end(years.first, at: 0)
+            GeometryReader { proxy in
+                let width = proxy.size.width
+                let step = years.count > 1 ? width / CGFloat(years.count - 1) : 0
+                ZStack(alignment: .leading) {
+                    // A fine line through the years, gold as far as the one looked at.
+                    Capsule().fill(.white.opacity(0.14))
+                        .frame(width: width, height: 1)
+                        .position(x: width / 2, y: proxy.size.height - 9)
+                    Capsule().fill(FootprintNight.glow.opacity(0.7))
+                        .frame(width: CGFloat(index) * step, height: 1)
+                        .position(x: CGFloat(index) * step / 2, y: proxy.size.height - 9)
+                    ForEach(years.indices, id: \.self) { i in
+                        Capsule()
+                            .fill(i <= index ? FootprintNight.glow : .white.opacity(0.18))
+                            .frame(width: 1.5, height: 8)
+                            .position(x: CGFloat(i) * step, y: proxy.size.height - 9)
+                    }
+                    Circle()
+                        .fill(FootprintNight.glow)
+                        .frame(width: 11, height: 11)
+                        .shadow(color: FootprintNight.glow.opacity(0.8), radius: 5)
+                        .position(x: CGFloat(index) * step, y: proxy.size.height - 9)
+                    // The year being looked back at rides above the thumb; at either end the
+                    // end's own label says it.
+                    if index > 0, index < years.count - 1 {
+                        Text(verbatim: String(years[index]))
+                            .font(.caption.weight(.semibold))
+                            .monospacedDigit()
+                            .foregroundStyle(FootprintNight.glow)
+                            .fixedSize()
+                            .position(x: CGFloat(index) * step, y: 7)
+                    }
+                }
+                .animation(.smooth(duration: 0.25), value: index)
+                .contentShape(.rect)
+                .gesture(DragGesture(minimumDistance: 0).onChanged { value in
+                    guard years.count > 1 else { return }
+                    let i = Int((value.location.x / max(1, step)).rounded())
+                    choose(max(0, min(years.count - 1, i)))
+                })
+            }
+            .frame(height: 34)
+            end(years.last, at: years.count - 1)
+        }
+        .padding(.horizontal, 24)
+        .sensoryFeedback(.selection, trigger: index)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text("年份"))
+        .accessibilityValue(Text(verbatim: years.indices.contains(index) ? String(years[index]) : ""))
+        .accessibilityAdjustableAction { direction in
+            switch direction {
+            case .increment: choose(min(years.count - 1, index + 1))
+            case .decrement: choose(max(0, index - 1))
+            @unknown default: break
+            }
+        }
+    }
+
+    private func choose(_ i: Int) {
+        let picked = i == years.count - 1 ? nil : years[i]
+        if picked != year { year = picked }
+    }
+
+    private func end(_ value: Int?, at i: Int) -> some View {
+        Text(verbatim: value.map(String.init) ?? "")
+            .font(.caption.weight(index == i ? .semibold : .regular))
+            .monospacedDigit()
+            .foregroundStyle(index == i ? (i == 0 ? FootprintNight.glow : .white) : FootprintNight.tertiary)
+            .padding(.top, 16)
+            .onTapGesture { choose(i) }
     }
 }
 

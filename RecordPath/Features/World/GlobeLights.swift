@@ -26,12 +26,22 @@ struct GlobeLight: Identifiable, Equatable {
     /// busiest of them so it sits on the city rather than between its suburbs. The grid coarsens
     /// until they fit.
     static func lights(_ places: [(coordinate: CLLocationCoordinate2D, visits: Int)], cell: Double, limit: Int) -> [GlobeLight] {
+        layout(places, cell: cell, limit: limit).lights
+    }
+
+    /// The light a place at `coordinate` falls in, on a grid of `size` degrees.
+    static func key(_ coordinate: CLLocationCoordinate2D, size: Double) -> Int64 {
+        Int64((coordinate.latitude / size).rounded(.down)) &* 1_000_003 &+ Int64((coordinate.longitude / size).rounded(.down))
+    }
+
+    /// The lights, and the size of the grid they came out on, so other places can be told
+    /// which light they belong to.
+    static func layout(_ places: [(coordinate: CLLocationCoordinate2D, visits: Int)], cell: Double, limit: Int) -> (size: Double, lights: [GlobeLight]) {
         var size = cell
         while true {
             var byCell: [Int64: (coordinate: CLLocationCoordinate2D, top: Int, visits: Int)] = [:]
             for place in places {
-                let key = Int64((place.coordinate.latitude / size).rounded(.down)) &* 1_000_003
-                    &+ Int64((place.coordinate.longitude / size).rounded(.down))
+                let key = key(place.coordinate, size: size)
                 if var light = byCell[key] {
                     light.visits += place.visits
                     if place.visits > light.top { light.top = place.visits; light.coordinate = place.coordinate }
@@ -42,14 +52,97 @@ struct GlobeLight: Identifiable, Equatable {
             }
             if byCell.count <= limit || size > 20 {
                 let busiest = byCell.values.map(\.visits).max() ?? 1
-                return byCell.map { key, light in
+                return (size, byCell.map { key, light in
                     GlobeLight(id: key, coordinate: light.coordinate, visits: light.visits,
                                strength: strength(visits: light.visits, busiest: busiest))
                 }
-                .sorted { $0.visits < $1.visits }
+                .sorted { $0.visits < $1.visits })
             }
             size *= 2
         }
+    }
+}
+
+/// The globe as it stood at the end of each year: how many visits each of today's lights had
+/// gathered by then. A light with none is a place not yet reached.
+struct GlobeYears: Equatable {
+    /// Every year from the first recorded to `now`'s, gaps included, so a slider over them
+    /// moves at an even pace through time.
+    let years: [Int]
+    /// Per light, its visits by the end of each of `years`, in the same order.
+    private let tally: [Int64: [Int]]
+
+    static let empty = GlobeYears(years: [], tally: [:])
+
+    private init(years: [Int], tally: [Int64: [Int]]) {
+        self.years = years
+        self.tally = tally
+    }
+
+    /// `places` are single visits, each where and when it began; `size` is the grid the
+    /// lights were laid out on. A visit outside every light is left out.
+    init(places: [(coordinate: CLLocationCoordinate2D, date: Date)], lights: [GlobeLight], size: Double,
+         now: Date = Date(), calendar: Calendar = .current) {
+        guard let first = places.map(\.date).min() else { self = .empty; return }
+        let start = calendar.component(.year, from: first)
+        let end = max(start, calendar.component(.year, from: now))
+        let ids = Set(lights.map(\.id))
+        var counts: [Int64: [Int]] = [:]
+        for place in places {
+            let id = GlobeLight.key(place.coordinate, size: size)
+            guard ids.contains(id) else { continue }
+            let index = min(end, calendar.component(.year, from: place.date)) - start
+            guard index >= 0 else { continue }
+            counts[id, default: Array(repeating: 0, count: end - start + 1)][index] += 1
+        }
+        // Running totals: what each light had by the end of each year.
+        for id in counts.keys {
+            var sum = 0
+            counts[id] = counts[id]!.map { sum += $0; return sum }
+        }
+        years = Array(start...end)
+        tally = counts
+    }
+
+    /// Worth a control only with more than one year to look back over.
+    var spansYears: Bool { years.count > 1 }
+
+    /// How many of `light`'s visits had been made by the end of `year`; nil is now, all of them.
+    func visits(_ light: GlobeLight, by year: Int?) -> Int {
+        guard let year, let first = years.first else { return light.visits }
+        guard year >= first else { return 0 }
+        guard let row = tally[light.id] else { return 0 }
+        return min(light.visits, row[min(year - first, row.count - 1)])
+    }
+}
+
+/// Where a tap on the globe lands.
+enum GlobeTap {
+    /// Whether `coordinate` is on the side of the Earth facing a camera over `center`, far
+    /// enough from the rim to be seen and touched: within `limit` degrees of arc.
+    static func faces(_ coordinate: CLLocationCoordinate2D, from center: CLLocationCoordinate2D, limit: Double = 78) -> Bool {
+        let rad = Double.pi / 180
+        let a = coordinate.latitude * rad, b = center.latitude * rad
+        let cosine = sin(a) * sin(b) + cos(a) * cos(b) * cos((coordinate.longitude - center.longitude) * rad)
+        return acos(max(-1, min(1, cosine))) / rad <= limit
+    }
+
+    /// The light nearest a tap at `point`, if one is within `radius` points of it. Lights are a
+    /// few points across, so the reach is generous and the closest wins.
+    static func nearest<ID>(to point: CGPoint, among lights: [(id: ID, point: CGPoint)], within radius: CGFloat) -> ID? {
+        lights
+            .map { ($0.id, hypot($0.point.x - point.x, $0.point.y - point.y)) }
+            .filter { $0.1 <= radius }
+            .min { $0.1 < $1.1 }?.0
+    }
+
+    /// The city a light stands for: the nearest city to it, within `meters`.
+    static func city(at coordinate: CLLocationCoordinate2D, in cities: [CitySummary], within meters: CLLocationDistance = 150_000) -> CitySummary? {
+        let here = CLLocation(latitude: coordinate.latitude, longitude: coordinate.longitude)
+        return cities
+            .map { ($0, here.distance(from: CLLocation(latitude: $0.center.onMap.latitude, longitude: $0.center.onMap.longitude))) }
+            .filter { $0.1 <= meters }
+            .min { $0.1 < $1.1 }?.0
     }
 }
 
