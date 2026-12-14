@@ -266,7 +266,8 @@ struct DayContentView: View {
                 }
                 .padding(.horizontal)
                 .padding(.top, 6)
-                .padding(.bottom, 24)
+                // Room for the end of the day to clear the floating button back to today.
+                .padding(.bottom, 84)
             }
             .coordinateSpace(.named(Self.space))
         }
@@ -466,6 +467,8 @@ struct DayContentView: View {
         return Text(verbatim: text)
             .font(.subheadline)
             .foregroundStyle(.secondary)
+            // As the times on the timeline's rows are set.
+            .monospacedDigit()
             .frame(maxWidth: .infinity)
             .multilineTextAlignment(.center)
             .padding(.top, 14)

@@ -368,22 +368,22 @@ private struct PhotoSpread<Tile: View>: View {
         }
     }
 
-    /// Two: a tall one and a square one, their bottoms level. Three: tall, square and narrow,
-    /// stepping down the row.
+    /// Two: a square one and a smaller square, their bottoms level. Three: a tall one, a
+    /// square and a narrow one, stepping down the row. Neither taller than one photo at 4:3.
     static func row(count: Int, width: CGFloat) -> [CGRect] {
         if count == 2 {
             let available = width - gap
-            let a = CGSize(width: available * 0.58, height: available * 0.58 * 5 / 4)
-            let b = CGSize(width: available * 0.42, height: available * 0.42)
+            let a = CGSize(width: available * 0.56, height: available * 0.56)
+            let b = CGSize(width: available * 0.44, height: available * 0.44)
             return [CGRect(origin: .zero, size: a),
                     CGRect(x: a.width + gap, y: a.height - b.height, width: b.width, height: b.height)]
         }
         let available = width - gap * 2
-        let a = CGSize(width: available * 0.44, height: available * 0.44 * 5 / 4)
-        let b = CGSize(width: available * 0.31, height: available * 0.31)
-        let c = CGSize(width: available * 0.25, height: available * 0.25 * 4 / 3)
+        let a = CGSize(width: available * 0.42, height: available * 0.42 * 5 / 4)
+        let b = CGSize(width: available * 0.32, height: available * 0.32)
+        let c = CGSize(width: available * 0.26, height: available * 0.26 * 4 / 3)
         return [CGRect(origin: .zero, size: a),
-                CGRect(x: a.width + gap, y: a.height * 0.14, width: b.width, height: b.height),
+                CGRect(x: a.width + gap, y: a.height * 0.12, width: b.width, height: b.height),
                 CGRect(x: a.width + b.width + gap * 2, y: a.height - c.height, width: c.width, height: c.height)]
     }
 
