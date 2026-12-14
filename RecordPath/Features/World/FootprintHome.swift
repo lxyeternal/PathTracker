@@ -37,6 +37,11 @@ struct FootprintGlobe: View {
     /// Decided at the start of each drag: a sideways one turns the Earth, an upright one is
     /// left to the page's scrolling.
     @State private var dragIsSideways: Bool?
+    /// The lights, worked out when the places change rather than on every frame of a turn.
+    @State private var lights: [GlobeLight] = []
+    /// Cities that have just appeared on the globe, each ringed once.
+    @State private var halos: [CitySummary] = []
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// From this far out the Earth is a whole ball in the frame.
     private static let distance: CLLocationDistance = 23_000_000
@@ -46,6 +51,7 @@ struct FootprintGlobe: View {
         self.home = home
         self.cities = cities
         self.china = china
+        _lights = State(initialValue: Self.lights(for: dots))
         let center = china ? Self.chinaCenter : Self.center(home: home, dots: dots)
         // Starts turned a little to the west and settles on home, as if the globe had been spun.
         _position = State(initialValue: .camera(MapCamera(centerCoordinate: CLLocationCoordinate2D(latitude: center.latitude, longitude: center.longitude - 60),
@@ -66,8 +72,14 @@ struct FootprintGlobe: View {
         return CLLocationCoordinate2D(latitude: max(-30, min(30, lat - 8)), longitude: lon)
     }
 
-    /// One glow per area: a city's hundred visits are one light seen from space.
-    private var lights: [MapDot] { MapDot.thinned(dots, cell: 1.2, limit: 140) }
+    /// One glow per area: a city's hundred visits are one light seen from space, brighter and a
+    /// little larger the more they are.
+    private static func lights(for dots: [MapDot]) -> [GlobeLight] {
+        GlobeLight.lights(dots.map { ($0.coordinate, $0.visits) }, cell: 1.2, limit: 140)
+    }
+
+    /// Changes whenever a place is added or visited again.
+    private var placesSignature: Int { dots.reduce(dots.count) { $0 &+ $1.visits } }
 
     /// Lines from home to the cities you've travelled to, like routes on an airline's map.
     private var routes: [[CLLocationCoordinate2D]] {
@@ -85,15 +97,22 @@ struct FootprintGlobe: View {
                 MapPolyline(coordinates: line, contourStyle: .geodesic)
                     .stroke(FootprintNight.glow.opacity(0.5), style: StrokeStyle(lineWidth: 1.2, lineCap: .round))
             }
-            ForEach(lights) { dot in
-                Annotation("", coordinate: dot.coordinate, anchor: .center) {
+            ForEach(lights) { light in
+                Annotation("", coordinate: light.coordinate, anchor: .center) {
+                    // Once is a faint point and home glows the strongest; eased so a trip's few
+                    // days stay a small light beside the places lived in.
+                    let s = pow(light.strength, 1.5)
                     Circle()
-                        .fill(FootprintNight.glow)
-                        .frame(width: 5, height: 5)
-                        .shadow(color: FootprintNight.glow, radius: 4)
-                        .shadow(color: FootprintNight.glow.opacity(0.6), radius: 10)
+                        .fill(FootprintNight.glow.opacity(0.4 + 0.6 * s))
+                        .frame(width: 2.5 + 5.5 * s, height: 2.5 + 5.5 * s)
+                        .shadow(color: FootprintNight.glow.opacity(0.45 + 0.55 * s), radius: 1.5 + 3.5 * s)
+                        .shadow(color: FootprintNight.glow.opacity(0.1 + 0.6 * s), radius: 3 + 12 * s)
                 }
                 .annotationTitles(.hidden)
+            }
+            ForEach(halos) { city in
+                Annotation("", coordinate: city.center.onMap, anchor: .center) { GlobeHalo() }
+                    .annotationTitles(.hidden)
             }
             if let home {
                 Annotation("", coordinate: home.onMap, anchor: .center) {
@@ -130,6 +149,7 @@ struct FootprintGlobe: View {
             }
         }) }
         .sensoryFeedback(.impact(weight: .light, intensity: 0.5), trigger: dragIsSideways) { _, sideways in sideways == true }
+        .task(id: placesSignature) { lights = Self.lights(for: dots) }
         .task {
             guard !arrived else { return }
             arrived = true
@@ -138,6 +158,9 @@ struct FootprintGlobe: View {
                 position = .camera(MapCamera(centerCoordinate: facing, distance: Self.distance))
             }
         }
+        // A city that wasn't on the globe the last time it was shown gets a ring of light, once,
+        // after the Earth has turned to face home.
+        .task(id: cities.map(\.key)) { await ringNewCities() }
         // Switching between the world and China turns it back to face the one chosen.
         .onChange(of: china) {
             spin = 0
@@ -149,6 +172,23 @@ struct FootprintGlobe: View {
     }
 
     static let glow = FootprintNight.glow
+
+    private func ringNewCities() async {
+        // Nothing to remember while the places are still loading.
+        guard !cities.isEmpty else { return }
+        let keys = cities.map(\.key)
+        let shown = GlobeMemory.load()
+        let new = GlobeMemory.newCities(current: keys, shown: shown)
+        if !new.isEmpty {
+            // Shown once the globe has turned to face home; leaving before then keeps them new.
+            do { try await Task.sleep(for: .milliseconds(2600)) } catch { return }
+            // A few at most, the latest visited: a burst of rings would be noise.
+            halos = Array(cities.filter { new.contains($0.key) }.sorted { $0.lastVisit > $1.lastVisit }.prefix(6))
+            try? await Task.sleep(for: .milliseconds(reduceMotion ? 1600 : 1300))
+            halos = []
+        }
+        GlobeMemory.save(GlobeMemory.remembered(current: keys, shown: shown))
+    }
 
     /// A swipe across the whole globe turns it about a third of the way round.
     private static let degreesPerPoint = 0.35
