@@ -31,6 +31,8 @@ What changed in each version of Waytrace: what's new, what was adjusted and what
 - At most one card sits above the timeline: besides the recording status, one of a trip suggestion, On This Day or an echo.
 - Closing a stamp ceremony part-way now counts only the ones you saw. The rest wait in your passport, marked by a small gold dot on its card on the Footprints page, and play when you tap Watch there instead of popping up on every launch. A new country is no longer pushed out of the queue by a run of new cities.
 - A trip's page now reads like an album told day by day. The cover shows the trip's map, name, cities and dates, with days, cities and distance in one line below. Then come DAY 01, DAY 02 and so on, each with that day's cities, its places in order and its photos; tap a day to open it on Today. Notes and the travel postcard come at the end. Workouts keep their layout.
+- One visual language across the app: amber gold is the brand colour, blue is only for system controls, green means recording, orange means paused or needs attention, and red means delete. Cards use two corner sizes, big figures and their units share one size ratio, everyday motion is quicker and celebrations are gentler, and glass is kept for floating buttons and bars.
+- The passport feels more like the real thing: a fine leather grain on the cover, foil with a soft sheen that follows the phone's tilt (still when Reduce Motion is on), fine engraved security lines on the pages, stamps whose ink and edges differ from one to the next, and a soft shadow along the fold as a page turns.
 
 **Fixed**
 
