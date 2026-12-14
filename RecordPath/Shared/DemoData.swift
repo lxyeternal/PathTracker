@@ -4,6 +4,7 @@ import SwiftData
 import CoreLocation
 import MapKit
 import UIKit
+import ImageIO
 
 /// Realistic sample history for development and screenshots: two weeks of home ↔ school
 /// commutes in Shanghai with a morning run, a day in Hangzhou with a hike, a trip to Tokyo and
@@ -96,21 +97,14 @@ enum DemoData {
         let start = yesterday, end = calendar.startOfDay(for: Date())
         let stays = ((try? context.fetch(FetchDescriptor<Stay>(predicate: #Predicate { $0.arrival >= start && $0.arrival < end },
                                                                sortBy: [SortDescriptor(\.arrival)]))) ?? [])
-        let skies: [(UIColor, UIColor)] = [(.systemTeal, .systemIndigo), (.systemOrange, .systemPink), (.systemMint, .systemBlue),
-                                           (.systemYellow, .systemRed), (.systemPurple, .systemBlue), (.systemGreen, .systemTeal)]
+        let skies = SamplePhoto.skies
         for (stay, count) in zip(stays.dropFirst(), [1, 2, 3, 6]) {
             for index in 0..<count {
                 let colours = skies[(index + count) % skies.count]
                 let size = index % 2 == 0 ? CGSize(width: 1200, height: 900) : CGSize(width: 900, height: 1200)
-                let image = UIGraphicsImageRenderer(size: size).image { context in
-                    let gradient = CGGradient(colorsSpace: nil, colors: [colours.0.cgColor, colours.1.cgColor] as CFArray, locations: [0, 1])!
-                    context.cgContext.drawLinearGradient(gradient, start: .zero, end: CGPoint(x: size.width, y: size.height), options: [])
-                    UIColor.white.withAlphaComponent(0.35).setFill()
-                    UIBezierPath(ovalIn: CGRect(x: size.width * 0.6, y: size.height * 0.15, width: size.width * 0.22, height: size.width * 0.22)).fill()
-                    UIColor.black.withAlphaComponent(0.25).setFill()
-                    UIBezierPath(rect: CGRect(x: 0, y: size.height * 0.72, width: size.width, height: size.height * 0.28)).fill()
-                }
-                guard let data = image.jpegData(compressionQuality: 0.8) else { continue }
+                guard let data = SamplePhoto.jpeg(size: size, from: colours.0, to: colours.1, diagonal: true,
+                                                  sun: CGRect(x: size.width * 0.6, y: size.height * 0.15, width: size.width * 0.22, height: size.width * 0.22),
+                                                  sunAlpha: 0.35, ground: 0.72, groundAlpha: 0.25) else { continue }
                 let photo = TripPhoto(imageData: data, takenAt: stay.arrival.addingTimeInterval(Double(index) * 300), coordinate: stay.coordinate)
                 photo.stay = stay
                 context.insert(photo)
@@ -128,22 +122,15 @@ enum DemoData {
               (trip.photos ?? []).isEmpty else { return }
         let stays = (try? context.fetch(FetchDescriptor<Stay>())) ?? []
         let days = TripAlbum.days(of: trip.interval, stays: stays)
-        let skies: [(UIColor, UIColor)] = [(.systemTeal, .systemIndigo), (.systemOrange, .systemPink), (.systemMint, .systemBlue),
-                                           (.systemYellow, .systemRed), (.systemPurple, .systemBlue), (.systemGreen, .systemTeal)]
+        let skies = SamplePhoto.skies
         for (day, count) in zip(days, [1, 2, 3, 6]) {
             guard let place = day.places.last(where: { $0.arrival >= day.interval.start }) ?? day.places.first else { continue }
             for index in 0..<count {
                 let colours = skies[(index + count + 2) % skies.count]
                 let size = index % 2 == 0 ? CGSize(width: 1200, height: 900) : CGSize(width: 900, height: 1200)
-                let image = UIGraphicsImageRenderer(size: size).image { context in
-                    let gradient = CGGradient(colorsSpace: nil, colors: [colours.0.cgColor, colours.1.cgColor] as CFArray, locations: [0, 1])!
-                    context.cgContext.drawLinearGradient(gradient, start: .zero, end: CGPoint(x: size.width, y: size.height), options: [])
-                    UIColor.white.withAlphaComponent(0.35).setFill()
-                    UIBezierPath(ovalIn: CGRect(x: size.width * 0.2, y: size.height * 0.2, width: size.width * 0.2, height: size.width * 0.2)).fill()
-                    UIColor.black.withAlphaComponent(0.25).setFill()
-                    UIBezierPath(rect: CGRect(x: 0, y: size.height * 0.7, width: size.width, height: size.height * 0.3)).fill()
-                }
-                guard let data = image.jpegData(compressionQuality: 0.8) else { continue }
+                guard let data = SamplePhoto.jpeg(size: size, from: colours.0, to: colours.1, diagonal: true,
+                                                  sun: CGRect(x: size.width * 0.2, y: size.height * 0.2, width: size.width * 0.2, height: size.width * 0.2),
+                                                  sunAlpha: 0.35, ground: 0.7, groundAlpha: 0.25) else { continue }
                 let taken = max(place.arrival, day.interval.start).addingTimeInterval(Double(index) * 300)
                 let photo = TripPhoto(imageData: data, takenAt: taken, coordinate: place.coordinate)
                 photo.trip = trip
@@ -163,17 +150,11 @@ enum DemoData {
             guard let code = stay.countryCode, seen.insert(code).inserted, (stay.photos ?? []).isEmpty else { continue }
             let size = CGSize(width: 1200, height: 900)
             let hue = CGFloat(StampSeed.of(code) % 360) / 360
-            let image = UIGraphicsImageRenderer(size: size).image { context in
-                let colors = [UIColor(hue: hue, saturation: 0.55, brightness: 0.85, alpha: 1).cgColor,
-                              UIColor(hue: hue + 0.12, saturation: 0.7, brightness: 0.45, alpha: 1).cgColor]
-                let gradient = CGGradient(colorsSpace: nil, colors: colors as CFArray, locations: [0, 1])!
-                context.cgContext.drawLinearGradient(gradient, start: .zero, end: CGPoint(x: 0, y: size.height), options: [])
-                UIColor.white.withAlphaComponent(0.4).setFill()
-                UIBezierPath(ovalIn: CGRect(x: size.width * 0.62, y: size.height * 0.14, width: 220, height: 220)).fill()
-                UIColor.black.withAlphaComponent(0.3).setFill()
-                UIBezierPath(rect: CGRect(x: 0, y: size.height * 0.7, width: size.width, height: size.height * 0.3)).fill()
-            }
-            guard let data = image.jpegData(compressionQuality: 0.8) else { continue }
+            guard let data = SamplePhoto.jpeg(size: size,
+                                              from: SamplePhoto.colour(hue: hue, saturation: 0.55, brightness: 0.85),
+                                              to: SamplePhoto.colour(hue: hue + 0.12, saturation: 0.7, brightness: 0.45), diagonal: false,
+                                              sun: CGRect(x: size.width * 0.62, y: size.height * 0.14, width: 220, height: 220),
+                                              sunAlpha: 0.4, ground: 0.7, groundAlpha: 0.3) else { continue }
             let photo = TripPhoto(imageData: data, takenAt: stay.arrival.addingTimeInterval(600), coordinate: stay.coordinate)
             photo.stay = stay
             context.insert(photo)
@@ -726,3 +707,55 @@ extension DemoData {
     }
 }
 #endif
+
+/// The sample photos, drawn with Core Graphics alone. Drawing them through UIKit while the app
+/// is still starting left the window on the system blue instead of the amber accent.
+enum SamplePhoto {
+    static let skies: [(CGColor, CGColor)] = [
+        (rgb(0.19, 0.69, 0.78), rgb(0.35, 0.34, 0.84)), (rgb(1.0, 0.58, 0.0), rgb(1.0, 0.18, 0.33)),
+        (rgb(0.0, 0.78, 0.75), rgb(0.0, 0.48, 1.0)), (rgb(1.0, 0.8, 0.0), rgb(1.0, 0.23, 0.19)),
+        (rgb(0.69, 0.32, 0.87), rgb(0.0, 0.48, 1.0)), (rgb(0.2, 0.78, 0.35), rgb(0.19, 0.69, 0.78)),
+    ]
+
+    static func rgb(_ r: CGFloat, _ g: CGFloat, _ b: CGFloat, _ a: CGFloat = 1) -> CGColor {
+        CGColor(srgbRed: r, green: g, blue: b, alpha: a)
+    }
+
+    static func colour(hue: CGFloat, saturation: CGFloat, brightness: CGFloat) -> CGColor {
+        let h = (hue.truncatingRemainder(dividingBy: 1) + 1).truncatingRemainder(dividingBy: 1) * 6
+        let c = brightness * saturation, x = c * (1 - abs(h.truncatingRemainder(dividingBy: 2) - 1)), m = brightness - c
+        let (r, g, b): (CGFloat, CGFloat, CGFloat) = switch Int(h) {
+        case 0: (c, x, 0)
+        case 1: (x, c, 0)
+        case 2: (0, c, x)
+        case 3: (0, x, c)
+        case 4: (x, 0, c)
+        default: (c, 0, x)
+        }
+        return rgb(r + m, g + m, b + m)
+    }
+
+    /// A sky from one colour to the other, a pale sun and a darker strip of ground; `sun` and
+    /// `ground` measured from the top.
+    static func jpeg(size: CGSize, from: CGColor, to: CGColor, diagonal: Bool,
+                     sun: CGRect, sunAlpha: CGFloat, ground: CGFloat, groundAlpha: CGFloat) -> Data? {
+        let width = Int(size.width), height = Int(size.height)
+        guard let space = CGColorSpace(name: CGColorSpace.sRGB),
+              let context = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0, space: space,
+                                      bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue),
+              let gradient = CGGradient(colorsSpace: space, colors: [from, to] as CFArray, locations: [0, 1]) else { return nil }
+        // Draw with the origin at the top, as the measurements are.
+        context.translateBy(x: 0, y: size.height)
+        context.scaleBy(x: 1, y: -1)
+        context.drawLinearGradient(gradient, start: .zero, end: CGPoint(x: diagonal ? size.width : 0, y: size.height), options: [])
+        context.setFillColor(rgb(1, 1, 1, sunAlpha))
+        context.fillEllipse(in: sun)
+        context.setFillColor(rgb(0, 0, 0, groundAlpha))
+        context.fill(CGRect(x: 0, y: size.height * ground, width: size.width, height: size.height * (1 - ground)))
+        guard let image = context.makeImage() else { return nil }
+        let data = NSMutableData()
+        guard let destination = CGImageDestinationCreateWithData(data, "public.jpeg" as CFString, 1, nil) else { return nil }
+        CGImageDestinationAddImage(destination, image, [kCGImageDestinationLossyCompressionQuality: 0.8] as CFDictionary)
+        return CGImageDestinationFinalize(destination) ? data as Data : nil
+    }
+}

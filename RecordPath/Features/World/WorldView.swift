@@ -109,8 +109,17 @@ struct WorldView: View {
                 }
             }
             .toolbar {
-                // The title is drawn on the page itself; the bar only holds the buttons.
+                // The title sits in the bar, on the same line as the buttons; the bar's own
+                // centred title is left empty.
                 ToolbarItem(placement: .principal) { Color.clear.frame(width: 1, height: 1) }
+                ToolbarItem(placement: .topBarLeading) {
+                    Text("足迹")
+                        .font(.system(size: 28, weight: .bold))
+                        .foregroundStyle(.white)
+                        .fixedSize()
+                        .accessibilityAddTraits(.isHeader)
+                }
+                .sharedBackgroundVisibility(.hidden)
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("搜索", systemImage: "magnifyingglass") { searching = true }
                 }
@@ -168,15 +177,6 @@ struct WorldView: View {
                            onOpenCity: { openedCity = $0 })
                 .frame(height: 290)
                 .frame(maxWidth: .infinity)
-                // The page's title is written in the sky above the Earth.
-                .overlay(alignment: .topLeading) {
-                    Text("足迹")
-                        .font(.system(size: 34, weight: .bold))
-                        .foregroundStyle(.white)
-                        .padding(.leading, 20)
-                        .accessibilityAddTraits(.isHeader)
-                        .allowsHitTesting(false)
-                }
                 .matchedTransitionSource(id: "world", in: namespace)
             if globeYears.spansYears {
                 GlobeYearScrubber(years: globeYears.years, year: $lookBack)
