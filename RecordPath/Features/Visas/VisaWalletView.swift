@@ -1,4 +1,5 @@
 import SwiftUI
+import SwiftData
 import PhotosUI
 
 struct VisaWalletRoute: Hashable {}
@@ -14,6 +15,7 @@ struct VisaWalletView: View {
     @State private var choosingPhoto = false
     @State private var reading = false
     @State private var selected: UUID?
+    @State private var deleting: TravelDocument?
     @State private var stackWidth: CGFloat = 360
     @State private var scroll = ScrollPosition(edge: .top)
     @Namespace private var namespace
@@ -36,19 +38,14 @@ struct VisaWalletView: View {
                 } else if let chosen {
                     card(chosen)
                         .zIndex(10)
-                    VisaDetails(document: chosen) { editing = EditorRequest(document: chosen) } onDelete: {
-                        withAnimation(Self.spring) { selected = nil }
-                        documents.delete(chosen)
-                    }
+                    VisaDetails(document: chosen)
                     .transition(.asymmetric(insertion: .opacity.combined(with: .offset(y: 40)).animation(Self.spring.delay(0.12)),
                                             removal: .opacity.animation(.easeOut(duration: 0.15))))
                     Color.clear.frame(height: pileHeight)
                 } else if documents.all.count == 1, let only = documents.all.first {
                     // One card: nothing to choose between, so its details sit right under it.
                     card(only)
-                    VisaDetails(document: only) { editing = EditorRequest(document: only) } onDelete: {
-                        documents.delete(only)
-                    }
+                    VisaDetails(document: only)
                 } else {
                     WalletSummary(documents: documents.sorted)
                         .transition(.opacity)
@@ -75,7 +72,7 @@ struct VisaWalletView: View {
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 if let chosen {
-                    Button("编辑") { editing = EditorRequest(document: chosen) }
+                    actions(for: chosen)
                 } else {
                     Menu("添加", systemImage: "plus") {
                         Button("扫描签证", systemImage: "viewfinder", action: startScan)
@@ -88,6 +85,19 @@ struct VisaWalletView: View {
                         }
                     }
                 }
+            }
+            // A single card shows its details without being chosen, so its actions sit beside the add menu.
+            if chosen == nil, documents.all.count == 1, let only = documents.all.first {
+                ToolbarSpacer(.fixed, placement: .primaryAction)
+                ToolbarItem(placement: .primaryAction) { actions(for: only) }
+            }
+        }
+        .confirmationDialog(deleting.map { "删除这张\($0.kind == .passport ? String(localized: "护照", bundle: .appLanguage) : String(localized: "签证", bundle: .appLanguage))？" } ?? "",
+                            isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }),
+                            titleVisibility: .visible, presenting: deleting) { document in
+            Button("删除", role: .destructive) {
+                withAnimation(Self.spring) { selected = nil }
+                documents.delete(document)
             }
         }
         .navigationDestination(for: VisaFreeRoute.self) { route in VisaFreeView(passport: route.passport) }
@@ -147,6 +157,18 @@ struct VisaWalletView: View {
     }
 
     /// Overlapping like Wallet: each card's top strip, the last one whole.
+    /// Edit, copy the number and delete live in the bar, not under the card.
+    private func actions(for document: TravelDocument) -> some View {
+        Menu("更多", systemImage: "ellipsis") {
+            Button("编辑", systemImage: "square.and.pencil") { editing = EditorRequest(document: document) }
+            if !document.number.isEmpty {
+                Button("复制号码", systemImage: "doc.on.doc") { UIPasteboard.general.string = document.number }
+            }
+            Divider()
+            Button("删除", systemImage: "trash", role: .destructive) { deleting = document }
+        }
+    }
+
     private var stack: some View {
         let sorted = documents.sorted
         let overlap = max(0, stackWidth / VisaCard.aspect - Self.strip)
@@ -392,82 +414,59 @@ struct SchengenCard: View {
 
 struct VisaDetails: View {
     let document: TravelDocument
-    let onEdit: () -> Void
-    let onDelete: () -> Void
     private var summaries = PlaceSummaries.shared
-    @State private var confirmingDelete = false
+    @Query(filter: #Predicate<Trip> { $0.activityRaw == nil }, sort: \Trip.startDate) private var trips: [Trip]
     @State private var appeared = false
 
-    init(document: TravelDocument, onEdit: @escaping () -> Void, onDelete: @escaping () -> Void) {
+    init(document: TravelDocument) {
         self.document = document
-        self.onEdit = onEdit
-        self.onDelete = onDelete
     }
 
     private var tint: Color { document.isExpired ? Theme.destructive : document.isExpiringSoon ? Theme.attention : Theme.brand }
 
+    private var entries: [VisaUse.Entry] {
+        guard document.kind != .passport else { return [] }
+        let visits = summaries.stays.map { VisaUse.Visit(arrival: $0.arrival, departure: $0.departure, city: $0.city, country: $0.countryCode) }
+        return VisaUse.entries(visits, countries: document.coveredCountries, from: document.issued ?? .distantPast, to: document.expires)
+    }
+
     /// Laid out like the back of a pass in Wallet: one sheet, its parts divided by hairlines.
+    /// What the card already prints (type, entries, holder, number) isn't repeated here.
     var body: some View {
-        VStack(spacing: 18) {
-            VStack(alignment: .leading, spacing: 0) {
-                header.padding(18)
-                if document.kind == .passport {
-                    hairline
-                    passportRule.padding(18)
-                }
-                if document.isSchengen, !document.isExpired {
-                    hairline
-                    SchengenCard(visa: document, plain: true).padding(18)
-                }
-                if document.kind != .passport {
-                    hairline
-                    usage.padding(18)
-                }
+        let entries = entries
+        VStack(alignment: .leading, spacing: 0) {
+            validity(entries).padding(18)
+            if document.kind == .passport {
+                hairline
+                passportRule.padding(18)
+            }
+            if document.isSchengen, !document.isExpired {
+                hairline
+                SchengenCard(visa: document, plain: true).padding(18)
+            }
+            if document.kind != .passport {
+                hairline
+                usage(entries).padding(18)
+            }
+            if hasFields {
                 hairline
                 fields.padding(18)
             }
-            .background(.background.secondary, in: .card)
-            HStack(spacing: 12) {
-                Button("编辑", systemImage: "square.and.pencil", action: onEdit)
-                    .frame(maxWidth: .infinity)
-                Button("删除", systemImage: "trash", role: .destructive) { confirmingDelete = true }
-                    .frame(maxWidth: .infinity)
-            }
-            .buttonStyle(.glass)
-            .controlSize(.large)
         }
+        .background(.background.secondary, in: .card)
         .onAppear { withAnimation(.spring(response: 1.1, dampingFraction: 0.85).delay(0.25)) { appeared = true } }
-        .confirmationDialog("删除这张\(document.kind == .passport ? String(localized: "护照", bundle: .appLanguage) : String(localized: "签证", bundle: .appLanguage))？",
-                            isPresented: $confirmingDelete, titleVisibility: .visible) {
-            Button("删除", role: .destructive, action: onDelete)
-        }
     }
 
     private var hairline: some View { Rectangle().fill(.separator).frame(height: 0.5).padding(.leading, 18) }
 
-    /// How long is left, as a ring that empties toward the expiry.
-    private var header: some View {
-        let days = document.daysLeft()
+    /// Where today falls between the day it was issued and the day it runs out, with each entry made with it.
+    private func validity(_ entries: [VisaUse.Entry]) -> some View {
         let start = document.issued ?? document.added
         let total = max(document.expires.timeIntervalSince(start), 1)
-        let remaining = min(max(document.expires.timeIntervalSince(.now) / total, 0), 1)
-        return HStack(spacing: 18) {
-            ZStack {
-                Circle().stroke(tint.opacity(0.14), lineWidth: 8)
-                Circle()
-                    .trim(from: 0, to: appeared ? remaining : 0)
-                    .stroke(tint.gradient, style: StrokeStyle(lineWidth: 8, lineCap: .round))
-                    .rotationEffect(.degrees(-90))
-                VStack(spacing: -2) {
-                    Text(days >= 0 ? days.formatted() : (-days).formatted())
-                        .font(.system(size: days >= 1_000 ? 22 : 26, weight: .bold, design: .rounded))
-                        .monospacedDigit()
-                        .contentTransition(.numericText())
-                    Text(days >= 0 ? "天" : "天前").font(.caption2.weight(.semibold)).foregroundStyle(.secondary)
-                }
-            }
-            .frame(width: 92, height: 92)
-            VStack(alignment: .leading, spacing: 6) {
+        func place(_ date: Date) -> Double { min(max(date.timeIntervalSince(start) / total, 0), 1) }
+        let today = place(.now)
+        return VStack(alignment: .leading, spacing: 12) {
+            HStack(spacing: 10) {
                 Text(document.isExpired ? "已过期" : document.isExpiringSoon ? "即将到期" : "有效")
                     .font(.caption.weight(.bold))
                     .foregroundStyle(tint)
@@ -475,12 +474,33 @@ struct VisaDetails: View {
                     .background(tint.opacity(0.13), in: .capsule)
                 Text(String(localized: "\(document.expires.formatted(Date.FormatStyle(date: .long, time: .omitted, locale: appLocale))) 到期", bundle: .appLanguage))
                     .font(.headline)
-                if let issued = document.issued {
-                    Text(String(localized: "签发于 \(issued.formatted(Date.FormatStyle(date: .long, time: .omitted, locale: appLocale)))", bundle: .appLanguage))
-                        .font(.subheadline).foregroundStyle(.secondary)
-                }
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
             }
-            Spacer(minLength: 0)
+            GeometryReader { proxy in
+                let width = proxy.size.width
+                ZStack(alignment: .leading) {
+                    Capsule().fill(tint.opacity(0.16)).frame(height: 4)
+                    Capsule().fill(tint.gradient).frame(width: max(width * (appeared ? today : 0), 4), height: 4)
+                    ForEach(entries) { entry in
+                        Circle().fill(.white.opacity(0.85)).frame(width: 5, height: 5)
+                            .offset(x: width * place(entry.start) - 2.5)
+                    }
+                    if !document.isExpired {
+                        Circle().fill(tint)
+                            .overlay(Circle().stroke(.black.opacity(0.6), lineWidth: 2))
+                            .frame(width: 12, height: 12)
+                            .offset(x: width * (appeared ? today : 0) - 6)
+                    }
+                }
+                .frame(height: 12)
+            }
+            .frame(height: 12)
+            .accessibilityHidden(true)
+            if let issued = document.issued {
+                Text(String(localized: "签发于 \(issued.formatted(Date.FormatStyle(date: .long, time: .omitted, locale: appLocale)))", bundle: .appLanguage))
+                    .font(.caption).foregroundStyle(.secondary)
+            }
         }
     }
 
@@ -497,70 +517,65 @@ struct VisaDetails: View {
         }
     }
 
-    /// Entries made with it so far, from the places recorded while it was valid.
-    private var usage: some View {
-        let start = document.issued ?? .distantPast
-        let covered = document.coveredCountries
-        let stays = summaries.stays
-            .filter { stay in stay.countryCode.map(covered.contains) ?? false && stay.arrival >= start && stay.arrival <= document.expires }
-            .sorted { $0.arrival < $1.arrival }
-        let calendar = Calendar.current
-        var entries = 0
-        var lastDay: Date?
-        var days = Set<Date>()
-        for stay in stays {
-            let day = calendar.startOfDay(for: stay.arrival)
-            if let last = lastDay, day.timeIntervalSince(last) <= 2 * 86_400 {} else { entries += 1 }
-            lastDay = calendar.startOfDay(for: stay.departure ?? .now)
-            days.insert(day)
-        }
-        return HStack(spacing: 14) {
-            Image(systemName: "airplane.arrival")
-                .font(.body.weight(.semibold))
-                .foregroundStyle(.indigo)
-                .frame(width: 38, height: 38)
-                .background(Color.indigo.opacity(0.12), in: .circle)
+    /// Entries made with it so far, each one a trip you can open.
+    private func usage(_ entries: [VisaUse.Entry]) -> some View {
+        let days = entries.reduce(0) { $0 + $1.days }
+        return VStack(alignment: .leading, spacing: 14) {
             VStack(alignment: .leading, spacing: 2) {
                 Text("用这张签证去过").font(.caption).foregroundStyle(.secondary)
-                Text(entries == 0 ? String(localized: "还没有用过", bundle: .appLanguage)
-                                  : String(localized: "\(entries) 次入境 · 共 \(days.count) 天", bundle: .appLanguage))
+                Text(entries.isEmpty ? String(localized: "还没有用过", bundle: .appLanguage)
+                                     : String(localized: "\(entries.count) 次入境 · 共 \(days) 天", bundle: .appLanguage))
                     .font(.headline)
-                if document.entries != .multiple, entries > 0 {
+                if document.entries != .multiple, !entries.isEmpty {
                     let allowed = document.entries == .single ? 1 : 2
-                    Text(entries >= allowed ? String(localized: "入境次数已经用完", bundle: .appLanguage)
-                                            : String(localized: "还能再入境 \(allowed - entries) 次", bundle: .appLanguage))
-                        .font(.caption).foregroundStyle(entries >= allowed ? .orange : .secondary)
+                    Text(entries.count >= allowed ? String(localized: "入境次数已经用完", bundle: .appLanguage)
+                                                  : String(localized: "还能再入境 \(allowed - entries.count) 次", bundle: .appLanguage))
+                        .font(.caption).foregroundStyle(entries.count >= allowed ? Theme.attention : .secondary)
                 }
             }
-            Spacer(minLength: 0)
+            ForEach(entries.reversed()) { entry in
+                NavigationLink {
+                    if let trip = trip(for: entry) { TripDetailView(trip: trip) } else { DayPage(day: entry.start) }
+                } label: {
+                    row(entry)
+                }
+                .buttonStyle(.plain)
+            }
         }
     }
 
-    /// The details two to a row, label over value, as on the back of a pass.
-    private var fields: some View {
-        var items: [(LocalizedStringKey, String)] = []
-        if document.kind != .passport {
-            items.append(("类型", document.category.isEmpty ? "—" : document.category))
-            items.append(("入境次数", document.entries.title))
-            if let stay = document.stayDays { items.append(("每次停留", String(localized: "\(stay) 天", bundle: .appLanguage))) }
-        }
-        if let post = document.post, !post.isEmpty { items.append(("签发地", post.capitalized)) }
-        if !document.holder.isEmpty { items.append(("持有人", document.holder)) }
-        // The issue and expiry dates already head the countdown above.
-        return VStack(alignment: .leading, spacing: 16) {
-            LazyVGrid(columns: [GridItem(.flexible(), alignment: .topLeading), GridItem(.flexible(), alignment: .topLeading)],
-                      alignment: .leading, spacing: 16) {
-                ForEach(Array(items.enumerated()), id: \.offset) { _, item in
-                    field(item.0) { Text(item.1) }
-                }
+    private func row(_ entry: VisaUse.Entry) -> some View {
+        HStack(spacing: 12) {
+            VStack(alignment: .leading, spacing: 3) {
+                Text(entry.cities.isEmpty ? document.countryName : entry.cities.prefix(3).joined(separator: " · "))
+                    .font(.subheadline.weight(.semibold))
+                    .lineLimit(1)
+                Text(Trip.rangeText(DateInterval(start: entry.start, end: entry.end.addingTimeInterval(86_400))))
+                    .font(.caption).foregroundStyle(.secondary)
             }
-            if !document.number.isEmpty {
-                // Printed in full on the card above, so hiding it here would protect nothing.
-                field("号码") {
-                    Text(document.number)
-                        .monospaced()
-                        .textSelection(.enabled)
-                }
+            Spacer(minLength: 8)
+            Text(String(localized: "\(entry.days) 天", bundle: .appLanguage))
+                .font(.subheadline.weight(.medium)).monospacedDigit()
+                .foregroundStyle(Theme.brand)
+            Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(.tertiary)
+        }
+        .contentShape(.rect)
+    }
+
+    /// The trip the entry was part of, when one was kept.
+    private func trip(for entry: VisaUse.Entry) -> Trip? {
+        trips.first { $0.interval.intersects(DateInterval(start: entry.start, end: entry.end.addingTimeInterval(86_400))) }
+    }
+
+    private var hasFields: Bool {
+        (document.kind != .passport && document.stayDays != nil) || !document.notes.isEmpty
+    }
+
+    /// Only what the card doesn't show: the permitted stay where its face has no room for it, and notes.
+    private var fields: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            if document.kind != .passport, let stay = document.stayDays {
+                field("每次停留") { Text(String(localized: "\(stay) 天", bundle: .appLanguage)) }
             }
             if !document.notes.isEmpty { field("备注") { Text(document.notes) } }
         }

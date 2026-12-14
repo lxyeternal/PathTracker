@@ -33,6 +33,8 @@ What changed in each version of Waytrace: what's new, what was adjusted and what
 - A trip's page now reads like an album told day by day. The cover shows the trip's map, name, cities and dates, with days, cities and distance in one line below. Then come DAY 01, DAY 02 and so on, each with that day's cities, its places in order and its photos; tap a day to open it on Today. Notes and the travel postcard come at the end. Workouts keep their layout.
 - One visual language across the app: amber gold is the brand colour, blue is only for system controls, green means recording, orange means paused or needs attention, and red means delete. Cards use two corner sizes, big figures and their units share one size ratio, everyday motion is quicker and celebrations are gentler, and glass is kept for floating buttons and bars.
 - The passport feels more like the real thing: a fine leather grain on the cover, foil with a soft sheen that follows the phone's tilt (still when Reduce Motion is on), fine engraved security lines on the pages, stamps whose ink and edges differ from one to the next, and a soft shadow along the fold as a page turns.
+- Search on the Footprints page is now a magnifying-glass button at the top right; pulling the page down only opens the globe.
+- A cleaner visa wallet: details already printed on the visa aren't listed again; validity is a timeline from issue to expiry marking today and each entry; under “Used for” each trip is listed with its cities, dates and days and opens that trip or day; Edit, Copy Number and Delete are in the ⋯ menu at the top right.
 
 **Fixed**
 

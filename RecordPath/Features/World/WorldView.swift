@@ -38,6 +38,8 @@ struct WorldView: View {
     @State private var selectedStay: Stay?
     @State private var showingMap = false
     @State private var search = ""
+    /// Search opens from its button in the top bar; it isn't hidden above the globe.
+    @State private var searching = false
     /// The sights shown: "" for all, "mustSee", or a country's code.
     @State private var sightFilter = ""
     @Namespace private var namespace
@@ -87,7 +89,7 @@ struct WorldView: View {
             .background { FootprintNight.background }
             // Pulling the globe down past the top of the page opens it full screen.
             .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y + $0.contentInsets.top } action: { _, pulled in
-                if pulled < -110, !showingMap, !stays.isEmpty, search.isEmpty {
+                if pulled < -110, !showingMap, !stays.isEmpty, search.isEmpty, !searching {
                     showingMap = true
                 }
             }
@@ -99,8 +101,7 @@ struct WorldView: View {
             .toolbarBackground(Color.black, for: .navigationBar)
             .toolbarBackground(.visible, for: .navigationBar)
             .toolbarColorScheme(.dark, for: .navigationBar)
-            // Pulled down into view, so the page opens on the sky.
-            .searchable(text: $search, placement: .navigationBarDrawer(displayMode: .automatic), prompt: "搜索地点、城市或国家")
+            .modifier(FootprintSearch(text: $search, active: $searching))
             .navigationDestination(for: PlaceVisits.self) { PlaceVisitsView(place: $0) }
             .navigationDestination(for: PlaceAround.self) { route in
                 if let stay = summaries.stay(route.id) {
@@ -110,6 +111,10 @@ struct WorldView: View {
             .toolbar {
                 // The title is drawn on the page itself; the bar only holds the buttons.
                 ToolbarItem(placement: .principal) { Color.clear.frame(width: 1, height: 1) }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("搜索", systemImage: "magnifyingglass") { searching = true }
+                }
+                ToolbarSpacer(.fixed, placement: .topBarTrailing)
                 ToolbarItem(placement: .topBarTrailing) {
                     ProfileToolbarButton(showingSettings: $showingSettings)
                 }
@@ -547,5 +552,21 @@ struct WorldMap: View {
                 && abs(($0.coordinate.longitude - region.center.longitude).remainder(dividingBy: 360)) <= span.longitudeDelta * 0.75
         }
         shown = MapDot.thinned(visible, cell: max(span.latitudeDelta / 22, 0.002), limit: 200)
+    }
+}
+
+/// The search field is there only while searching: pulling the page down opens the globe, not a hidden field.
+private struct FootprintSearch: ViewModifier {
+    @Binding var text: String
+    @Binding var active: Bool
+
+    func body(content: Content) -> some View {
+        if active {
+            content.searchable(text: $text, isPresented: $active,
+                               placement: .navigationBarDrawer(displayMode: .always), prompt: "搜索地点、城市或国家")
+                .onChange(of: active) { _, open in if !open { text = "" } }
+        } else {
+            content
+        }
     }
 }
