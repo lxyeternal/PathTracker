@@ -816,8 +816,10 @@ struct ArcText: View {
 
 // MARK: - Ink
 
-/// Rubber on paper never prints evenly: specks where the ink missed and a lighter patch or
-/// two. Seeded, so each stamp always wears the same way.
+/// Rubber on paper never prints evenly: the stamp rocks a hair so its edges double faintly,
+/// ink spreads into the paper, one side takes more pressure than the other, and there are specks
+/// where it missed. Seeded by the stamp, so each one always prints the same way and no two
+/// print alike.
 private struct InkWorn: ViewModifier {
     let seed: UInt64
     let inked: Bool
@@ -827,32 +829,58 @@ private struct InkWorn: ViewModifier {
     func body(content: Content) -> some View {
         if inked {
             var random = SeededRandom(seed)
-            let density = 0.82 + random.unit() * 0.12
-            content
-                .mask {
-                    Canvas { context, size in
-                        var random = SeededRandom(seed &+ 7)
-                        context.fill(Path(CGRect(origin: .zero, size: size)), with: .color(.black))
-                        context.blendMode = .destinationOut
-                        // Specks stay fine-grained whatever the stamp's size.
-                        let grain = min(size.width, size.height) / 140
-                        for _ in 0..<Int(size.width * size.height / 70 * wear) {
-                            let r = (0.3 + random.unit() * 0.9) * grain
-                            let point = CGPoint(x: random.unit() * size.width, y: random.unit() * size.height)
-                            context.fill(Path(ellipseIn: CGRect(x: point.x - r, y: point.y - r, width: r * 2, height: r * 2)), with: .color(.black))
-                        }
-                        // Soft-edged, like ink that ran thin there.
-                        for _ in 0..<2 {
-                            let r = min(size.width, size.height) * (0.06 + random.unit() * 0.08)
-                            let point = CGPoint(x: random.unit() * size.width, y: random.unit() * size.height)
-                            context.fill(Path(ellipseIn: CGRect(x: point.x - r, y: point.y - r, width: r * 2, height: r * 2)),
-                                         with: .radialGradient(Gradient(colors: [.black.opacity(0.2), .clear]), center: point,
-                                                               startRadius: 0, endRadius: r))
-                        }
+            let density = 0.80 + random.unit() * 0.16
+            // How the stamp was pressed: the heavier side, and how much lighter the other is.
+            let lean = random.unit() * 2 * .pi
+            let pressure = (0.08 + random.unit() * 0.22) * min(1, wear + 0.3)
+            let bleed = 0.18 + random.unit() * 0.22
+            // The stamp rocked a hair as it came down: a faint second strike beside the first.
+            let rock = random.unit() * 2 * .pi
+            let slur = (0.35 + random.unit() * 0.5) * (0.5 + 0.5 * wear)
+            let ghost = 0.22 + random.unit() * 0.2
+            ZStack {
+                // Ink that crept a little way into the paper.
+                content.blur(radius: 0.8).opacity(bleed)
+                content.offset(x: cos(rock) * slur, y: sin(rock) * slur).opacity(ghost)
+                content
+            }
+            .mask {
+                Canvas { context, size in
+                    var random = SeededRandom(seed &+ 7)
+                    // Heavier on one side, thinning across to the other.
+                    let reach = hypot(size.width, size.height) / 2
+                    let center = CGPoint(x: size.width / 2, y: size.height / 2)
+                    let from = CGPoint(x: center.x - cos(lean) * reach, y: center.y - sin(lean) * reach)
+                    let to = CGPoint(x: center.x + cos(lean) * reach, y: center.y + sin(lean) * reach)
+                    context.fill(Path(CGRect(origin: .zero, size: size)),
+                                 with: .linearGradient(Gradient(colors: [.black, .black.opacity(1 - pressure)]), startPoint: from, endPoint: to))
+                    context.blendMode = .destinationOut
+                    // Specks stay fine-grained whatever the stamp's size.
+                    let grain = min(size.width, size.height) / 140
+                    for _ in 0..<Int(size.width * size.height / 70 * wear) {
+                        let r = (0.3 + random.unit() * 0.9) * grain
+                        let point = CGPoint(x: random.unit() * size.width, y: random.unit() * size.height)
+                        context.fill(Path(ellipseIn: CGRect(x: point.x - r, y: point.y - r, width: r * 2, height: r * 2)), with: .color(.black))
+                    }
+                    // A few larger breaks, where the rubber didn't meet the paper at all.
+                    for _ in 0..<Int(4 + 6 * wear * random.unit()) {
+                        let r = (1.2 + random.unit() * 1.6) * grain
+                        let point = CGPoint(x: random.unit() * size.width, y: random.unit() * size.height)
+                        context.fill(Path(ellipseIn: CGRect(x: point.x - r, y: point.y - r * 0.7, width: r * 2, height: r * 1.4)),
+                                     with: .color(.black.opacity(0.75)))
+                    }
+                    // Soft-edged, like ink that ran thin there.
+                    for _ in 0..<2 {
+                        let r = min(size.width, size.height) * (0.06 + random.unit() * 0.08)
+                        let point = CGPoint(x: random.unit() * size.width, y: random.unit() * size.height)
+                        context.fill(Path(ellipseIn: CGRect(x: point.x - r, y: point.y - r, width: r * 2, height: r * 2)),
+                                     with: .radialGradient(Gradient(colors: [.black.opacity(0.2), .clear]), center: point,
+                                                           startRadius: 0, endRadius: r))
                     }
                 }
-                .opacity(density)
-                .drawingGroup()
+            }
+            .opacity(density)
+            .drawingGroup()
         } else {
             // Not earned yet: pressed into the paper without ink, a blind stamp. Every line
             // still reads, lit from the top left like a real impression.
@@ -922,6 +950,8 @@ struct StampPaper: View {
     var paper: Color = Self.color
     var ink: Color = Self.line
     var pattern: Pattern = .waves
+    /// A passport page: printed with the theme's full guilloché.
+    private var theme: PassportTheme?
 
     static let color = Color(red: 0.965, green: 0.945, blue: 0.895)
     static let line = Color(red: 0.86, green: 0.82, blue: 0.72)
@@ -935,14 +965,23 @@ struct StampPaper: View {
         paper = theme.paper
         ink = theme.guilloche
         pattern = theme.pattern
+        self.theme = theme
     }
 
     var body: some View {
+        if let theme {
+            GuillochePrint(theme: theme)
+        } else {
+            plain
+        }
+    }
+
+    private var plain: some View {
         Canvas { context, size in
             context.fill(Path(CGRect(origin: .zero, size: size)), with: .color(paper))
             switch style {
             case .passport:
-                Self.draw(pattern, in: &context, size: size, ink: ink)
+                Self.drawPattern(pattern, in: &context, size: size, ink: ink)
             case .seals:
                 for x in stride(from: size.width / 6, to: size.width, by: size.width / 6) {
                     context.stroke(Path { $0.move(to: CGPoint(x: x, y: 0)); $0.addLine(to: CGPoint(x: x, y: size.height)) },
@@ -966,8 +1005,8 @@ struct StampPaper: View {
         return path
     }
 
-    private static func draw(_ pattern: Pattern, in context: inout GraphicsContext, size: CGSize, ink: Color) {
-        let stroke = GraphicsContext.Shading.color(ink.opacity(0.35))
+    static func drawPattern(_ pattern: Pattern, in context: inout GraphicsContext, size: CGSize, ink: Color, strength: Double = 0.35) {
+        let stroke = GraphicsContext.Shading.color(ink.opacity(strength))
         switch pattern {
         case .waves:
             // The fine wavy lines printed on passport pages.
