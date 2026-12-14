@@ -266,15 +266,15 @@ struct FootprintGlobe: View {
         }
     }
 
-    /// A little nearer, still the whole Earth floating in the sky, with the city a little above
-    /// the middle so the card under it leaves it in view.
-    private static let closeDistance: CLLocationDistance = 17_500_000
+    /// Only a touch nearer, so the whole Earth still floats inside its frame with no edge cut
+    /// off; the city is turned a little above the middle so the card under it leaves it in view.
+    private static let closeDistance: CLLocationDistance = 21_000_000
 
     private func fly(to city: CitySummary) {
         chosen = city
         let center = city.center.onMap
         withAnimation(.smooth(duration: 1.1)) {
-            position = .camera(MapCamera(centerCoordinate: CLLocationCoordinate2D(latitude: center.latitude - 14, longitude: center.longitude),
+            position = .camera(MapCamera(centerCoordinate: CLLocationCoordinate2D(latitude: max(-30, min(30, center.latitude - 14)), longitude: center.longitude),
                                          distance: Self.closeDistance))
         }
     }
@@ -346,13 +346,13 @@ private struct GlobeLightDot: View {
     }
 }
 
-/// The city flown to: its name and country, how many times you've been and since when. Tapping
+/// The city flown to: its name and country, how many days you've spent there and since when. Tapping
 /// it opens the city; swiping it down lowers it.
 private struct GlobeCityCard: View {
     let city: CitySummary
     let onOpen: () -> Void
     let onClose: () -> Void
-    @State private var times = 0
+    @State private var days = 0
     @State private var first: Date?
     @State private var drag: CGFloat = 0
 
@@ -412,18 +412,20 @@ private struct GlobeCityCard: View {
 
     private var details: String {
         let since = first?.formatted(.dateTime.year().month().day().locale(appLocale)) ?? ""
-        return [String(localized: "去了 \(times) 次", bundle: .appLanguage),
+        // The same days as the city page's own figure, so the two never disagree.
+        return [String(localized: "停留了 \(days) 天", bundle: .appLanguage),
                 String(localized: "始于 \(since)", bundle: .appLanguage)].joined(separator: " · ")
     }
 
-    /// The city's visits, counted as its page counts them.
+    /// The city's days, counted as its page counts them.
     private func load() {
         let stays = PlaceSummaries.shared.stays
         let names = CityNames.canonical(for: stays)
         let mine = stays.filter { stay in
             stay.countryCode == city.countryCode && CityNames.key(stay).flatMap { names[$0] } == city.name
         }
-        times = CityStint.group(mine).count
+        let calendar = Calendar.current
+        days = Set(mine.flatMap { calendar.days(in: DateInterval(start: $0.arrival, end: max($0.departure ?? Date(), $0.arrival))) }).count
         first = mine.map(\.arrival).min()
     }
 }
