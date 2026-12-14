@@ -706,7 +706,6 @@ extension DemoData {
         try? context.save()
     }
 }
-#endif
 
 /// The sample photos, drawn with Core Graphics alone. Drawing them through UIKit while the app
 /// is still starting left the window on the system blue instead of the amber accent.
@@ -759,3 +758,4 @@ enum SamplePhoto {
         return CGImageDestinationFinalize(destination) ? data as Data : nil
     }
 }
+#endif

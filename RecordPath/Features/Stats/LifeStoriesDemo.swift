@@ -1,3 +1,4 @@
+#if DEBUG
 import Foundation
 import SwiftData
 import CoreLocation
@@ -51,3 +52,4 @@ extension DemoData {
         try? context.save()
     }
 }
+#endif
