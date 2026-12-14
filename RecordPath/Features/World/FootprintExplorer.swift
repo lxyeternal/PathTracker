@@ -213,7 +213,7 @@ struct FootprintExplorer: View {
                     .shadow(color: .black.opacity(0.45), radius: 3, y: 1)
             }
         }
-        .animation(.smooth(duration: 0.35), value: size)
+        .animation(Theme.quick, value: size)
         .allowsHitTesting(false)
     }
 
@@ -274,13 +274,13 @@ struct FootprintExplorer: View {
                 }
                 .padding(.horizontal, 14)
                 .padding(.vertical, 9)
-                .glassEffect(.regular, in: .rect(cornerRadius: 12, style: .continuous))
+                .veil(in: .tile)
                 .transition(.opacity.combined(with: .move(edge: .top)))
             }
         }
         .padding(.horizontal, 16)
         .padding(.top, 8)
-        .animation(.smooth, value: selected)
+        .animation(Theme.quick, value: selected)
     }
 
     /// Every country you've been to, to fly to; the globe first, to come back out.

@@ -79,7 +79,7 @@ struct DayMapScreen: View {
                 .onDisappear { replay.stop() }
                 // A tap in the hand as each place is reached.
                 .sensoryFeedback(.impact(weight: .light), trigger: reached)
-                .animation(.smooth, value: showsPast)
+                .animation(Theme.quick, value: showsPast)
                 .sensoryFeedback(.selection, trigger: showsPast)
                 .sheet(item: $selectedStay) { StayDetailView(stay: $0) }
                 .onChange(of: navigator.jumpCount) { dismiss() }
@@ -137,7 +137,7 @@ struct DayMapScreen: View {
         }
         .padding(.horizontal)
         .padding(.bottom, 8)
-        .animation(.smooth(duration: 0.3), value: replay.progress > 0)
+        .animation(Theme.quick, value: replay.progress > 0)
     }
 
     private var bar: some View {

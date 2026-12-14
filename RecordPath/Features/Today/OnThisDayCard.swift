@@ -31,15 +31,15 @@ struct OnThisDayCard: View {
                         HStack(spacing: 6) {
                             ForEach(memories.indices, id: \.self) { index in
                                 Capsule()
-                                    .fill(index == page ? Color.orange : Color.secondary.opacity(0.3))
+                                    .fill(index == page ? Theme.brand : Color.secondary.opacity(0.3))
                                     .frame(width: index == page ? 16 : 6, height: 6)
                             }
                         }
-                        .animation(.spring(duration: 0.35), value: page)
+                        .animation(Theme.quick, value: page)
                     }
                 }
                 .padding(.vertical, 8)
-                .background(.background.secondary, in: .rect(cornerRadius: 14, style: .continuous))
+                .background(.background.secondary, in: .card)
     }
 
     /// One memory per earlier year that has one, the most memorable first: away from home, a
@@ -81,7 +81,7 @@ private struct MemoryRow: View {
                 VStack(alignment: .leading, spacing: 3) {
                     Label("那年今日", systemImage: "calendar.badge.clock")
                         .font(.caption.weight(.bold))
-                        .foregroundStyle(.orange)
+                        .foregroundStyle(Theme.brand)
                     Text("\(memory.years) 年前的今天")
                         .font(.title3.bold())
                     Text(memory.stay.displayName)

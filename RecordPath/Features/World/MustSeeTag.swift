@@ -103,6 +103,6 @@ struct MustSeePlaceHeader: View {
             let found = isPart ? await SightPictures.picture(for: stays, name: name) : await SightPictures.own(at: stays)
             if let found { own = found } else { cover = await MustSeePhotos.cover(must.id) }
         }
-        .animation(.smooth(duration: 0.5), value: cover != nil || own != nil)
+        .animation(Theme.quick, value: cover != nil || own != nil)
     }
 }

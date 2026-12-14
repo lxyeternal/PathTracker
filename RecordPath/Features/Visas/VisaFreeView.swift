@@ -66,7 +66,7 @@ private struct VisaFreeCover: View {
             LinearGradient(colors: [theme.leather.mix(with: .white, by: 0.08), theme.leather.mix(with: .black, by: 0.3)],
                            startPoint: .topLeading, endPoint: .bottomTrailing)
         }
-        .clipShape(.rect(cornerRadius: 16, style: .continuous))
+        .clipShape(.card)
         .shadow(color: .black.opacity(0.12), radius: 14, y: 6)
     }
 }
@@ -185,7 +185,7 @@ struct VisaFreeView: View {
         let on = continent == id
         let theme = style.theme
         return Button {
-            withAnimation(.snappy) { continent = id }
+            withAnimation(Theme.quick) { continent = id }
         } label: {
             HStack(spacing: 5) {
                 Text(title)

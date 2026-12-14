@@ -48,7 +48,7 @@ struct ShareCardsPicker: View {
             }
             .disabled(chosen.isEmpty)
             .padding(.horizontal, 40)
-            .animation(.snappy, value: chosen.count)
+            .animation(Theme.quick, value: chosen.count)
 
             if let note {
                 Label(note, systemImage: "eye.slash")
@@ -92,10 +92,10 @@ struct ShareCardsPicker: View {
         return Image(uiImage: card.image)
             .resizable()
             .scaledToFit()
-            .clipShape(.rect(cornerRadius: 22, style: .continuous))
+            .clipShape(.card)
             .overlay {
                 if choosing {
-                    RoundedRectangle(cornerRadius: 22, style: .continuous)
+                    RoundedRectangle.card
                         .strokeBorder(.white.opacity(on ? 0.85 : 0), lineWidth: 1.5)
                 }
             }
@@ -112,7 +112,7 @@ struct ShareCardsPicker: View {
             }
             .shadow(color: .black.opacity(0.45), radius: 24, y: 12)
             .scaleEffect(current == card.id || !choosing ? 1 : 0.94)
-            .animation(.smooth, value: current)
+            .animation(Theme.quick, value: current)
             .contentShape(.rect)
             .onTapGesture { toggle(card) }
             .accessibilityAddTraits(choosing ? (on ? [.isButton, .isSelected] : .isButton) : [])
@@ -124,7 +124,7 @@ struct ShareCardsPicker: View {
         HStack(spacing: 6) {
             ForEach(cards) { card in
                 Button {
-                    withAnimation(.smooth) { current = card.id }
+                    withAnimation(Theme.quick) { current = card.id }
                 } label: {
                     HStack(spacing: 4) {
                         if picked.contains(card.id) { Image(systemName: "checkmark").font(.caption2.weight(.heavy)) }
@@ -140,12 +140,12 @@ struct ShareCardsPicker: View {
             }
         }
         .lineLimit(1)
-        .animation(.snappy, value: current)
+        .animation(Theme.quick, value: current)
     }
 
     private func toggle(_ card: ShareImage) {
         guard choosing else { return }
-        withAnimation(.snappy) {
+        withAnimation(Theme.quick) {
             if let index = picked.firstIndex(of: card.id) {
                 picked.remove(at: index)
             } else {

@@ -171,7 +171,7 @@ struct WishPlacesSection: View {
                             .font(.system(size: 18, weight: .semibold))
                             .foregroundStyle(.pink)
                             .frame(width: 54, height: 54)
-                            .background(Color.pink.opacity(0.12), in: .rect(cornerRadius: 12, style: .continuous))
+                            .background(Color.pink.opacity(0.12), in: .tile)
                         VStack(alignment: .leading, spacing: 2) {
                             Text("添加想去的地方").font(.body.weight(.medium)).foregroundStyle(.primary)
                             if places.isEmpty {
@@ -185,9 +185,9 @@ struct WishPlacesSection: View {
                 }
                 .buttonStyle(.plain)
             }
-            .background(.background.secondary, in: .rect(cornerRadius: 12, style: .continuous))
+            .background(.background.secondary, in: .tile)
         }
-        .animation(.smooth, value: store.all)
+        .animation(Theme.quick, value: store.all)
         .sheet(isPresented: $adding) { WishPlaceSearch() }
         .task(id: summaries.revision) { store.update(from: summaries.stays) }
         .onChange(of: store.all) { store.update(from: summaries.stays) }
@@ -197,7 +197,7 @@ struct WishPlacesSection: View {
         let date = store.firstVisits[place.id]
         return HStack(spacing: 14) {
             ZStack {
-                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                RoundedRectangle.tile
                     .fill(date != nil ? AnyShapeStyle(LinearGradient(colors: [Color(red: 1, green: 0.78, blue: 0.35), .orange], startPoint: .topLeading, endPoint: .bottomTrailing))
                                       : AnyShapeStyle(Color.pink.opacity(0.12)))
                 Image(systemName: date != nil ? "checkmark" : "heart.fill")
@@ -217,7 +217,7 @@ struct WishPlacesSection: View {
             Spacer(minLength: 0)
             Menu {
                 Button("在地图中打开", systemImage: "map") { openInMaps(place) }
-                Button("移除", systemImage: "trash", role: .destructive) { withAnimation(.smooth) { store.remove(place) } }
+                Button("移除", systemImage: "trash", role: .destructive) { withAnimation(Theme.quick) { store.remove(place) } }
             } label: {
                 Image(systemName: "ellipsis")
                     .font(.body.weight(.semibold))

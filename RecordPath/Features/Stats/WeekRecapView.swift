@@ -71,9 +71,9 @@ private struct WeekRow: View {
                 .frame(width: 64, height: 30)
         }
         .padding(.horizontal, 16).padding(.vertical, 14)
-        .background(StoryTile<EmptyView>.night, in: .rect(cornerRadius: 16, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(.white.opacity(0.08), lineWidth: 1))
-        .contentShape(.rect(cornerRadius: 16, style: .continuous))
+        .background(StoryTile<EmptyView>.night, in: .card)
+        .overlay(RoundedRectangle.card.strokeBorder(.white.opacity(0.08), lineWidth: 1))
+        .contentShape(.card)
     }
 }
 
@@ -126,9 +126,9 @@ struct WeekTile: View {
                 RadialGradient(colors: [TrackMap.light.opacity(0.16), TrackMap.light.opacity(0)], center: .topLeading, startRadius: 0, endRadius: 260)
             }
         }
-        .clipShape(.rect(cornerRadius: 16, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(.white.opacity(0.08), lineWidth: 1))
-        .contentShape(.rect(cornerRadius: 16, style: .continuous))
+        .clipShape(.card)
+        .overlay(RoundedRectangle.card.strokeBorder(.white.opacity(0.08), lineWidth: 1))
+        .contentShape(.card)
         .environment(\.colorScheme, .dark)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text("每周回顾"))
@@ -284,9 +284,9 @@ struct WeekRecapView: View {
         }
         .foregroundStyle(.white)
         .frame(height: 380)
-        .clipShape(.rect(cornerRadius: 16, style: .continuous))
+        .clipShape(.card)
         .environment(\.colorScheme, .dark)
-        .animation(.smooth, value: recap == nil)
+        .animation(Theme.quick, value: recap == nil)
     }
 
     private func heading(_ recap: WeekRecap) -> some View {
@@ -410,7 +410,7 @@ struct WeekRecapView: View {
                         .buttonStyle(.plain)
                 }
             }
-            .background(.background.secondary, in: .rect(cornerRadius: 14, style: .continuous))
+            .background(.background.secondary, in: .card)
             if recap.places.count > 12 {
                 Text("还有 \(recap.places.count - 12) 个地方")
                     .font(.subheadline).foregroundStyle(.secondary)

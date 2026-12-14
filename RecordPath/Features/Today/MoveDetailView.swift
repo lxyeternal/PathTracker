@@ -179,7 +179,7 @@ struct MoveDetailView: View {
         }
         .frame(height: 400)
         .clipped()
-        .animation(.smooth(duration: 0.25), value: mapMoved)
+        .animation(Theme.quick, value: mapMoved)
     }
 
     /// "11.2 公里" and "11.2 km" alike: the number large, its unit small beside it.
@@ -289,7 +289,7 @@ struct MoveDetailView: View {
                 }
             }
             .padding(16)
-            .background(Color(uiColor: .secondarySystemGroupedBackground), in: .rect(cornerRadius: 14, style: .continuous))
+            .background(Color(uiColor: .secondarySystemGroupedBackground), in: .card)
         }
     }
 }
@@ -359,7 +359,7 @@ private struct RouteCalendar: View {
     private func step(_ by: Int, symbol: String, label: LocalizedStringKey, enabled: Bool) -> some View {
         Button {
             if let next = calendar.date(byAdding: .month, value: by, to: start(ofMonth: month)) {
-                withAnimation(.smooth(duration: 0.2)) { month = next }
+                withAnimation(Theme.quick) { month = next }
             }
         } label: {
             Image(systemName: symbol)

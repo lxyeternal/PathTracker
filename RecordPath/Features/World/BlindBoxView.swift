@@ -1182,7 +1182,7 @@ struct BlindBoxView: View {
             if let nothing {
                 Text(nothing).font(.subheadline).foregroundStyle(.white.opacity(0.85)).multilineTextAlignment(.center)
                     .padding(.horizontal, 18).padding(.vertical, 12)
-                    .background(.white.opacity(0.07), in: .rect(cornerRadius: 16, style: .continuous))
+                    .background(.white.opacity(0.07), in: .card)
             } else if phase == .opening {
                 Text("正在替你想…").font(.subheadline).foregroundStyle(.white.opacity(0.7))
             } else if canOpen {
@@ -1190,7 +1190,7 @@ struct BlindBoxView: View {
                     Label("长按拆开", systemImage: "hand.tap.fill")
                         .font(.subheadline.weight(.semibold)).foregroundStyle(.white)
                         .padding(.horizontal, 16).padding(.vertical, 9)
-                        .glassEffect(.regular, in: .capsule)
+                        .background(.white.opacity(0.12), in: .capsule)
                     HStack(spacing: 6) {
                         ForEach(0..<BlindBoxStore.dailyLimit, id: \.self) { index in
                             Capsule()
@@ -1658,7 +1658,7 @@ struct BlindBoxCard: View {
         .padding(.horizontal, 14).padding(.vertical, 10)
         .background(
             LinearGradient(colors: [Color(red: 0.07, green: 0.08, blue: 0.18), Color(red: 0.16, green: 0.15, blue: 0.27), Color(red: 0.30, green: 0.21, blue: 0.22)], startPoint: .topLeading, endPoint: .bottomTrailing),
-            in: .rect(cornerRadius: 16, style: .continuous)
+            in: .card
         )
     }
 }

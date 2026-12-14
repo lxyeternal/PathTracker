@@ -18,7 +18,7 @@ struct FilterChips<Value: Hashable>: View {
                 ForEach(options) { option in
                     let selected = option.value == selection
                     Button {
-                        withAnimation(.snappy) { selection = option.value }
+                        withAnimation(Theme.quick) { selection = option.value }
                     } label: {
                         HStack(spacing: 5) {
                             Text(verbatim: option.title).font(.subheadline.weight(.semibold))
@@ -164,8 +164,8 @@ struct CountriesListView: View {
             }
             .padding(.horizontal)
             .padding(.bottom, 24)
-            .animation(.smooth, value: continent)
-            .animation(.smooth, value: order)
+            .animation(Theme.quick, value: continent)
+            .animation(Theme.quick, value: order)
         }
         .navigationTitle("国家和地区")
         .navigationBarTitleDisplayMode(.inline)

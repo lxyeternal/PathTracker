@@ -54,8 +54,8 @@ struct TodayView: View {
                             .transition(.move(edge: .bottom).combined(with: .opacity))
                     }
                 }
-                .animation(.spring(response: 0.45, dampingFraction: 0.82), value: Calendar.current.isDateInToday(day))
-                .animation(.spring(response: 0.45, dampingFraction: 0.82), value: navigator.origin)
+                .animation(Theme.quick, value: Calendar.current.isDateInToday(day))
+                .animation(Theme.quick, value: navigator.origin)
                 .navigationDestination(for: DayRoute.self) { DayPage(day: $0.day) }
                 .navigationTitle(Format.dayTitle(day))
                 .navigationSubtitle(Format.daySubtitle(day))
@@ -71,7 +71,7 @@ struct TodayView: View {
                     if engine.activeTripID == nil && !startPromptShowing {
                         ToolbarItem(placement: .topBarTrailing) {
                             Button("开始记录", systemImage: "record.circle") { showingNewRecording = true }
-                                .tint(.orange)
+                                .tint(Theme.brand)
                         }
                     }
                     ToolbarItem(placement: .topBarTrailing) {
@@ -105,7 +105,7 @@ struct TodayView: View {
 
     private func backToToday() {
         swipeEdge = .trailing
-        withAnimation(.smooth) { navigator.day = Calendar.current.startOfDay(for: Date()) }
+        withAnimation(Theme.quick) { navigator.day = Calendar.current.startOfDay(for: Date()) }
     }
 
     /// Today's status card is asking to start a recording (the same test it uses).
@@ -118,7 +118,7 @@ struct TodayView: View {
     private func shift(by days: Int) {
         guard let next = Calendar.current.date(byAdding: .day, value: days, to: day), next <= Date() else { return }
         swipeEdge = days > 0 ? .trailing : .leading
-        withAnimation(.smooth) { navigator.day = next }
+        withAnimation(Theme.quick) { navigator.day = next }
     }
 }
 
@@ -146,7 +146,7 @@ private struct DayPickerSheet: View {
     }
 
     private func pick(_ date: Date) {
-        withAnimation(.smooth) { day = Calendar.current.startOfDay(for: date) }
+        withAnimation(Theme.quick) { day = Calendar.current.startOfDay(for: date) }
         dismiss()
     }
 }
@@ -308,14 +308,14 @@ struct DayContentView: View {
     private func findMemories() {
         guard isToday else { return }
         let found = OnThisDayCard.find(stays: PlaceSummaries.shared.stays, today: Date(), home: home)
-        withAnimation(.smooth) { memories = found }
+        withAnimation(Theme.quick) { memories = found }
     }
 
     private func load(force: Bool) async {
         if force { tagger?.enqueue() }
         if isToday { await activityProvider.refreshToday() }
         let value = isToday ? activityProvider.today : await activityProvider.activity(for: day)
-        withAnimation(.smooth) { activity = value }
+        withAnimation(Theme.quick) { activity = value }
     }
 
     private var hasRoute: Bool { !(chunks.isEmpty && stays.isEmpty && (!isToday || engine.pendingPoints.isEmpty)) }
@@ -400,7 +400,7 @@ struct DayContentView: View {
         .clipped()
         // Read here so the map, built as it opens, sees the choice just made and not the last one.
         .onChange(of: opensReplay) {}
-        .animation(.smooth(duration: 0.25), value: mapMoved)
+        .animation(Theme.quick, value: mapMoved)
     }
 
     /// The place or the way being read, as the map should light it.
@@ -474,22 +474,12 @@ struct DayContentView: View {
         let distance = trackedDistance > 0 ? trackedDistance : (activity?.walkingDistance ?? 0)
         // "10.3公里" and "10.3 km" alike: the number large, its unit small beside it.
         let text = Format.distance(distance)
-        let cut = text.firstIndex { !($0.isNumber || $0 == "." || $0 == ",") } ?? text.endIndex
-        let parts = [String(text[..<cut]), text[cut...].trimmingCharacters(in: .whitespaces)].filter { !$0.isEmpty }
         var line: [String] = []
         if let activity { line.append(String(localized: "\(Format.steps(activity.steps)) 步", bundle: .appLanguage)) }
         if !stays.isEmpty { line.append(String(localized: "\(stays.count) 个地点", bundle: .appLanguage)) }
         return VStack(alignment: .leading, spacing: 0) {
             if hasRoute || distance > 0 {
-                HStack(alignment: .firstTextBaseline, spacing: 6) {
-                    Text(verbatim: parts.first ?? "")
-                        .font(.system(size: 54, weight: .bold, design: .rounded))
-                        .monospacedDigit()
-                        .contentTransition(.numericText())
-                    if parts.count > 1 {
-                        Text(verbatim: parts[1]).font(.system(.title3, design: .rounded, weight: .semibold)).foregroundStyle(.secondary)
-                    }
-                }
+                Figure(text: text, size: 54, weight: .bold)
             } else {
                 Text("这一天还没有轨迹").font(.title3.weight(.semibold)).foregroundStyle(.secondary).padding(.bottom, 6)
             }
@@ -501,7 +491,7 @@ struct DayContentView: View {
                     .contentTransition(.numericText())
             }
         }
-        .animation(.smooth, value: activity)
+        .animation(Theme.quick, value: activity)
         .accessibilityElement(children: .combine)
     }
 
@@ -511,7 +501,7 @@ struct DayContentView: View {
             Text("时间线").font(.title3.bold())
             Spacer()
             Button {
-                withAnimation(.smooth) { newestFirst.toggle() }
+                withAnimation(Theme.quick) { newestFirst.toggle() }
             } label: {
                 Label(newestFirst ? "最新在前" : "最早在前", systemImage: "arrow.up.arrow.down")
                     .font(.subheadline)
@@ -530,7 +520,7 @@ struct DayContentView: View {
         HStack(alignment: .top, spacing: 14) {
             Image(systemName: "photo.on.rectangle.angled")
                 .font(.title2)
-                .foregroundStyle(.blue)
+                .foregroundStyle(Theme.brand)
             VStack(alignment: .leading, spacing: 6) {
                 Text("在时间线上显示拍的照片").font(.subheadline.weight(.semibold))
                 Text("每个地点下面会出现你在那里拍的照片。照片只在手机上读取，不会上传。")
@@ -542,7 +532,7 @@ struct DayContentView: View {
                             photosOffered = true
                         }
                     }
-                    .buttonStyle(.glassProminent)
+                    .cardAction()
                     .controlSize(.small)
                     Button("不用了") { withAnimation { photosOffered = true } }
                         .controlSize(.small)
@@ -552,7 +542,7 @@ struct DayContentView: View {
             Spacer(minLength: 0)
         }
         .padding(14)
-        .background(.background.secondary, in: .rect(cornerRadius: 12, style: .continuous))
+        .background(.background.secondary, in: .tile)
     }
 
     private var emptyTimeline: some View {
@@ -603,7 +593,7 @@ struct PressableStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .scaleEffect(configuration.isPressed ? 0.97 : 1)
-            .animation(.spring(duration: 0.3, bounce: 0.3), value: configuration.isPressed)
+            .animation(Theme.quick, value: configuration.isPressed)
     }
 }
 

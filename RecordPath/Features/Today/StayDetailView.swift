@@ -88,7 +88,7 @@ struct StayDetailView: View {
                             .font(.title3)
                             .foregroundStyle(TrackMap.light)
                             .frame(width: 44, height: 44)
-                            .background(RoundedRectangle(cornerRadius: 11, style: .continuous).fill(TrackMap.light.opacity(0.16)))
+                            .background(RoundedRectangle.tile.fill(TrackMap.light.opacity(0.16)))
                         VStack(alignment: .leading, spacing: 2) {
                             Text("记下这一刻").font(.headline).foregroundStyle(.primary)
                             // With photos taken here, a line on picking from them; without, the title says it all.
@@ -108,7 +108,7 @@ struct StayDetailView: View {
                 if !posted.isEmpty {
                     LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 4), count: 3), spacing: 4) {
                         ForEach(posted) { photo in
-                            Button { pagerStart = photo } label: { PhotoThumbnail(photo: photo, cornerRadius: 10) }
+                            Button { pagerStart = photo } label: { PhotoThumbnail(photo: photo, cornerRadius: Theme.tileRadius) }
                                 .buttonStyle(.plain)
                         }
                     }
@@ -143,7 +143,7 @@ struct StayDetailView: View {
             .background(ground)
             .labelStyle(CardLabelStyle())
             .buttonStyle(CardRowButtonStyle())
-            .animation(.smooth, value: isEditing)
+            .animation(Theme.quick, value: isEditing)
             .fullScreenCover(item: $viewingAsset) { AssetPager(assets: photos, selection: $0.id) }
             .task { photos = DayPhotos.assets(in: DayPhotos.interval(of: stay), near: stay.location) }
             // Writing a post can be where photo access is first given, and what was posted is now its picture.
@@ -233,7 +233,7 @@ struct StayDetailView: View {
                 Spacer(minLength: 0)
                 if picture != nil {
                     Button {
-                        withAnimation(.smooth(duration: 0.35)) { showsMap.toggle() }
+                        withAnimation(Theme.quick) { showsMap.toggle() }
                     } label: {
                         Image(systemName: showsMap ? "photo" : "map")
                             .font(.subheadline.weight(.semibold))
@@ -263,11 +263,11 @@ struct StayDetailView: View {
         }
         .frame(height: picture != nil && !showsMap ? 430 : 380)
         .clipped()
-        .animation(.smooth(duration: 0.25), value: mapMoved)
+        .animation(Theme.quick, value: mapMoved)
         .task(id: stay.id) {
             guard stay.isLandmark, picture == nil else { return }
             let found = await SightPictures.picture(for: [stay], name: stay.displayName)
-            withAnimation(.easeOut(duration: 0.4)) { picture = found }
+            withAnimation(Theme.quick) { picture = found }
         }
     }
 
@@ -278,7 +278,7 @@ struct StayDetailView: View {
         if case .posted = picture { return }
         Task {
             let found = await SightPictures.picture(for: [stay], name: stay.displayName)
-            withAnimation(.easeOut(duration: 0.4)) { picture = found }
+            withAnimation(Theme.quick) { picture = found }
         }
     }
 
@@ -521,7 +521,7 @@ struct StayPhotoGrid: View {
             }
             if assets.count > Self.collapsedCount {
                 Button {
-                    withAnimation(.spring(response: 0.42, dampingFraction: 0.86)) { expanded.toggle() }
+                    withAnimation(Theme.quick) { expanded.toggle() }
                 } label: {
                     HStack(spacing: 5) {
                         Text(expanded ? String(localized: "收起照片", bundle: .appLanguage)

@@ -100,7 +100,7 @@ struct RouteAtlasView: View {
                 RouteAtlasMap(lines: shown, kind: kind, focus: focus, fitsWhole: span.fitsWhole || place != nil, everywhere: atlas.lines)
                     .ignoresSafeArea()
                     .opacity(appeared ? 1 : 0)
-                    .onAppear { withAnimation(.smooth(duration: 0.9)) { appeared = true } }
+                    .onAppear { withAnimation(Theme.celebration) { appeared = true } }
                 if shown.isEmpty { empty.transition(.opacity.combined(with: .scale(scale: 0.96))) }
             } else {
                 VStack(spacing: 12) {
@@ -112,7 +112,7 @@ struct RouteAtlasView: View {
                 .transition(.opacity)
             }
         }
-        .animation(.smooth(duration: 0.35), value: shown.isEmpty)
+        .animation(Theme.quick, value: shown.isEmpty)
         .environment(\.colorScheme, .dark)
         .safeAreaInset(edge: .bottom) {
             if atlas.isLoaded { controls }
@@ -124,7 +124,7 @@ struct RouteAtlasView: View {
         .onChange(of: place) { update() }
         .sheet(isPresented: $choosingPlace) {
             RoutePlacePicker(chosen: place) { picked in
-                withAnimation(.snappy) {
+                withAnimation(Theme.quick) {
                     place = picked
                     // A place opens on all the time spent there, not on whatever week was showing.
                     if picked != nil { span = .all }
@@ -134,14 +134,14 @@ struct RouteAtlasView: View {
         .sheet(isPresented: $choosingVisit) {
             if let place {
                 RouteVisitList(place: place, lines: atlas.lines.filter(place.contains), span: span) { picked in
-                    withAnimation(.snappy) { span = picked }
+                    withAnimation(Theme.quick) { span = picked }
                 }
             }
         }
         .sheet(isPresented: $choosingRange) {
             RouteRangeSheet(interval: span.interval() ?? DateInterval(start: Date().addingTimeInterval(-7 * 86_400), end: .now),
                             earliest: atlas.lines.first?.start) { picked in
-                withAnimation(.snappy) { span = .custom(picked) }
+                withAnimation(Theme.quick) { span = .custom(picked) }
             }
         }
         .onChange(of: engine.pendingPoints.count / 20) { update() }
@@ -266,7 +266,7 @@ struct RouteAtlasView: View {
                     HStack(spacing: 8) {
                         ForEach(kinds) { option in
                             Button {
-                                withAnimation(.snappy) { kind = option }
+                                withAnimation(Theme.quick) { kind = option }
                             } label: {
                                 Label(option.title, systemImage: option.symbol)
                                     .font(.subheadline.weight(.semibold))
@@ -295,13 +295,13 @@ struct RouteAtlasView: View {
                     Text(verbatim: rangeText)
                         .font(.footnote.weight(.medium)).foregroundStyle(.white.opacity(0.65))
                         .contentTransition(.opacity)
-                        .animation(.snappy, value: rangeText)
+                        .animation(Theme.quick, value: rangeText)
                         .lineLimit(1).minimumScaleFactor(0.8)
                 }
             }
             .padding(.horizontal, 22)
             .padding(.vertical, 10)
-            .glassEffect(.regular, in: .rect(cornerRadius: 16, style: .continuous))
+            .veil(in: .card)
             .padding(.horizontal)
         }
         .padding(.bottom, 8)
@@ -313,7 +313,7 @@ struct RouteAtlasView: View {
         HStack(spacing: 2) {
             ForEach(RouteSpan.quick, id: \.self) { option in
                 Button {
-                    withAnimation(.snappy) { span = option }
+                    withAnimation(Theme.quick) { span = option }
                 } label: {
                     Text(verbatim: option.title)
                         .font(.subheadline.weight(.semibold))
@@ -332,7 +332,7 @@ struct RouteAtlasView: View {
             Menu {
                 Button("自选起止时间…", systemImage: "calendar.badge.clock") { choosingRange = true }
                 if !pastYears.isEmpty {
-                    Picker("年份", selection: $span.animation(.snappy)) {
+                    Picker("年份", selection: $span.animation(Theme.quick)) {
                         ForEach(pastYears, id: \.self) { Text(verbatim: "\($0)").tag(RouteSpan.past($0)) }
                     }
                 }
@@ -367,7 +367,7 @@ struct RouteAtlasView: View {
                 .font(.title3.weight(.bold))
                 .monospacedDigit()
                 .contentTransition(.numericText())
-                .animation(.snappy, value: value)
+                .animation(Theme.quick, value: value)
             Text(caption).font(.caption).foregroundStyle(.white.opacity(0.6))
         }
     }
@@ -388,7 +388,7 @@ struct RouteAtlasView: View {
         }
         .multilineTextAlignment(.center)
         .padding(28)
-        .glassEffect(.regular, in: .rect(cornerRadius: 16, style: .continuous))
+        .veil(in: .card)
     }
 }
 

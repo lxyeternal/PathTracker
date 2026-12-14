@@ -174,7 +174,7 @@ struct FootprintGlobe: View {
                     .id(chosen.key)
             }
         }
-        .animation(.smooth(duration: 0.45), value: chosen?.key)
+        .animation(Theme.quick, value: chosen?.key)
         .sensoryFeedback(.selection, trigger: chosen?.key) { _, key in key != nil }
         // Looking back closes the card: the city may not have been reached yet.
         .onChange(of: year) { if chosen != nil { close(settling: true) } }
@@ -342,7 +342,7 @@ private struct GlobeLightDot: View {
             .scaleEffect(lit ? 1 : 0.3)
             .animation(.easeInOut(duration: 0.6), value: lit)
             .animation(.easeInOut(duration: 0.6), value: strength)
-            .animation(.smooth(duration: 0.4), value: chosen)
+            .animation(Theme.quick, value: chosen)
     }
 }
 
@@ -385,14 +385,13 @@ private struct GlobeCityCard: View {
         .padding(.horizontal, 14)
         .padding(.vertical, 12)
         .background {
-            RoundedRectangle(cornerRadius: 20, style: .continuous)
-                .fill(.ultraThinMaterial)
-                .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(Color.black.opacity(0.35)))
-                .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(.white.opacity(0.12), lineWidth: 0.5))
+            RoundedRectangle.card
+                .fill(Color(white: 0.09).opacity(0.92))
+                .overlay(RoundedRectangle.card.strokeBorder(.white.opacity(0.12), lineWidth: 0.5))
                 .shadow(color: .black.opacity(0.5), radius: 14, y: 6)
         }
         .environment(\.colorScheme, .dark)
-        .contentShape(.rect(cornerRadius: 20, style: .continuous))
+        .contentShape(.card)
         .offset(y: max(0, drag))
         .onTapGesture(perform: onOpen)
         .gesture(DragGesture(minimumDistance: 6)
@@ -401,7 +400,7 @@ private struct GlobeCityCard: View {
                 if value.translation.height > 36 || value.predictedEndTranslation.height > 90 {
                     onClose()
                 } else {
-                    withAnimation(.smooth(duration: 0.3)) { drag = 0 }
+                    withAnimation(Theme.quick) { drag = 0 }
                 }
             })
         .accessibilityElement(children: .combine)
@@ -475,7 +474,7 @@ struct GlobeYearScrubber: View {
                             .position(x: CGFloat(index) * step, y: 7)
                     }
                 }
-                .animation(.smooth(duration: 0.25), value: index)
+                .animation(Theme.quick, value: index)
                 .contentShape(.rect)
                 .gesture(DragGesture(minimumDistance: 0).onChanged { value in
                     guard years.count > 1 else { return }
@@ -544,7 +543,7 @@ struct FootprintFigures<Places: View>: View {
             places.padding(.bottom, 8)
             explored
         }
-        .animation(.snappy, value: scope)
+        .animation(Theme.quick, value: scope)
     }
 
     private var scopePicker: some View {
@@ -604,13 +603,7 @@ struct FootprintFigures<Places: View>: View {
 
     private func figure(_ value: Int, _ label: Text) -> some View {
         VStack(spacing: 2) {
-            Text(value, format: .number)
-                .font(.system(size: 30, weight: .semibold, design: .rounded))
-                .foregroundStyle(.white)
-                .monospacedDigit()
-                .contentTransition(.numericText())
-                .lineLimit(1)
-                .minimumScaleFactor(0.6)
+            Figure(text: value.formatted(.number.locale(appLocale)), size: 30, tint: .white)
             label
                 .font(.caption)
                 .tracking(0.5)
@@ -752,11 +745,11 @@ struct CollectionTile<Art: View>: View {
         .padding(16)
         .frame(maxWidth: .infinity, minHeight: 186, alignment: .leading)
         .background {
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
+            RoundedRectangle.card
                 .fill(LinearGradient(colors: [.white.opacity(0.075), .white.opacity(0.035)], startPoint: .top, endPoint: .bottom))
-                .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(FootprintNight.hairline, lineWidth: 0.5))
+                .overlay(RoundedRectangle.card.strokeBorder(FootprintNight.hairline, lineWidth: 0.5))
         }
-        .contentShape(.rect(cornerRadius: 16, style: .continuous))
+        .contentShape(.card)
     }
 }
 
@@ -806,7 +799,7 @@ struct FootprintCollections: View {
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background { NightPlate() }
-        .contentShape(.rect(cornerRadius: 16, style: .continuous))
+        .contentShape(.card)
     }
 
     private func mustSeeTally(_ title: LocalizedStringKey, count: Int) -> some View {
@@ -865,7 +858,7 @@ struct FootprintCollections: View {
                         .transition(.opacity.combined(with: .scale))
                 }
             }
-            .animation(.smooth, value: celebrations.waiting.isEmpty)
+            .animation(Theme.quick, value: celebrations.waiting.isEmpty)
             // Abroad on one line, at home on the next: three counts on one line ran onto a
             // second at its last number.
             VStack(alignment: .leading, spacing: 1) {
@@ -1000,9 +993,9 @@ struct FootprintCollections: View {
 /// The faint plate every group on the night page sits on.
 struct NightPlate: View {
     var body: some View {
-        RoundedRectangle(cornerRadius: 16, style: .continuous)
+        RoundedRectangle.card
             .fill(LinearGradient(colors: [.white.opacity(0.075), .white.opacity(0.035)], startPoint: .top, endPoint: .bottom))
-            .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(FootprintNight.hairline, lineWidth: 0.5))
+            .overlay(RoundedRectangle.card.strokeBorder(FootprintNight.hairline, lineWidth: 0.5))
     }
 }
 
@@ -1026,11 +1019,11 @@ private struct WideRow<Art: View, Words: View, Trailing: View>: View {
         .padding(.vertical, 14)
         .frame(maxWidth: .infinity, minHeight: 100, alignment: .leading)
         .background {
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
+            RoundedRectangle.card
                 .fill(LinearGradient(colors: [.white.opacity(0.075), .white.opacity(0.035)], startPoint: .top, endPoint: .bottom))
-                .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(FootprintNight.hairline, lineWidth: 0.5))
+                .overlay(RoundedRectangle.card.strokeBorder(FootprintNight.hairline, lineWidth: 0.5))
         }
-        .contentShape(.rect(cornerRadius: 16, style: .continuous))
+        .contentShape(.card)
     }
 }
 
@@ -1087,12 +1080,12 @@ struct CityCard: View {
             .padding(.bottom, 34)
         }
         .frame(width: Self.size.width, height: Self.size.height)
-        .clipShape(.rect(cornerRadius: 12, style: .continuous))
+        .clipShape(.tile)
         .overlay { CityBeacon().offset(y: -28) }
-        .contentShape(.rect(cornerRadius: 12, style: .continuous))
+        .contentShape(.tile)
         .task(id: city.key) {
             if let image = await Self.snapshot(of: city) {
-                withAnimation(.easeOut(duration: 0.3)) { snapshot = image }
+                withAnimation(Theme.quick) { snapshot = image }
             }
         }
     }
@@ -1178,8 +1171,8 @@ struct SightPoster: View {
             }
         }
         .frame(width: 150, height: 200)
-        .clipShape(.rect(cornerRadius: 12, style: .continuous))
-        .contentShape(.rect(cornerRadius: 12, style: .continuous))
+        .clipShape(.tile)
+        .contentShape(.tile)
     }
 }
 

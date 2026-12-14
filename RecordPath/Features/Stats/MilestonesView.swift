@@ -31,7 +31,7 @@ struct MilestonesView: View {
         .navigationTitle("里程碑")
         .navigationBarTitleDisplayMode(.inline)
         .sheet(item: $selected) { MilestoneDetailSheet(status: $0) }
-        .onAppear { withAnimation(.spring(response: 0.6, dampingFraction: 0.75)) { appeared = true } }
+        .onAppear { withAnimation(Theme.celebration) { appeared = true } }
     }
 
     // MARK: Hero

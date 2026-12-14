@@ -71,7 +71,7 @@ struct GalleryView: View {
                     }
                 }
                 .padding(.bottom, 24)
-                .animation(.smooth, value: grouping)
+                .animation(Theme.quick, value: grouping)
             }
         }
         .navigationTitle("相册")
@@ -120,7 +120,7 @@ struct GalleryPreview: View {
                             .font(.title2)
                             .foregroundStyle(.tint)
                             .frame(width: 52, height: 52)
-                            .background(Color.accentColor.opacity(0.12), in: .rect(cornerRadius: 12, style: .continuous))
+                            .background(Theme.brand.opacity(0.12), in: .tile)
                         Text("在时间线上点开一个地点，用照片和文字记下那一刻，它们会收在这里。")
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
@@ -149,11 +149,11 @@ struct GalleryPreview: View {
                         }
                     }
                     .frame(height: 180)
-                    .clipShape(.rect(cornerRadius: 12, style: .continuous))
+                    .clipShape(.tile)
                 }
             }
             .padding(16)
-            .background(.background.secondary, in: .rect(cornerRadius: 14, style: .continuous))
+            .background(.background.secondary, in: .card)
         }
         .buttonStyle(PressableStyle())
     }

@@ -428,7 +428,7 @@ private struct PlaceCeremony: View {
                 if let map {
                     Image(uiImage: map).resizable().scaledToFill()
                         .frame(width: 300, height: 220)
-                        .clipShape(.rect(cornerRadius: 24, style: .continuous))
+                        .clipShape(.card)
                 }
             }
         }
@@ -685,7 +685,7 @@ private struct StampCeremony: View {
             if let splash { InkSplash(start: splash, color: inkColor).allowsHitTesting(false) }
         }
         .frame(width: pageSize.width, height: pageSize.height)
-        .clipShape(.rect(cornerRadius: 18, style: .continuous))
+        .clipShape(.card)
         .shadow(color: .black.opacity(0.5), radius: 30, y: 16)
         .rotationEffect(.degrees(-1.2))
         .scaleEffect(squash ? 0.985 : 1)
@@ -909,7 +909,7 @@ private struct StampCeremony: View {
                     .rotationEffect(.degrees(stamp.tilt))
             }
             .frame(width: 280, height: 240)
-            .clipShape(.rect(cornerRadius: 18, style: .continuous))
+            .clipShape(.card)
         }
     }
 

@@ -34,7 +34,7 @@ struct PostComposer: View {
                         .font(.body)
                         .focused($textFocused)
                         .padding(14)
-                        .background(.background.secondary, in: .rect(cornerRadius: 12, style: .continuous))
+                        .background(.background.secondary, in: .tile)
                     if !chosenAssets.isEmpty || !pickedImages.isEmpty { selection }
                     if !nearby.isEmpty { nearbyGrid }
                     PhotosPicker(selection: $pickerItems, maxSelectionCount: 20, matching: .images) {
@@ -42,7 +42,7 @@ struct PostComposer: View {
                             .font(.headline)
                             .frame(maxWidth: .infinity)
                             .frame(height: 48)
-                            .background(.background.secondary, in: .rect(cornerRadius: 12, style: .continuous))
+                            .background(.background.secondary, in: .tile)
                     }
                 }
                 .padding()
@@ -96,13 +96,13 @@ struct PostComposer: View {
                 ForEach(pickedImages, id: \.id) { item in
                     Image(uiImage: item.image).resizable().scaledToFill()
                         .frame(width: 92, height: 92)
-                        .clipShape(.rect(cornerRadius: 12, style: .continuous))
+                        .clipShape(.tile)
                         .overlay(alignment: .topTrailing) { removeButton { pickedImages.removeAll { $0.id == item.id } } }
                         .transition(.scale.combined(with: .opacity))
                 }
             }
             .padding(.vertical, 4)
-            .animation(.snappy, value: chosenAssets.count + pickedImages.count)
+            .animation(Theme.quick, value: chosenAssets.count + pickedImages.count)
         }
         .scrollIndicators(.hidden)
     }
@@ -124,7 +124,7 @@ struct PostComposer: View {
                 ForEach(nearby, id: \.localIdentifier) { asset in
                     let index = chosenAssets.firstIndex(of: asset)
                     Button {
-                        withAnimation(.snappy) {
+                        withAnimation(Theme.quick) {
                             if let index { chosenAssets.remove(at: index) } else { chosenAssets.append(asset) }
                         }
                     } label: {
@@ -134,7 +134,7 @@ struct PostComposer: View {
                         .aspectRatio(1, contentMode: .fit)
                         .overlay(alignment: .topTrailing) {
                             ZStack {
-                                Circle().fill(index == nil ? Color.black.opacity(0.25) : Color.accentColor)
+                                Circle().fill(index == nil ? Color.black.opacity(0.25) : Theme.brand)
                                 Circle().stroke(.white, lineWidth: 1.5)
                                 if let index { Text("\(index + 1)").font(.caption2.bold()).foregroundStyle(.white) }
                             }
@@ -155,7 +155,7 @@ struct PostComposer: View {
             for item in items {
                 guard let data = try? await item.loadTransferable(type: Data.self), let image = UIImage(data: data),
                       let preview = image.preparingThumbnail(of: CGSize(width: 300, height: 300)) else { continue }
-                withAnimation(.snappy) { pickedImages.append((UUID(), data, preview)) }
+                withAnimation(Theme.quick) { pickedImages.append((UUID(), data, preview)) }
             }
             pickerItems = []
         }

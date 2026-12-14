@@ -260,7 +260,7 @@ struct NightHero<MapView: View, Eyebrow: View>: View {
         }
         .frame(height: 440)
         .clipped()
-        .animation(.smooth(duration: 0.25), value: moved)
+        .animation(Theme.quick, value: moved)
     }
 }
 

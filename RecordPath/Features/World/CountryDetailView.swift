@@ -91,7 +91,7 @@ struct CountryDetailView: View {
             }
             .scrollIndicators(.hidden)
             .background { StampPaper(style: .passport) }
-            .clipShape(.rect(cornerRadius: 14, style: .continuous))
+            .clipShape(.card)
             .environment(\.colorScheme, .light)
         }
     }

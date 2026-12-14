@@ -151,7 +151,7 @@ struct SplitMoveSheet: View {
     @ViewBuilder private var cutButton: some View {
         if let at = cuts.firstIndex(of: cursor) {
             Button("在这里合并", systemImage: "arrow.triangle.merge") {
-                withAnimation(.snappy) {
+                withAnimation(Theme.quick) {
                     cuts.remove(at: at)
                     modes.remove(at: at + 1)
                 }
@@ -159,7 +159,7 @@ struct SplitMoveSheet: View {
             .buttonStyle(.bordered).buttonBorderShape(.capsule)
         } else {
             Button("在这里拆开", systemImage: "scissors") {
-                withAnimation(.snappy) {
+                withAnimation(Theme.quick) {
                     let at = cuts.firstIndex { $0 > cursor } ?? cuts.count
                     cuts.insert(cursor, at: at)
                     modes.insert(modes[at], at: at + 1)

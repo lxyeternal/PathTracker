@@ -1,5 +1,115 @@
 import SwiftUI
 
+/// The app's visual rules, in one place, so every screen reads as one product.
+///
+/// - Colour has roles: amber gold is Waytrace's own colour; blue is left to system controls
+///   (toggles, links, the system's own buttons); green means recording; orange means paused or
+///   needs attention; red means delete or due. Movement modes and place kinds keep their own
+///   colours: they are data, not roles.
+/// - Corners come in two sizes: main cards, and the tiles and photos inside or beside them.
+///   Anything else is a capsule or a circle.
+/// - A big figure's unit is always the same fraction of it ("11.9 公里").
+/// - Motion has two speeds: quick for everyday actions, slow for celebrations.
+/// - Glass is for what floats over content (top bars, the tab bar, map buttons, 回到今天),
+///   never for content cards.
+enum Theme {
+    // MARK: Colour roles
+
+    /// Waytrace's own colour: the amber of the globe's lights and the routes.
+    static let brand = TrackMap.light
+    /// System controls only.
+    static let control = Color.blue
+    /// Recording now.
+    static let recording = Color.green
+    /// Paused, or something that needs the user's attention.
+    static let attention = Color.orange
+    /// Delete, or something that is due.
+    static let destructive = Color.red
+
+    // MARK: Corners
+
+    /// Main cards: the timeline's cards, a trip card, a stats card.
+    static let cardRadius: CGFloat = 16
+    /// Secondary cards, tiles and photos.
+    static let tileRadius: CGFloat = 12
+
+    // MARK: Figures
+
+    /// A unit's size as a fraction of its figure's.
+    static let unitRatio: CGFloat = 0.5
+
+    // MARK: Motion
+
+    /// Everyday actions: opening, selecting, switching, expanding.
+    static let quick = Animation.snappy(duration: 0.3)
+    /// Celebrations: a stamp landing, a halo, a reveal.
+    static let celebration = Animation.smooth(duration: 0.9)
+}
+
+extension Shape where Self == RoundedRectangle {
+    /// A main card's shape.
+    static var card: RoundedRectangle { RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous) }
+    /// A tile's or photo's shape.
+    static var tile: RoundedRectangle { RoundedRectangle(cornerRadius: Theme.tileRadius, style: .continuous) }
+}
+
+extension View {
+    /// The main action inside a card: amber, solid, not glass (glass is for what floats).
+    func cardAction() -> some View {
+        buttonStyle(.borderedProminent)
+            .buttonBorderShape(.capsule)
+            .tint(Theme.brand)
+            .foregroundStyle(.black.opacity(0.85))
+    }
+
+    /// Words that sit over a map or a photo without being a control: a dark veil with a
+    /// hairline edge, not glass, which is kept for what can be pressed.
+    func veil<S: Shape>(in shape: S) -> some View {
+        background {
+            shape.fill(.black.opacity(0.55))
+                .overlay(shape.stroke(.white.opacity(0.12), lineWidth: 0.5))
+        }
+    }
+}
+
+/// A big figure with its unit after it at `Theme.unitRatio` of its size, sharing a baseline:
+/// "11.9 公里". The text is cut at the first character that isn't part of the number; with
+/// `splits` off (a time like "1小时7分钟") it stays whole.
+struct Figure: View {
+    let text: String
+    var size: CGFloat = 34
+    var weight: Font.Weight = .semibold
+    var splits = true
+    var tint: Color = .primary
+    var unitColor: Color = .secondary
+
+    var body: some View {
+        let cut = splits ? Self.cut(text) : text.endIndex
+        let unit = text[cut...].trimmingCharacters(in: .whitespaces)
+        HStack(alignment: .firstTextBaseline, spacing: size * 0.1) {
+            Text(verbatim: String(text[..<cut]).trimmingCharacters(in: .whitespaces))
+                .font(.system(size: size, weight: weight, design: .rounded))
+                .monospacedDigit()
+                .foregroundStyle(tint)
+                .contentTransition(.numericText())
+            if !unit.isEmpty {
+                Text(verbatim: unit)
+                    .font(.system(size: size * Theme.unitRatio, weight: .medium, design: .rounded))
+                    .foregroundStyle(unitColor)
+            }
+        }
+        .lineLimit(1)
+        .minimumScaleFactor(0.7)
+    }
+
+    static func cut(_ text: String) -> String.Index {
+        // Skip a leading sign or space, then keep digits and separators.
+        var index = text.startIndex
+        while index < text.endIndex, text[index] == " " || text[index] == "+" || text[index] == "-" { index = text.index(after: index) }
+        return text[index...].firstIndex { !($0.isNumber || $0 == "." || $0 == "," || $0 == "\u{202F}") } ?? text.endIndex
+    }
+}
+
 extension MovementMode {
     var color: Color {
         switch self {
@@ -25,7 +135,7 @@ struct Card<Content: View>: View {
         content
             .padding(padding)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(.background.secondary, in: .rect(cornerRadius: 14, style: .continuous))
+            .background(.background.secondary, in: .card)
     }
 }
 
@@ -73,7 +183,7 @@ struct MetricGrid<Content: View>: View {
                     .fixedSize(horizontal: false, vertical: true)
                 }
             }
-            .background(.background.secondary, in: .rect(cornerRadius: 14, style: .continuous))
+            .background(.background.secondary, in: .card)
         }
     }
 }
@@ -125,7 +235,7 @@ struct PlaceIcon: View {
 
 /// Small pulsing dot for "recording now".
 struct PulsingDot: View {
-    var color: Color = .green
+    var color: Color = Theme.recording
     @State private var animate = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -156,19 +266,8 @@ struct DetailFigure: View {
     let label: String
 
     var body: some View {
-        let cut = splits ? (text.firstIndex { !($0.isNumber || $0 == "." || $0 == ",") } ?? text.endIndex) : text.endIndex
-        let unit = text[cut...].trimmingCharacters(in: .whitespaces)
         VStack(alignment: .leading, spacing: 3) {
-            HStack(alignment: .firstTextBaseline, spacing: 3) {
-                Text(verbatim: String(text[..<cut]))
-                    .font(.system(.title3, design: .rounded, weight: .semibold))
-                    .monospacedDigit()
-                if !unit.isEmpty {
-                    Text(verbatim: unit).font(.caption.weight(.medium)).foregroundStyle(.secondary)
-                }
-            }
-            .lineLimit(1)
-            .minimumScaleFactor(0.6)
+            Figure(text: text, size: 22, splits: splits)
             Text(verbatim: label).font(.caption).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.8)
         }
         .frame(maxWidth: .infinity, alignment: .leading)

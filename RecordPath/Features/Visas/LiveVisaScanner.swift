@@ -34,14 +34,14 @@ struct LiveVisaScanner: View {
                         .fill(.black.opacity(0.5))
                         .mask {
                             Rectangle().overlay {
-                                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                                RoundedRectangle.card
                                     .frame(width: frame.width, height: frame.height)
                                     .position(x: frame.midX, y: frame.midY)
                                     .blendMode(.destinationOut)
                             }
                             .compositingGroup()
                         }
-                    RoundedRectangle(cornerRadius: 18, style: .continuous)
+                    RoundedRectangle.card
                         .stroke(finished ? Color.green : .white.opacity(pulse ? 0.95 : 0.55), lineWidth: finished ? 4 : 2.5)
                         .frame(width: frame.width, height: frame.height)
                         .position(x: frame.midX, y: frame.midY)

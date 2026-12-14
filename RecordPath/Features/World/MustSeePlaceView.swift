@@ -102,7 +102,7 @@ struct MustSeePlaceView: View {
         .onChange(of: pickerItems) { _, items in importMemories(items) }
         .confirmationDialog("取消点亮“\(place.localizedName)”？", isPresented: $confirmingUnlight, titleVisibility: .visible) {
             Button("取消点亮", role: .destructive) {
-                withAnimation(.spring(response: 0.4, dampingFraction: 0.7)) { progress.setManual(place.id, false) }
+                withAnimation(Theme.quick) { progress.setManual(place.id, false) }
                 memories.forget(place.id)
             }
         } message: {
@@ -110,7 +110,7 @@ struct MustSeePlaceView: View {
         }
         .sensoryFeedback(.impact(weight: .light), trigger: burst)
         .task {
-            withAnimation(.smooth(duration: 0.9)) { appeared = true }
+            withAnimation(Theme.celebration) { appeared = true }
             await findOnMaps()
         }
         // Your own photos, once the first visit is known (progress may still be loading).
@@ -192,7 +192,7 @@ struct MustSeePlaceView: View {
             .font(.subheadline.weight(.semibold))
             .foregroundStyle(Self.gold)
             .padding(.horizontal, 12).padding(.vertical, 7)
-            .glassEffect(.regular.tint(.orange.opacity(0.18)), in: .capsule)
+            .background(Theme.brand.opacity(0.16), in: .capsule)
         } else if isManual {
             HStack(spacing: 6) {
                 Image(systemName: "sparkles")
@@ -205,7 +205,7 @@ struct MustSeePlaceView: View {
             .font(.subheadline.weight(.semibold))
             .foregroundStyle(Self.gold)
             .padding(.horizontal, 12).padding(.vertical, 7)
-            .glassEffect(.regular.tint(.orange.opacity(0.18)), in: .capsule)
+            .background(Theme.brand.opacity(0.16), in: .capsule)
         } else {
             HStack(spacing: 6) {
                 Image(systemName: wished ? "heart.fill" : "star")
@@ -214,7 +214,7 @@ struct MustSeePlaceView: View {
             .font(.subheadline.weight(.semibold))
             .foregroundStyle(wished ? Color.pink : .white.opacity(0.85))
             .padding(.horizontal, 12).padding(.vertical, 7)
-            .glassEffect(.regular, in: .capsule)
+            .background(.white.opacity(0.1), in: .capsule)
             .contentTransition(.symbolEffect(.replace))
         }
     }
@@ -251,7 +251,7 @@ struct MustSeePlaceView: View {
                             Color.clear
                                 .aspectRatio(1, contentMode: .fit)
                                 .overlay { AssetThumbnail(asset: asset, side: 120).scaleEffect(1.01) }
-                                .clipShape(.rect(cornerRadius: 12, style: .continuous))
+                                .clipShape(.tile)
                         }
                         .buttonStyle(PressableStyle())
                     }
@@ -266,7 +266,7 @@ struct MustSeePlaceView: View {
                         Image(systemName: "chevron.forward").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
                     }
                     .padding(16)
-                    .background(.white.opacity(0.07), in: .rect(cornerRadius: 12, style: .continuous))
+                    .background(.white.opacity(0.07), in: .tile)
                 }
                 .buttonStyle(PressableStyle())
             }
@@ -282,24 +282,24 @@ struct MustSeePlaceView: View {
                 // With a photo on top, the flight around it is a view of its own.
                 Flyover(place: place)
                     .frame(height: 210)
-                    .clipShape(.rect(cornerRadius: 12, style: .continuous))
+                    .clipShape(.tile)
                     .overlay(alignment: .topLeading) {
                         Label("从空中看", systemImage: "airplane")
                             .font(.caption.weight(.semibold))
                             .padding(.horizontal, 10).padding(.vertical, 6)
-                            .glassEffect(.regular, in: .capsule)
+                            .background(.black.opacity(0.5), in: .capsule)
                             .padding(10)
                     }
             }
             if lookAround != nil {
                 LookAroundPreview(initialScene: lookAround, allowsNavigation: true, badgePosition: .bottomTrailing)
                     .frame(height: 230)
-                    .clipShape(.rect(cornerRadius: 12, style: .continuous))
+                    .clipShape(.tile)
                     .overlay(alignment: .topLeading) {
                         Label("街景漫步，可拖动", systemImage: "binoculars.fill")
                             .font(.caption.weight(.semibold))
                             .padding(.horizontal, 10).padding(.vertical, 6)
-                            .glassEffect(.regular, in: .capsule)
+                            .background(.black.opacity(0.5), in: .capsule)
                             .padding(10)
                             .allowsHitTesting(false)
                     }
@@ -310,7 +310,7 @@ struct MustSeePlaceView: View {
                 } label: {
                     HStack(spacing: 14) {
                         ZStack {
-                            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                            RoundedRectangle.tile
                                 .fill(LinearGradient(colors: [.teal, .blue], startPoint: .topLeading, endPoint: .bottomTrailing))
                             Image(systemName: "photo.on.rectangle.angled").foregroundStyle(.white)
                         }
@@ -323,7 +323,7 @@ struct MustSeePlaceView: View {
                         Image(systemName: "chevron.forward").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
                     }
                     .padding(14)
-                    .background(.white.opacity(0.07), in: .rect(cornerRadius: 12, style: .continuous))
+                    .background(.white.opacity(0.07), in: .tile)
                 }
                 .buttonStyle(PressableStyle())
             }
@@ -336,7 +336,7 @@ struct MustSeePlaceView: View {
     private var beenButton: some View {
         VStack(spacing: 10) {
             Button {
-                withAnimation(.spring(response: 0.4, dampingFraction: 0.7)) { progress.setManual(place.id, true) }
+                withAnimation(Theme.quick) { progress.setManual(place.id, true) }
                 UINotificationFeedbackGenerator().notificationOccurred(.success)
             } label: {
                 HStack(spacing: 10) {
@@ -361,7 +361,7 @@ struct MustSeePlaceView: View {
     private var unlightButton: some View {
         Button {
             if kept.isEmpty && manualDate == nil {
-                withAnimation(.spring(response: 0.4, dampingFraction: 0.7)) { progress.setManual(place.id, false) }
+                withAnimation(Theme.quick) { progress.setManual(place.id, false) }
             } else {
                 confirmingUnlight = true
             }
@@ -391,7 +391,7 @@ struct MustSeePlaceView: View {
                         Color.clear
                             .aspectRatio(1, contentMode: .fit)
                             .overlay { MemoryThumbnail(url: url) }
-                            .clipShape(.rect(cornerRadius: 12, style: .continuous))
+                            .clipShape(.tile)
                     }
                     .buttonStyle(PressableStyle())
                 }
@@ -410,8 +410,8 @@ struct MustSeePlaceView: View {
                                 }
                                 .foregroundStyle(Self.gold)
                             }
-                            .background(.white.opacity(0.07), in: .rect(cornerRadius: 12, style: .continuous))
-                            .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous)
+                            .background(.white.opacity(0.07), in: .tile)
+                            .overlay(RoundedRectangle.tile
                                 .strokeBorder(.white.opacity(0.22), style: StrokeStyle(lineWidth: 1, dash: [5, 4])))
                     }
                     .buttonStyle(PressableStyle())
@@ -427,13 +427,13 @@ struct MustSeePlaceView: View {
                                in: ...Date(), displayedComponents: .date)
                         .labelsHidden()
                     Button("清除日期", systemImage: "xmark.circle.fill") {
-                        withAnimation(.smooth) { memories.setDate(nil, for: place.id) }
+                        withAnimation(Theme.quick) { memories.setDate(nil, for: place.id) }
                     }
                     .labelStyle(.iconOnly)
                     .foregroundStyle(.white.opacity(0.4))
                 } else {
                     Button("加上日期") {
-                        withAnimation(.smooth) { memories.setDate(Date(), for: place.id) }
+                        withAnimation(Theme.quick) { memories.setDate(Date(), for: place.id) }
                     }
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(Self.gold)
@@ -441,7 +441,7 @@ struct MustSeePlaceView: View {
             }
             .padding(.horizontal, 16).padding(.vertical, 10)
             .frame(minHeight: 56)
-            .background(.white.opacity(0.07), in: .rect(cornerRadius: 12, style: .continuous))
+            .background(.white.opacity(0.07), in: .tile)
             Text("是你自己点亮的。照片只存在这台设备上；以后足迹或相册到了这里，会换成那一天。")
                 .font(.footnote)
                 .foregroundStyle(.white.opacity(0.5))
@@ -458,7 +458,7 @@ struct MustSeePlaceView: View {
             }
             await memories.add(images, to: place.id)
             pickerItems = []
-            withAnimation(.smooth) { isImporting = false }
+            withAnimation(Theme.quick) { isImporting = false }
         }
     }
 
@@ -517,7 +517,7 @@ struct MustSeePlaceView: View {
 
     private func toggleWish() {
         var set = wishes
-        withAnimation(.spring(response: 0.4, dampingFraction: 0.7)) {
+        withAnimation(Theme.quick) {
             if set.contains(place.id) { set.remove(place.id) } else { set.insert(place.id); burst += 1 }
             wishesRaw = set.sorted().joined(separator: ",")
         }
@@ -576,11 +576,11 @@ struct MustSeePlaceView: View {
         if let items = try? await MKLocalSearch(request: request).start().mapItems,
            let best = items.filter({ $0.location.distance(from: here) <= tolerance })
                .min(by: { $0.location.distance(from: here) < $1.location.distance(from: here) }) {
-            withAnimation(.smooth) { mapItem = best }
+            withAnimation(Theme.quick) { mapItem = best }
         }
         let sceneRequest = mapItem.map { MKLookAroundSceneRequest(mapItem: $0) } ?? MKLookAroundSceneRequest(coordinate: center)
         if let scene = try? await sceneRequest.scene {
-            withAnimation(.smooth) { lookAround = scene }
+            withAnimation(Theme.quick) { lookAround = scene }
         }
     }
 }
@@ -699,7 +699,7 @@ private struct FactTile: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .padding(14)
-        .background(.white.opacity(0.07), in: .rect(cornerRadius: 12, style: .continuous))
+        .background(.white.opacity(0.07), in: .tile)
     }
 }
 

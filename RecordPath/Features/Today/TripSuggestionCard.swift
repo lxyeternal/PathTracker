@@ -79,7 +79,7 @@ struct TripSuggestionCard: View {
                     .foregroundStyle(.secondary)
                 HStack(spacing: 10) {
                     Button(action, action: perform)
-                        .buttonStyle(.glassProminent)
+                        .cardAction()
                         .controlSize(.small)
                     Button(dismiss) {
                         withAnimation { dismissedKey = key }
@@ -91,7 +91,7 @@ struct TripSuggestionCard: View {
             Spacer(minLength: 0)
         }
         .padding(14)
-        .background(.background.secondary, in: .rect(cornerRadius: 12, style: .continuous))
+        .background(.background.secondary, in: .tile)
     }
 
     private func start(city: String, at date: Date) {

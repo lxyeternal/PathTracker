@@ -334,7 +334,7 @@ struct PhotoStack: View {
 
     private func toggle() {
         let folding = expanded
-        withAnimation(.spring(response: 0.45, dampingFraction: 0.86)) {
+        withAnimation(Theme.quick) {
             expanded.toggle()
             if folding { onFold() }
         }
@@ -348,7 +348,7 @@ struct PhotoStack: View {
                     Button { viewing = AssetPagerStart(id: asset.localIdentifier) } label: {
                         AssetThumbnail(asset: asset, side: 148)
                             .frame(width: 116, height: 148)
-                            .clipShape(.rect(cornerRadius: 12, style: .continuous))
+                            .clipShape(.tile)
                     }
                     .buttonStyle(PressableStyle())
                 }

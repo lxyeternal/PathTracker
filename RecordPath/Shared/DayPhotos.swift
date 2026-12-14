@@ -130,7 +130,7 @@ private struct AssetPage: View {
                     .scaledToFit()
                     .scaleEffect(zoom)
                     .gesture(MagnifyGesture().onChanged { zoom = max(1, $0.magnification) }.onEnded { _ in
-                        withAnimation(.smooth) { zoom = 1 }
+                        withAnimation(Theme.quick) { zoom = 1 }
                     })
             } else {
                 ProgressView().tint(.white)

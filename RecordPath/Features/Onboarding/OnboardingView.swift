@@ -39,7 +39,7 @@ struct OnboardingView: View {
         .padding(.horizontal, 28)
         .padding(.bottom, 12)
         .background(alignment: .top) {
-            LinearGradient(colors: [Color.accentColor.opacity(0.18), .clear], startPoint: .top, endPoint: .center)
+            LinearGradient(colors: [Theme.brand.opacity(0.18), .clear], startPoint: .top, endPoint: .center)
                 .ignoresSafeArea()
         }
         .sensoryFeedback(.impact(weight: .light), trigger: step)
@@ -52,7 +52,7 @@ struct OnboardingView: View {
 
     private func advance() {
         guard let next = Step(rawValue: step.rawValue + 1) else { finish(); return }
-        withAnimation(.smooth(duration: 0.45)) { step = next }
+        withAnimation(Theme.quick) { step = next }
     }
 
     private func finish() {
@@ -64,7 +64,7 @@ struct OnboardingView: View {
         Menu {
             ForEach(AppLanguage.allCases) { language in
                 Button {
-                    withAnimation(.smooth) { LanguageSettings.shared.set(language) }
+                    withAnimation(Theme.quick) { LanguageSettings.shared.set(language) }
                 } label: {
                     if language == LanguageSettings.shared.language {
                         Label(language.nativeName, systemImage: "checkmark")
@@ -90,7 +90,7 @@ struct OnboardingView: View {
                     .frame(width: item == step ? 20 : 7, height: 7)
             }
         }
-        .animation(.spring(duration: 0.4), value: step)
+        .animation(Theme.quick, value: step)
         .accessibilityHidden(true)
     }
 
@@ -103,7 +103,7 @@ struct OnboardingView: View {
                 languageMenu
             }
             Spacer(minLength: 0)
-            HeroSymbol(systemName: "point.topright.filled.arrow.triangle.backward.to.point.bottomleft.scurvepath", tint: .accentColor)
+            HeroSymbol(systemName: "point.topright.filled.arrow.triangle.backward.to.point.bottomleft.scurvepath", tint: Theme.brand)
             VStack(spacing: 10) {
                 Text("走过的路，都会被记住")
                     .font(.largeTitle.bold())
@@ -115,11 +115,11 @@ struct OnboardingView: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
             VStack(alignment: .leading, spacing: 20) {
-                FeatureRow(symbol: "map.fill", tint: .blue, title: "每一条路都在地图上",
+                FeatureRow(symbol: "map.fill", tint: Theme.brand, title: "每一条路都在地图上",
                            detail: "全天自动记录，或只在你想记录时记录。放大地图就能看到走过的每条街。")
-                FeatureRow(symbol: "flag.2.crossed.fill", tint: .orange, title: "足迹自动标注",
+                FeatureRow(symbol: "flag.2.crossed.fill", tint: Theme.brand, title: "足迹自动标注",
                            detail: "国家、城市和知名景点会被自动识别。")
-                FeatureRow(symbol: "lock.icloud.fill", tint: .green, title: "只属于你",
+                FeatureRow(symbol: "lock.icloud.fill", tint: Theme.brand, title: "只属于你",
                            detail: "数据只保存在你的设备和你自己的 iCloud 中。")
             }
             Spacer(minLength: 0)
@@ -139,10 +139,10 @@ struct OnboardingView: View {
                     .multilineTextAlignment(.center)
             }
             VStack(spacing: 12) {
-                ModeChoice(symbol: "infinity", tint: .blue, title: "全天自动记录", badge: "推荐",
+                ModeChoice(symbol: "infinity", tint: Theme.brand, title: "全天自动记录", badge: "推荐",
                            detail: "出门就有轨迹，不用操心。手机不动时定位自动休眠，在一个地方待久了会完全关闭 GPS。",
                            isSelected: recordsAllDay) { recordsAllDay = true }
-                ModeChoice(symbol: "record.circle", tint: .orange, title: "想记录时再记录", badge: nil,
+                ModeChoice(symbol: "record.circle", tint: Theme.brand, title: "想记录时再记录", badge: nil,
                            detail: "只在你点“开始记录”时记录，适合旅行、徒步和骑行。其他时间完全不使用位置。",
                            isSelected: !recordsAllDay) { recordsAllDay = false }
             }
@@ -159,7 +159,7 @@ struct OnboardingView: View {
     private var location: some View {
         VStack(spacing: 28) {
             Spacer()
-            HeroSymbol(systemName: engine.hasAlwaysPermission ? "location.fill.viewfinder" : "location.fill", tint: .blue)
+            HeroSymbol(systemName: engine.hasAlwaysPermission ? "location.fill.viewfinder" : "location.fill", tint: Theme.brand)
             VStack(spacing: 10) {
                 Text(needsAlways && engine.hasAnyPermission && !engine.hasAlwaysPermission ? "再多一步：始终允许" : "允许访问你的位置")
                     .font(.title.bold())
@@ -214,7 +214,7 @@ struct OnboardingView: View {
     private var activityStep: some View {
         VStack(spacing: 28) {
             Spacer()
-            HeroSymbol(systemName: "figure.walk.motion", tint: .green)
+            HeroSymbol(systemName: "figure.walk.motion", tint: Theme.brand)
             VStack(spacing: 10) {
                 Text("步数与运动方式")
                     .font(.title.bold())
@@ -239,7 +239,7 @@ struct OnboardingView: View {
     private var accountStep: some View {
         VStack(spacing: 28) {
             Spacer()
-            HeroSymbol(systemName: "person.crop.circle.badge.checkmark", tint: .indigo)
+            HeroSymbol(systemName: "person.crop.circle.badge.checkmark", tint: Theme.brand)
             VStack(spacing: 10) {
                 Text("登录以同步资料")
                     .font(.title.bold())
@@ -252,7 +252,7 @@ struct OnboardingView: View {
                 if account.isSignedIn {
                     Label("已登录为 \(account.greetingName)", systemImage: "checkmark.circle.fill")
                         .font(.headline)
-                        .foregroundStyle(.green)
+                        .foregroundStyle(Theme.brand)
                         .frame(height: 52)
                     PrimaryButton(title: "完成", action: finish)
                 } else {
@@ -287,15 +287,16 @@ private struct HeroSymbol: View {
     var body: some View {
         Image(systemName: systemName)
             .font(.system(size: 64, weight: .semibold))
-            .foregroundStyle(.white)
+            .foregroundStyle(tint)
             .frame(width: 120, height: 120)
-            .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(tint.gradient))
-            .shadow(color: tint.opacity(0.35), radius: 20, y: 10)
+            .background(RoundedRectangle.card.fill(tint.opacity(0.14)))
+            .overlay(RoundedRectangle.card.strokeBorder(tint.opacity(0.3), lineWidth: 1))
+            .shadow(color: tint.opacity(0.25), radius: 24, y: 8)
             .scaleEffect(appeared ? 1 : 0.6)
             .opacity(appeared ? 1 : 0)
             .symbolEffect(.bounce, value: appeared)
             .onAppear {
-                withAnimation(.spring(duration: 0.6, bounce: 0.4).delay(0.1)) { appeared = true }
+                withAnimation(Theme.celebration.delay(0.1)) { appeared = true }
             }
             .accessibilityHidden(true)
     }
@@ -336,9 +337,9 @@ private struct ModeChoice: View {
             HStack(alignment: .top, spacing: 14) {
                 Image(systemName: symbol)
                     .font(.title3.weight(.semibold))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(tint)
                     .frame(width: 40, height: 40)
-                    .background(Circle().fill(tint.gradient))
+                    .background(Circle().fill(tint.opacity(0.15)))
                 VStack(alignment: .leading, spacing: 4) {
                     HStack(spacing: 6) {
                         Text(title).font(.headline)
@@ -362,12 +363,12 @@ private struct ModeChoice: View {
                     .foregroundStyle(isSelected ? AnyShapeStyle(tint) : AnyShapeStyle(.tertiary))
             }
             .padding(16)
-            .background(.background.secondary, in: .rect(cornerRadius: 12, style: .continuous))
+            .background(.background.secondary, in: .tile)
             .overlay {
-                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                RoundedRectangle.tile
                     .strokeBorder(isSelected ? tint : .clear, lineWidth: 2)
             }
-            .contentShape(.rect(cornerRadius: 12))
+            .contentShape(.tile)
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
@@ -383,7 +384,7 @@ private struct PermissionHint: View {
             .foregroundStyle(.secondary)
             .padding(.horizontal, 14)
             .padding(.vertical, 10)
-            .background(.thinMaterial, in: .capsule)
+            .background(.white.opacity(0.08), in: .capsule)
     }
 }
 
@@ -395,11 +396,13 @@ struct PrimaryButton: View {
         Button(action: action) {
             Text(title)
                 .font(.headline)
+                .foregroundStyle(.black.opacity(0.85))
                 .frame(maxWidth: .infinity)
                 .frame(height: 52)
         }
         .buttonStyle(.glassProminent)
         .buttonBorderShape(.capsule)
+        .tint(Theme.brand)
     }
 }
 

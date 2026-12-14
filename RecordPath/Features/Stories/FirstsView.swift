@@ -209,7 +209,7 @@ struct FirstsView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(14)
             .overlay(alignment: .trailing) { FirstPicture(first: first).padding(.trailing, 12) }
-            .background(.background.secondary, in: .rect(cornerRadius: 12, style: .continuous))
+            .background(.background.secondary, in: .tile)
             .padding(.bottom, 10)
         }
     }
@@ -246,7 +246,7 @@ struct FirstPicture: View {
             }
         }
         .frame(width: side, height: side)
-        .clipShape(.rect(cornerRadius: 12, style: .continuous))
+        .clipShape(.tile)
         .task(id: "\(first.id)|\(colorScheme == .dark)") {
             if let id = first.mustSeeID {
                 image = await MustSeePhotos.thumb(id)
@@ -325,7 +325,7 @@ struct CompassCard: View {
                         .monospacedDigit()
                 }
                 .padding(14)
-                .background(.white.opacity(0.08), in: .rect(cornerRadius: 12, style: .continuous))
+                .background(.white.opacity(0.08), in: .tile)
             }
         }
         .padding(18)
@@ -335,7 +335,7 @@ struct CompassCard: View {
                 RadialGradient(colors: [gold.opacity(0.18), .clear], center: .center, startRadius: 10, endRadius: 220)
             }
         }
-        .clipShape(.rect(cornerRadius: 16, style: .continuous))
+        .clipShape(.card)
         .onAppear { withAnimation(.spring(response: 1.6, dampingFraction: 0.55)) { turn = 0 } }
     }
 

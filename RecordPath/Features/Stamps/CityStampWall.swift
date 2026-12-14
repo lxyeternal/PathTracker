@@ -57,7 +57,7 @@ struct CityStampWall: View {
                     if group.stamps.count > Self.folded {
                         let open = expanded.contains(group.code)
                         Button {
-                            withAnimation(.smooth(duration: 0.4)) {
+                            withAnimation(Theme.quick) {
                                 if open { expanded.remove(group.code) } else { expanded.insert(group.code) }
                             }
                         } label: {

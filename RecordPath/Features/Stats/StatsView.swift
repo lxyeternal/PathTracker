@@ -92,7 +92,7 @@ struct StatsView: View {
                     // Everything so far first, under the page's name; then the map, where a stretch
                     // of time is chosen, with the charts that follow that choice right under it.
                     lifetimeCard
-                    RoutesPanel(period: $period.animation(.smooth), start: rangeStart) { span in
+                    RoutesPanel(period: $period.animation(Theme.quick), start: rangeStart) { span in
                         openedRoutes = OpenedRoutes(span: span)
                     }
                     distanceCard
@@ -163,7 +163,7 @@ struct StatsView: View {
             if period == .year { day = calendar.dateInterval(of: .month, for: day)?.start ?? day }
             byDay[day, default: [:]][chunk.mode, default: 0] += chunk.distance
         }
-        withAnimation(.smooth) {
+        withAnimation(Theme.quick) {
             daily = activity
             movement = byDay
             isLoading = false
@@ -288,7 +288,7 @@ struct StatsView: View {
                 }
             }
         }
-        .animation(.snappy, value: items.map(\.distance))
+        .animation(Theme.quick, value: items.map(\.distance))
     }
 
     // MARK: Chart selection
@@ -329,7 +329,7 @@ struct StatsView: View {
                               detail: String(localized: "这一年的回顾", bundle: .appLanguage)) {
                         Text(verbatim: String(Calendar.current.component(.year, from: Date())))
                             .font(.system(size: 32, weight: .heavy, design: .rounded))
-                            .foregroundStyle(TrackMap.light)
+                            .foregroundStyle(Theme.brand)
                     }
                 }
                 // A month of days and some distance before the portrait says who you are.
@@ -458,7 +458,7 @@ struct StatsView: View {
         VStack(alignment: .leading, spacing: 2) {
             Label(title, systemImage: symbol).font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
             HStack(alignment: .firstTextBaseline, spacing: 6) {
-                Text(value).font(.system(.title, design: .rounded, weight: .bold)).contentTransition(.numericText())
+                Figure(text: value, size: 28, weight: .bold)
                 Text(caption).font(.subheadline).foregroundStyle(.secondary)
             }
         }
@@ -470,7 +470,7 @@ struct StatsView: View {
             Text(detail).font(.caption).foregroundStyle(.secondary).multilineTextAlignment(.center)
         }
         .padding()
-        .background(.background.secondary.opacity(0.9), in: .rect(cornerRadius: 12))
+        .background(.background.secondary.opacity(0.9), in: .tile)
     }
 
     private func bucketed(_ keyPath: KeyPath<DailyActivity, Double>) -> [(date: Date, value: Double)] {
@@ -566,10 +566,10 @@ private struct RoutesPanel: View {
         }
         .foregroundStyle(.white)
         .frame(height: 284)
-        .clipShape(.rect(cornerRadius: 16, style: .continuous))
+        .clipShape(.card)
         .environment(\.colorScheme, .dark)
-        .animation(.smooth(duration: 0.35), value: shown.isEmpty)
-        .animation(.smooth(duration: 0.5), value: atlas.isLoaded)
+        .animation(Theme.quick, value: shown.isEmpty)
+        .animation(Theme.quick, value: atlas.isLoaded)
         .task { await atlas.load() }
         .onChange(of: atlas.lines.count, initial: true) { update() }
         .onChange(of: start) { update() }
@@ -588,7 +588,7 @@ private struct RoutesPanel: View {
                     period = option
                 }
             }
-            chip(Text("总览"), selected: everything) { withAnimation(.snappy) { everything = true } }
+            chip(Text("总览"), selected: everything) { withAnimation(Theme.quick) { everything = true } }
         }
         .padding(4)
         .glassEffect(.regular, in: .capsule)
@@ -628,17 +628,14 @@ private struct RoutesPanel: View {
             }
             // The distance alone: the dates beside the title already say which days these are.
             let distance = Format.distance(shown.reduce(0) { $0 + $1.distance })
-            Text(verbatim: distance)
-                .font(.system(.title2, design: .rounded, weight: .bold))
-                .monospacedDigit()
-                .contentTransition(.numericText())
-                .animation(.snappy, value: distance)
+            Figure(text: distance, size: 28, weight: .bold, unitColor: .primary.opacity(0.65))
+                .animation(Theme.quick, value: distance)
         }
         .padding(.horizontal, 18).padding(.top, 14)
         // Words read on the map without a dark band behind them.
         .shadow(color: .black.opacity(0.55), radius: 6)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .animation(.snappy, value: rangeText)
+        .animation(Theme.quick, value: rangeText)
     }
 
 

@@ -32,7 +32,7 @@ struct PhotoImportSheet: View {
                 case .done: done
                 }
             }
-            .animation(.smooth, value: phase)
+            .animation(Theme.quick, value: phase)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("关闭", systemImage: "xmark") { dismiss() }
@@ -56,7 +56,7 @@ struct PhotoImportSheet: View {
             Spacer()
             ZStack {
                 ForEach(0..<3) { i in
-                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    RoundedRectangle.tile
                         .fill(LinearGradient(colors: [[Color.orange, .pink, .purple][i].opacity(0.85), [Color.yellow, .orange, .blue][i].opacity(0.85)],
                                              startPoint: .topLeading, endPoint: .bottomTrailing))
                         .frame(width: 104, height: 128)
@@ -149,7 +149,7 @@ struct PhotoImportSheet: View {
                     stat(summary.skippedAlreadyRecorded.formatted(), "处已经记录过")
                 }
                 .padding(.vertical, 14)
-                .background(.background.secondary, in: .rect(cornerRadius: 12, style: .continuous))
+                .background(.background.secondary, in: .tile)
                 if !newCountries.isEmpty {
                     Text(String.flags(for: newCountries))
                         .font(.system(size: 34))
@@ -218,7 +218,7 @@ struct LimitedAccessNotice: View {
         VStack(alignment: .leading, spacing: 10) {
             Label("只允许访问了部分照片", systemImage: "exclamationmark.triangle.fill")
                 .font(.subheadline.weight(.semibold))
-                .foregroundStyle(.orange)
+                .foregroundStyle(Theme.attention)
             Text("漫迹只能看到你选中的照片，其他照片里的地方不会被找到。在“设置 › 隐私与安全性 › 照片”里把漫迹改成“完全访问”，回来再扫描一次即可补全。")
                 .font(.footnote).foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -229,7 +229,7 @@ struct LimitedAccessNotice: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(14)
-        .background(Color.orange.opacity(0.1), in: .rect(cornerRadius: 12, style: .continuous))
+        .background(Theme.attention.opacity(0.1), in: .tile)
     }
 }
 
@@ -243,7 +243,7 @@ struct PhotoImportCard: View {
         Button(action: action) {
             HStack(spacing: 14) {
                 ZStack {
-                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    RoundedRectangle.tile
                         .fill(LinearGradient(colors: [.orange, .pink], startPoint: .topLeading, endPoint: .bottomTrailing))
                     Image(systemName: "photo.stack.fill").font(.title2).foregroundStyle(.white)
                 }
@@ -257,7 +257,7 @@ struct PhotoImportCard: View {
                 Image(systemName: "chevron.forward").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
             }
             .padding(14)
-            .background(.background.secondary, in: .rect(cornerRadius: 14, style: .continuous))
+            .background(.background.secondary, in: .card)
         }
         .buttonStyle(PressableStyle())
     }

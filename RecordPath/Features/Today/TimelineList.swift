@@ -40,7 +40,7 @@ struct TimelineList: View {
                 }
             }
         }
-        .animation(.smooth, value: entries.map(\.id))
+        .animation(Theme.quick, value: entries.map(\.id))
     }
 
     private func neighbourStay(before index: Int) -> Stay? {

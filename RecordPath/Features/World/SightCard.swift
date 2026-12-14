@@ -55,12 +55,12 @@ struct PlacePicture: View {
                           MustSee.place(for: stay)?.localizedName != stay.displayName,
                           case let .web(image, _)? = await SightPictures.webPicture(for: stay) {
                     // A sight inside a place worth a lifetime shows itself, not the city around it.
-                    withAnimation(.easeOut(duration: 0.25)) { cover = image }
+                    withAnimation(Theme.quick) { cover = image }
                 } else if (stay.photos ?? []).isEmpty, let coverID, let image = await MustSeePhotos.cover(coverID) {
-                    withAnimation(.easeOut(duration: 0.25)) { cover = image }
+                    withAnimation(Theme.quick) { cover = image }
                 } else if (stay.photos ?? []).isEmpty {
                     let image = await Self.snapshot(of: stay, size: proxy.size, dark: colorScheme == .dark)
-                    withAnimation(.easeOut(duration: 0.25)) { snapshot = image }
+                    withAnimation(Theme.quick) { snapshot = image }
                 }
             }
         }
@@ -113,15 +113,15 @@ struct SightCard: View {
         .frame(width: width)
         .frame(maxWidth: width == nil ? .infinity : nil, alignment: .leading)
         .background(.background.secondary)
-        .clipShape(.rect(cornerRadius: 12, style: .continuous))
+        .clipShape(.tile)
         // A thin gold edge for the places worth a lifetime.
         .overlay {
             if must != nil {
-                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                RoundedRectangle.tile
                     .strokeBorder(LinearGradient(colors: [Color(red: 1, green: 0.85, blue: 0.45), Color(red: 0.85, green: 0.6, blue: 0.2)],
                                                  startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1.5)
             }
         }
-        .contentShape(.rect(cornerRadius: 12, style: .continuous))
+        .contentShape(.tile)
     }
 }

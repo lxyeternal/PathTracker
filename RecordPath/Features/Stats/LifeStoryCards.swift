@@ -19,7 +19,7 @@ struct LifeStoriesSection: View {
     }
 }
 
-private let gold = TrackMap.light
+private let gold = Theme.brand
 
 /// A figure large in gold with its unit small beside it: "8.2" "公里".
 private struct GoldFigure: View {
@@ -27,16 +27,7 @@ private struct GoldFigure: View {
     var size: CGFloat = 34
 
     var body: some View {
-        let cut = text.firstIndex { !($0.isNumber || $0 == "." || $0 == ",") } ?? text.endIndex
-        HStack(alignment: .firstTextBaseline, spacing: 3) {
-            Text(verbatim: String(text[..<cut]))
-                .font(.system(size: size, weight: .heavy, design: .rounded))
-                .foregroundStyle(gold)
-            Text(verbatim: String(text[cut...]).trimmingCharacters(in: .whitespaces))
-                .font(.subheadline.weight(.semibold)).foregroundStyle(.white.opacity(0.6))
-        }
-        .lineLimit(1).minimumScaleFactor(0.7)
-        .monospacedDigit()
+        Figure(text: text, size: size, weight: .heavy, tint: gold, unitColor: .white.opacity(0.6))
     }
 }
 

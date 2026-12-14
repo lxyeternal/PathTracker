@@ -27,7 +27,7 @@ struct NewRecordingSheet: View {
                     HStack(spacing: 8) {
                         ForEach(ActivityType.allCases) { type in
                             ActivityChoice(type: type, isSelected: type == activity) {
-                                withAnimation(.snappy) { activity = type }
+                                withAnimation(Theme.quick) { activity = type }
                             }
                         }
                     }

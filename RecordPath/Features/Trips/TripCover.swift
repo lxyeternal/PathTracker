@@ -15,7 +15,7 @@ struct TripCover: View {
     var body: some View {
         GeometryReader { proxy in
             ZStack {
-                LinearGradient(colors: [Color.blue.opacity(0.10), Color.teal.opacity(0.18)], startPoint: .topLeading, endPoint: .bottomTrailing)
+                LinearGradient(colors: [Theme.brand.opacity(0.08), Theme.brand.opacity(0.16)], startPoint: .topLeading, endPoint: .bottomTrailing)
                 if let photo = (trip.photos ?? []).min(by: { $0.takenAt < $1.takenAt }) {
                     PhotoThumbnail(photo: photo, square: false)
                 } else if let route {
@@ -29,7 +29,7 @@ struct TripCover: View {
             .task(id: "\(trip.id)-\(trip.endDate?.timeIntervalSince1970 ?? 0)-\(colorScheme)-\(Int(proxy.size.width))") {
                 guard (trip.photos ?? []).isEmpty else { return }
                 let image = await routeImage(size: proxy.size)
-                withAnimation(.easeOut(duration: 0.25)) { route = image }
+                withAnimation(Theme.quick) { route = image }
                 if image == nil {
                     let start = trip.startDate, end = trip.endDate ?? Date()
                     tripStays = (try? context.fetch(FetchDescriptor<Stay>(predicate: #Predicate { $0.arrival >= start && $0.arrival < end }))) ?? []
@@ -105,7 +105,7 @@ struct TimeCover: View {
                 if let cached = Self.maps[key] { map = cached; return }
                 let image = await YearCover.render(cities: CityGlow.glows(for: stays), routes: [], size: proxy.size)
                 if let image { Self.maps[key] = image }
-                withAnimation(.easeOut(duration: 0.3)) { map = image }
+                withAnimation(Theme.quick) { map = image }
             }
         }
         .clipped()

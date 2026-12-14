@@ -294,7 +294,7 @@ struct YearInTiles: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .frame(height: 156)
         .background(LinearGradient(colors: colors, startPoint: .topLeading, endPoint: .bottomTrailing),
-                    in: .rect(cornerRadius: 12, style: .continuous))
+                    in: .tile)
         .animation(.smooth(duration: 0.9).delay(0.2), value: appeared)
     }
 
@@ -331,7 +331,7 @@ struct YearInTiles: View {
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(.background.secondary, in: .rect(cornerRadius: 12, style: .continuous))
+        .background(.background.secondary, in: .tile)
     }
 
     /// A share as a ring filling up, the number in the middle.
@@ -357,6 +357,6 @@ struct YearInTiles: View {
         }
         .padding(.vertical, 18)
         .frame(maxWidth: .infinity)
-        .background(.background.secondary, in: .rect(cornerRadius: 12, style: .continuous))
+        .background(.background.secondary, in: .tile)
     }
 }
