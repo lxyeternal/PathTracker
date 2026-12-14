@@ -43,7 +43,7 @@ private struct RadiusCard: View {
             HStack(alignment: .center, spacing: 16) {
                 VStack(alignment: .leading, spacing: 6) {
                     GoldFigure(text: Format.distance(radius.current.meters))
-                    Text(verbatim: String(localized: "\(String(radius.current.year)) 年，八成的日子在这个范围里", bundle: .appLanguage))
+                    Text(verbatim: String(localized: "\(String(radius.current.year)) 年，\n八成的日子在这个范围里", bundle: .appLanguage))
                         .font(.subheadline).foregroundStyle(.white.opacity(0.7))
                         .fixedSize(horizontal: false, vertical: true)
                     if let previous = radius.previous {

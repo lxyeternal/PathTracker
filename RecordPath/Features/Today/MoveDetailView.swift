@@ -277,8 +277,11 @@ struct MoveDetailView: View {
         let average = durations.reduce(0, +) / Double(durations.count)
         // What came before reads straight down the page; this is a thing of its own with rows
         // and columns inside it, so it gets a ground to stand on.
-        return VStack(alignment: .leading, spacing: 12) {
-            Text("这条路线").font(.title3.weight(.bold)).padding(.horizontal, 4)
+        return VStack(alignment: .leading, spacing: 8) {
+            // Headed like the sections of a place's sheet, which opens from the same timeline.
+            Text("这条路线")
+                .font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
+                .padding(.horizontal, 16)
             VStack(alignment: .leading, spacing: 18) {
                 HStack(alignment: .top, spacing: 0) {
                     figure(String(history.count), splits: false, label: "走过次数")

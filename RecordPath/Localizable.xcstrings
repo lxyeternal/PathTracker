@@ -34904,7 +34904,7 @@
         }
       }
     },
-    "%@ 年，八成的日子在这个范围里": {
+    "%@ 年，\n八成的日子在这个范围里": {
       "localizations": {
         "en": {
           "stringUnit": {
@@ -34915,13 +34915,13 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@年、8割の日はこの範囲の中"
+            "value": "%@年、\n8割の日はこの範囲の中"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ 年，八成的日子在這個範圍裡"
+            "value": "%@ 年，\n八成的日子在這個範圍裡"
           }
         }
       }
