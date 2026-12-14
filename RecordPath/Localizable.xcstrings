@@ -34605,6 +34605,28 @@
           }
         }
       }
+    },
+    "始于 %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Since %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@から"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "始於 %@"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

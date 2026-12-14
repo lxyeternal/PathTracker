@@ -80,11 +80,29 @@ struct ExploreProgress: Equatable {
         let china = RoutePlace.all(from: stays).filter { place in
             place.level == .country && chinaCodes.contains { place.id == "country|\($0)" }
         }
+        return distances(lines: lines, china: china)
+    }
+
+    private static func distances(lines: [AtlasLine], china: [RoutePlace]) -> [Scope: Double] {
         var totals: [Scope: Double] = [.world: 0, .china: 0]
         for line in lines {
             totals[.world, default: 0] += line.distance
             if china.contains(where: { $0.contains(line) }) { totals[.china, default: 0] += line.distance }
         }
         return totals
+    }
+
+    /// The distances as they stood at the end of each of `years`: only what was travelled by then.
+    @MainActor
+    static func distances(lines: [AtlasLine], stays: [Stay], years: [Int], calendar: Calendar = .current) -> [Int: [Scope: Double]] {
+        let china = RoutePlace.all(from: stays).filter { place in
+            place.level == .country && chinaCodes.contains { place.id == "country|\($0)" }
+        }
+        var result: [Int: [Scope: Double]] = [:]
+        for year in years {
+            guard let end = calendar.date(from: DateComponents(year: year + 1, month: 1, day: 1)) else { continue }
+            result[year] = distances(lines: lines.filter { $0.start < end }, china: china)
+        }
+        return result
     }
 }

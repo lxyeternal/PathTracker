@@ -15,8 +15,24 @@ struct WorldView: View {
     private var shownScope: ExploreProgress.Scope { showsChina ? scope : .world }
     @State private var travelled: [ExploreProgress.Scope: Double] = [:]
     private var progress: ExploreProgress {
-        ExploreProgress(scope: shownScope, world: insights, provinces: summaries.stamps.provinces.count,
-                        countryTotal: Continent.all.reduce(0) { $0 + $1.regions.count }, distance: travelled[shownScope] ?? 0)
+        let total = Continent.all.reduce(0) { $0 + $1.regions.count }
+        if let year = lookBack, let world = yearly[year], let end = Self.end(of: year) {
+            return ExploreProgress(scope: shownScope, world: world, provinces: summaries.stamps.provinces.count { $0.date < end },
+                                   countryTotal: total, distance: yearlyTravelled[year]?[shownScope] ?? 0)
+        }
+        return ExploreProgress(scope: shownScope, world: insights, provinces: summaries.stamps.provinces.count,
+                               countryTotal: total, distance: travelled[shownScope] ?? 0)
+    }
+    /// Looking back at the end of a year on the globe and its figures; nil is now.
+    @State private var lookBack: Int?
+    @State private var globeYears = GlobeYears.empty
+    /// The figures as they stood at the end of each year looked back over.
+    @State private var yearly: [Int: WorldInsights] = [:]
+    @State private var yearlyTravelled: [Int: [ExploreProgress.Scope: Double]] = [:]
+    @State private var openedCity: CityRoute?
+
+    private static func end(of year: Int) -> Date? {
+        Calendar.current.date(from: DateComponents(year: year + 1, month: 1, day: 1))
     }
     @State private var importingPhotos = false
     @State private var selectedStay: Stay?
@@ -49,10 +65,12 @@ struct WorldView: View {
                             FootprintFigures(scope: Binding(get: { shownScope }, set: { scope = $0 }), progress: progress,
                                              showsScopes: showsChina) { places }
                                 .padding(.top, 4)
+                                .animation(.smooth(duration: 0.4), value: progress)
                                 .task(id: stays.count) {
                                     await RouteAtlas.shared.load()
                                     travelled = ExploreProgress.distances(lines: RouteAtlas.shared.lines, stays: stays)
                                 }
+                                .task(id: globeYears) { await lookBackFigures() }
                         }
                         FootprintCollections(book: summaries.stamps)
                         if !insights.cities.isEmpty { cities }
@@ -101,6 +119,9 @@ struct WorldView: View {
             }
             .navigationDestination(for: CountriesRoute.self) { CountriesListView(route: $0) }
             .navigationDestination(for: CityRoute.self) { CityDetailView(route: $0) }
+            .navigationDestination(item: $openedCity) { CityDetailView(route: $0) }
+            // Leaving the page brings the globe back to now.
+            .onDisappear { lookBack = nil }
             .navigationDestination(for: PlacesList.self) { list in
                 PlacesListView(list: list)
             }
@@ -131,11 +152,15 @@ struct WorldView: View {
     }
 
     private var globe: some View {
-        Button { showingMap = true } label: {
+        VStack(spacing: 0) {
             FootprintGlobe(dots: summaries.dots,
                            home: insights.frequentPlaces.first?.representative.coordinate,
                            cities: insights.cities,
-                           china: shownScope == .china)
+                           china: shownScope == .china,
+                           year: lookBack,
+                           onYears: { globeYears = $0 },
+                           onOpenMap: { showingMap = true },
+                           onOpenCity: { openedCity = $0 })
                 .frame(height: 290)
                 .frame(maxWidth: .infinity)
                 // The page's title is written in the sky above the Earth.
@@ -145,10 +170,31 @@ struct WorldView: View {
                         .foregroundStyle(.white)
                         .padding(.leading, 20)
                         .accessibilityAddTraits(.isHeader)
+                        .allowsHitTesting(false)
                 }
+                .matchedTransitionSource(id: "world", in: namespace)
+            if globeYears.spansYears {
+                GlobeYearScrubber(years: globeYears.years, year: $lookBack)
+                    .padding(.top, 2)
+            }
         }
-        .buttonStyle(PressableStyle())
-        .matchedTransitionSource(id: "world", in: namespace)
+    }
+
+    /// The figures at the end of every year but this one, worked out once so dragging through
+    /// the years doesn't wait on them.
+    private func lookBackFigures() async {
+        let years = globeYears.years.dropLast()
+        guard !years.isEmpty else { yearly = [:]; yearlyTravelled = [:]; return }
+        var computed: [Int: WorldInsights] = [:]
+        for year in years.reversed() {
+            guard let end = Self.end(of: year) else { continue }
+            computed[year] = WorldInsights(stays: stays, until: end)
+            await Task.yield()
+            if Task.isCancelled { return }
+        }
+        yearly = computed
+        await RouteAtlas.shared.load()
+        yearlyTravelled = ExploreProgress.distances(lines: RouteAtlas.shared.lines, stays: stays, years: Array(years))
     }
 
     /// The places you stayed longest in, one round coin each in a row that fits the screen:
@@ -157,13 +203,17 @@ struct WorldView: View {
     @ViewBuilder private var places: some View {
         if shownScope == .china {
             let visits = summaries.lightUp.provinces
-            let provinces = Province.all.filter { visits[$0.id] != nil }
+            // Looking back, only the provinces stamped by then.
+            let reached = lookBack.flatMap(Self.end).map { end in
+                Set(summaries.stamps.provinces.filter { $0.date < end }.compactMap(\.provinceID))
+            }
+            let provinces = Province.all.filter { visits[$0.id] != nil && reached?.contains($0.id) != false }
                 .sorted { (visits[$0.id]?.days.count ?? 0) > (visits[$1.id]?.days.count ?? 0) }
             coinRow(provinces, all: StampBookRoute(opening: .provinces)) { province in
                 NavigationLink(value: province) { ProvinceCoin(province: province) }
             }
         } else {
-            coinRow(insights.countries, all: CountriesRoute(continent: "")) { country in
+            coinRow(lookBack.flatMap { yearly[$0]?.countries } ?? insights.countries, all: CountriesRoute(continent: "")) { country in
                 NavigationLink(value: country) { CountryCoin(country: country) }
             }
         }
