@@ -466,8 +466,8 @@ struct JourneyView: View {
             .padding(.horizontal)
             .padding(.bottom, 32)
         }
-        .navigationTitle(route.localizedName)
-        .navigationBarTitleDisplayMode(.inline)
+        // The map card says the route's name; the bar takes it once the card has gone up.
+        .scrolledTitle(route.localizedName, after: 80)
         .task(id: route.id) {
             // A map line can't animate on its own; grow it a frame at a time.
             drawn = 0

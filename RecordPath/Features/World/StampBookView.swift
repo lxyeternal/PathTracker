@@ -144,6 +144,7 @@ struct StampBookView: View {
             .padding(.bottom, 24)
         }
         .navigationTitle("护照与印章")
+        .solidBarWhenScrolled()
         .navigationBarTitleDisplayMode(.inline)
         .animation(.smooth, value: celebrations.waiting.count)
         .fullScreenCover(item: $watching) { CeremonyView(items: $0.items) }

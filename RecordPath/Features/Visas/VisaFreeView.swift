@@ -161,6 +161,7 @@ struct VisaFreeView: View {
             footer
         }
         .navigationTitle(String(localized: "免签目的地", bundle: .appLanguage))
+        .solidBarWhenScrolled()
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.hidden, for: .tabBar)
         .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .automatic), prompt: Text("搜索国家或地区"))

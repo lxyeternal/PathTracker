@@ -125,6 +125,7 @@ struct ParallelView: View {
             }
         }
         .navigationTitle("平行足迹")
+        .solidBarWhenScrolled()
         .navigationBarTitleDisplayMode(.inline)
         .navigationDestination(for: ParallelSharing.Friend.self) { FriendFootprintsView(friend: $0) }
         .refreshable { await sharing.refresh() }
@@ -480,6 +481,7 @@ struct FriendFootprintsView: View {
             .padding()
         }
         .navigationTitle(friend.name)
+        .solidBarWhenScrolled()
         .navigationBarTitleDisplayMode(.inline)
         .task { await load() }
     }

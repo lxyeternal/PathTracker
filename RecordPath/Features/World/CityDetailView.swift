@@ -335,24 +335,51 @@ struct NightPlaceRow: View {
 extension View {
     /// A page pushed from Places that opens on a picture: the night for its ground, the picture
     /// running up under the clock, its name on the picture and not in the bar, and whatever
-    /// scrolls up there fading out.
-    func nightDetailPage(title: String) -> some View {
-        self
+    /// scrolls up there fading out. Once the name on the picture has scrolled away, it fades
+    /// into the bar, so a page read further down still says what it is.
+    func nightDetailPage(title: String, nameScrollsAway after: CGFloat = 330) -> some View {
+        modifier(NightDetailPage(title: title, after: after))
+    }
+}
+
+private struct NightDetailPage: ViewModifier {
+    let title: String
+    /// How far the page scrolls before the name on the picture is gone under the bar.
+    let after: CGFloat
+    @State private var named = false
+
+    func body(content: Content) -> some View {
+        content
             .scrollIndicators(.hidden)
+            .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y + $0.contentInsets.top > after } action: { _, past in
+                named = past
+            }
             .ignoresSafeArea(.container, edges: .top)
             .background { FootprintNight.background }
             .overlay(alignment: .top) {
-                LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black.opacity(0.85), location: 0.45),
+                // With the name in the bar, the shade under it goes solid, so nothing scrolling
+                // past shows through the name.
+                LinearGradient(stops: [.init(color: .black, location: 0),
+                                       .init(color: .black.opacity(named ? 1 : 0.85), location: named ? 0.7 : 0.45),
                                        .init(color: .clear, location: 1)], startPoint: .top, endPoint: .bottom)
-                    .frame(height: 130)
+                    .frame(height: named ? 150 : 130)
                     .ignoresSafeArea(edges: .top)
                     .allowsHitTesting(false)
+                    .animation(Theme.quick, value: named)
             }
             .environment(\.colorScheme, .dark)
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .principal) { Color.clear.frame(width: 1, height: 1) }
+                ToolbarItem(placement: .principal) {
+                    Text(verbatim: title)
+                        .font(.headline)
+                        .foregroundStyle(.white)
+                        .lineLimit(1)
+                        .opacity(named ? 1 : 0)
+                        .animation(Theme.quick, value: named)
+                        .accessibilityHidden(!named)
+                }
             }
     }
 }

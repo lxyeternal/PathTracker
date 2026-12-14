@@ -186,6 +186,7 @@ struct MustSeeView: View {
             }
         }
         .navigationTitle("此生必去")
+        .solidBarWhenScrolled()
         .navigationBarTitleDisplayMode(.inline)
         .background(Color(.systemGroupedBackground))
         .task(id: summaries.revision) {

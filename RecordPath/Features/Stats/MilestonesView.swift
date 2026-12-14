@@ -29,6 +29,7 @@ struct MilestonesView: View {
             .padding(.bottom, 32)
         }
         .navigationTitle("里程碑")
+        .solidBarWhenScrolled()
         .navigationBarTitleDisplayMode(.inline)
         .sheet(item: $selected) { MilestoneDetailSheet(status: $0) }
         .onAppear { withAnimation(Theme.celebration) { appeared = true } }

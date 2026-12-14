@@ -176,7 +176,7 @@ struct FirstsView: View {
             .padding(.horizontal)
             .padding(.bottom, 32)
         }
-        .navigationBarTitleDisplayMode(.inline)
+        .scrolledTitle(String(localized: "第一次", bundle: .appLanguage), after: 56)
         .onAppear { appeared = true }
     }
 

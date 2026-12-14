@@ -168,6 +168,7 @@ struct CountriesListView: View {
             .animation(Theme.quick, value: order)
         }
         .navigationTitle("国家和地区")
+        .solidBarWhenScrolled()
         .navigationBarTitleDisplayMode(.inline)
         .background { FootprintNight.background }
         .environment(\.colorScheme, .dark)

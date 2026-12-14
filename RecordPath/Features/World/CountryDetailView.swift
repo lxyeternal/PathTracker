@@ -160,6 +160,8 @@ struct PlacesListView: View {
         }
         .searchable(text: $search, prompt: "搜索地点")
         .navigationTitle(list == .frequent ? "常去的地方" : "去过的景点")
+        .navigationBarTitleDisplayMode(.inline)
+        .solidBarWhenScrolled()
         .background { FootprintNight.background }
         .environment(\.colorScheme, .dark)
         .sheet(item: $selected) { StayDetailView(stay: $0) }

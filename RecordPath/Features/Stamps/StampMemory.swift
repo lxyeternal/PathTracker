@@ -219,7 +219,7 @@ struct StampMemoryPage: View {
             .padding(.bottom, 32)
         }
         .scrollIndicators(.hidden)
-        .navigationBarTitleDisplayMode(.inline)
+        .scrolledTitle(title, after: 250)
         .navigationDestination(item: $showCity) { CityDetailView(route: $0) }
         .navigationDestination(item: $showCountry) { CountryDetailView(country: $0) }
         .navigationDestination(item: $showProvince) { ProvinceDetailView(province: $0) }

@@ -75,6 +75,7 @@ struct GalleryView: View {
             }
         }
         .navigationTitle("相册")
+        .solidBarWhenScrolled()
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .principal) {

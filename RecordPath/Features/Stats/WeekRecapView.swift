@@ -44,6 +44,8 @@ struct WeeksView: View {
             }
         }
         .navigationTitle("每周回顾")
+        .navigationBarTitleDisplayMode(.inline)
+        .solidBarWhenScrolled()
         .task(id: "\(summaries.revision)-\(atlas.lines.count)") {
             await atlas.load()
             let stays = summaries.stays, lines = atlas.lines
@@ -242,6 +244,7 @@ struct WeekRecapView: View {
         .navigationTitle(Text(verbatim: WeekRecap.title(week)))
         .navigationSubtitle(subtitle)
         .navigationBarTitleDisplayMode(.inline)
+        .solidBarWhenScrolled()
         .fullScreenCover(isPresented: $showingMap) { RouteAtlasScreen(span: .custom(week)) }
         .task(id: "\(summaries.revision)-\(atlas.lines.count)") {
             await atlas.load()

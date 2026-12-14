@@ -68,6 +68,7 @@ struct VisaWalletView: View {
         .navigationTitle(chosen.map { $0.kind == .passport ? String(localized: "护照", bundle: .appLanguage) : $0.countryName }
                          ?? String(localized: "签证夹", bundle: .appLanguage))
         .navigationBarTitleDisplayMode(.inline)
+        .solidBarWhenScrolled()
         .toolbar(.hidden, for: .tabBar)
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
