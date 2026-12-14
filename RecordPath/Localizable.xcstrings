@@ -3464,24 +3464,24 @@
         }
       }
     },
-    "做成一张明信片，分享出去，或寄给一年后的自己。": {
+    "分享出去，或寄给一年后的自己。": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Make it a postcard to share, or send it to yourself a year from now."
+            "value": "Share it, or send it to yourself a year from now."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "ポストカードにして共有したり、1年後の自分に送ったりできます。"
+            "value": "共有するか、1年後の自分に送れます。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "做成一張明信片，分享出去，或寄給一年後的自己。"
+            "value": "分享出去，或寄給一年後的自己。"
           }
         }
       }

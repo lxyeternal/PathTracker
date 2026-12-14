@@ -431,13 +431,10 @@ private struct TripDetailContent: View {
         Button { confirmingEnd = true } label: {
             Label(trip.isRecording ? "结束记录" : "结束旅程", systemImage: "flag.checkered")
                 .font(.headline)
-                .foregroundStyle(.black.opacity(0.85))
                 .frame(maxWidth: .infinity)
                 .frame(height: 50)
         }
-        .buttonStyle(.borderedProminent)
-        .buttonBorderShape(.capsule)
-        .tint(Theme.brand)
+        .cardAction()
     }
 
     private var distance: Double {

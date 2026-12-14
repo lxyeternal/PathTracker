@@ -926,8 +926,7 @@ struct PostcardSheet: View {
                     Label("寄给一年后的自己", systemImage: "paperplane.fill")
                         .font(.headline).frame(maxWidth: .infinity).frame(height: 50)
                 }
-                .buttonStyle(.glassProminent)
-                .tint(Theme.brand)
+                .cardAction()
                 .disabled(content == nil)
             }
             if let share {
@@ -935,7 +934,7 @@ struct PostcardSheet: View {
                     Label("分享明信片", systemImage: "square.and.arrow.up")
                         .font(.headline).frame(maxWidth: .infinity).frame(height: 50)
                 }
-                .buttonStyle(.glass)
+                .secondaryAction()
             }
             #if DEBUG
             Button("调试：一分钟后送达") { send(after: 60) }.font(.footnote)
@@ -1178,7 +1177,7 @@ struct PostcardInvite: View {
                 .frame(width: 110, height: 80)
                 VStack(alignment: .leading, spacing: 3) {
                     Text("旅行明信片").font(.headline)
-                    Text(PostcardMail.scheduled(for: trip.id) == nil ? "做成一张明信片，分享出去，或寄给一年后的自己。" : "已经寄给一年后的自己。")
+                    Text(PostcardMail.scheduled(for: trip.id) == nil ? "分享出去，或寄给一年后的自己。" : "已经寄给一年后的自己。")
                         .font(.subheadline).foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }

@@ -183,8 +183,7 @@ struct PassportFirstChoice: View {
             } label: {
                 Text("就选这本").font(.subheadline.weight(.semibold)).padding(.horizontal, 10)
             }
-            .buttonStyle(.glassProminent)
-            .foregroundStyle(Theme.onBrand)
+            .cardAction()
             Text("以后可以在设置里更换").font(.caption).foregroundStyle(.secondary)
         }
         .padding(.vertical, 18)

@@ -340,8 +340,7 @@ private struct WalletEmptyState: View {
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 6)
                 }
-                .buttonStyle(.glassProminent)
-                .foregroundStyle(Theme.onBrand)
+                .cardAction()
                 .controlSize(.large)
                 HStack(spacing: 10) {
                     Button(action: choosePhoto) {
@@ -351,7 +350,7 @@ private struct WalletEmptyState: View {
                         Label("手动填写", systemImage: "square.and.pencil").frame(maxWidth: .infinity)
                     }
                 }
-                .buttonStyle(.glass)
+                .secondaryAction()
                 .controlSize(.large)
             }
             Text("签证信息只保存在你的 iCloud 里。识别在手机上完成，画面和照片不会保存或上传。")

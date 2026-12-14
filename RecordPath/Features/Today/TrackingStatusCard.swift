@@ -71,13 +71,10 @@ struct TrackingStatusCard: View {
             Button { showingNewRecording = true } label: {
                 Label("开始记录", systemImage: "record.circle")
                     .font(.headline)
-                    .foregroundStyle(.black.opacity(0.85))
                     .frame(maxWidth: .infinity)
                     .frame(height: 44)
             }
-            .buttonStyle(.borderedProminent)
-            .buttonBorderShape(.capsule)
-            .tint(Theme.brand)
+            .cardAction()
             Button("改为全天自动记录") { enable() }
                 .font(.footnote.weight(.medium))
                 .frame(maxWidth: .infinity)

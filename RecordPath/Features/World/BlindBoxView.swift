@@ -1585,15 +1585,14 @@ private struct TicketSheet: View {
                             Button { BlindBoxView.directions(to: place) } label: {
                                 action("导航过去", "arrow.triangle.turn.up.right.diamond.fill")
                             }
-                            .buttonStyle(.glassProminent)
-                            .tint(Color(red: 0.93, green: 0.62, blue: 0.24))
+                            .cardAction()
                         }
                         if let must = place.mustSee {
                             NavigationLink { MustSeePlaceView(place: must) } label: { action("看看这里", "info.circle") }
-                                .buttonStyle(.glass)
+                                .secondaryAction()
                         } else if ticket.arrived != nil {
                             Button { BlindBoxView.directions(to: place) } label: { action("在地图里看看", "map") }
-                                .buttonStyle(.glass)
+                                .secondaryAction()
                         }
                     }
                     if ticket.arrived == nil { BlindBoxPlanView(draw: ticket.draw, here: here) }

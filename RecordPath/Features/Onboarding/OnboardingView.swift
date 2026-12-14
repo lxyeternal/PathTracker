@@ -396,13 +396,10 @@ struct PrimaryButton: View {
         Button(action: action) {
             Text(title)
                 .font(.headline)
-                .foregroundStyle(.black.opacity(0.85))
                 .frame(maxWidth: .infinity)
-                .frame(height: 52)
+                .frame(height: 50)
         }
-        .buttonStyle(.glassProminent)
-        .buttonBorderShape(.capsule)
-        .tint(Theme.brand)
+        .cardAction()
     }
 }
 

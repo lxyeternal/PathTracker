@@ -92,10 +92,9 @@ struct PhotoImportSheet: View {
             if access == .limited { LimitedAccessNotice().padding(.horizontal, 24) }
             Button(action: start) {
                 Text(lastRun > 0 ? "再次扫描相册" : "开始扫描")
-                    .font(.headline).frame(maxWidth: .infinity).frame(height: 52)
+                    .font(.headline).frame(maxWidth: .infinity).frame(height: 50)
             }
-            .buttonStyle(.glassProminent)
-            .foregroundStyle(Theme.onBrand)
+            .cardAction()
             .padding(.horizontal, 24)
             .padding(.bottom, 12)
         }
@@ -110,8 +109,7 @@ struct PhotoImportSheet: View {
             Button("去设置") {
                 if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
             }
-            .buttonStyle(.borderedProminent)
-            .foregroundStyle(Theme.onBrand)
+            .cardAction()
         }
     }
 
@@ -162,10 +160,9 @@ struct PhotoImportSheet: View {
                         .font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center)
                 }
                 Button { dismiss() } label: {
-                    Text("完成").font(.headline).frame(maxWidth: .infinity).frame(height: 52)
+                    Text("完成").font(.headline).frame(maxWidth: .infinity).frame(height: 50)
                 }
-                .buttonStyle(.glassProminent)
-                .foregroundStyle(Theme.onBrand)
+                .cardAction()
                 .padding(.top, 8)
             }
             .padding(.horizontal, 24)

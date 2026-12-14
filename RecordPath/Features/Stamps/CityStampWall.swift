@@ -71,7 +71,7 @@ struct CityStampWall: View {
                             .padding(.horizontal, 14)
                             .padding(.vertical, 2)
                         }
-                        .buttonStyle(.glass)
+                        .secondaryAction()
                         .frame(maxWidth: .infinity)
                     }
                 }

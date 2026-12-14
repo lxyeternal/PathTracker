@@ -185,8 +185,7 @@ struct ParallelView: View {
                 Button("共享回去") {
                     if sharing.hasConsented { invite() } else { askingConsent = true }
                 }
-                .buttonStyle(.borderedProminent).controlSize(.small)
-                .foregroundStyle(Theme.onBrand)
+                .cardAction().controlSize(.small)
             }
         case .waitingForThem:
             CardValueRow { Text("Ta 已接受，等 Ta 把邀请发回来").font(.footnote) } label: { Label(friend.name, systemImage: "hourglass") }
@@ -262,8 +261,7 @@ struct ParallelConsentSheet: View {
                 Button(action: agree) {
                     Text("同意并邀请朋友").font(.headline).frame(maxWidth: .infinity).frame(height: 50)
                 }
-                .buttonStyle(.glassProminent)
-                .foregroundStyle(Theme.onBrand)
+                .cardAction()
                 .padding(.horizontal, 24)
                 .padding(.bottom, 8)
             }
@@ -343,8 +341,7 @@ struct ShareBackSheet: View {
                 Group { if working { ProgressView() } else { Text("把我的邀请发回给 Ta") } }
                     .font(.headline).frame(maxWidth: .infinity).frame(height: 50)
             }
-            .buttonStyle(.glassProminent)
-            .foregroundStyle(Theme.onBrand)
+            .cardAction()
             Button("以后再说") { dismiss() }
         }
         .padding(24)

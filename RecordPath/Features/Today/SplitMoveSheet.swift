@@ -157,7 +157,7 @@ struct SplitMoveSheet: View {
                     modes.remove(at: at + 1)
                 }
             }
-            .buttonStyle(.bordered).buttonBorderShape(.capsule)
+            .secondaryAction()
         } else {
             Button("在这里拆开", systemImage: "scissors") {
                 withAnimation(Theme.quick) {
@@ -166,8 +166,7 @@ struct SplitMoveSheet: View {
                     modes.insert(modes[at], at: at + 1)
                 }
             }
-            .buttonStyle(.borderedProminent).buttonBorderShape(.capsule)
-            .foregroundStyle(Theme.onBrand)
+            .cardAction()
             .disabled(!canCutHere)
         }
     }

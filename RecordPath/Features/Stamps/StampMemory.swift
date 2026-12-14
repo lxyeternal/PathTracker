@@ -198,8 +198,7 @@ struct StampMemoryPage: View {
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 6)
                     }
-                    .buttonStyle(.glassProminent)
-                    .tint(StampArt.glow(for: stamp).mix(with: .black, by: 0.15))
+                    .cardAction()
 
                     if let placeTitle {
                         Button(action: openPlace) {
@@ -208,7 +207,7 @@ struct StampMemoryPage: View {
                                 .frame(maxWidth: .infinity)
                                 .padding(.vertical, 6)
                         }
-                        .buttonStyle(.glass)
+                        .secondaryAction()
                     }
                 }
                 .lineLimit(1)

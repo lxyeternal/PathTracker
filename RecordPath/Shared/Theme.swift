@@ -56,12 +56,21 @@ extension Shape where Self == RoundedRectangle {
 }
 
 extension View {
-    /// The main action inside a card: amber, solid, not glass (glass is for what floats).
+    /// The main action on a page or in a card: amber, solid, dark words, not glass (glass is
+    /// for what floats over a map, a photo or the camera).
     func cardAction() -> some View {
         buttonStyle(.borderedProminent)
             .buttonBorderShape(.capsule)
             .tint(Theme.brand)
             .foregroundStyle(Theme.onBrand)
+    }
+
+    /// The quieter action beside a main one: a pale capsule with white words.
+    func secondaryAction() -> some View {
+        buttonStyle(.bordered)
+            .buttonBorderShape(.capsule)
+            .tint(.white)
+            .foregroundStyle(.white)
     }
 
     /// Words that sit over a map or a photo without being a control: a dark veil with a
