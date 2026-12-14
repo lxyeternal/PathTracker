@@ -30,6 +30,9 @@ struct PassportBook: View {
     @State private var width: CGFloat = 360
     private var style = PassportStyle.shared
     private var tilt = CardTilt.shared
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// Listening to the phone's motion; never while motion is reduced.
+    @State private var following = false
 
     init(book: StampBook, onSelect: @escaping (Stamp) -> Void = { _ in }) {
         self.book = book
@@ -177,8 +180,15 @@ struct PassportBook: View {
         .sensoryFeedback(.impact(weight: .light, intensity: 0.6), trigger: position)
         .onChange(of: style.theme) { reset() }
         .onChange(of: book.passport.count) { reset() }
-        .onAppear { tilt.start() }
-        .onDisappear { tilt.stop() }
+        .onAppear { follow(!reduceMotion) }
+        .onDisappear { follow(false) }
+        .onChange(of: reduceMotion) { follow(!reduceMotion) }
+    }
+
+    private func follow(_ on: Bool) {
+        guard on != following else { return }
+        following = on
+        if on { tilt.start() } else { tilt.stop() }
     }
 
     /// Where the dots stand: the cover, then each page.
@@ -342,6 +352,16 @@ private struct TurningLeaf: View, Animatable {
 
     var body: some View {
         let shade = sin(angle * .pi / 180) * 0.28
+        ZStack(alignment: .top) {
+            // Its shade on the page beneath, while it's still on this side of the spine.
+            if angle < 90 { FoldShadow(angle: angle) }
+            leaf(shade: shade)
+                .rotation3DEffect(.degrees(angle), axis: (x: 1, y: 0, z: 0), anchor: .top, perspective: 0.35)
+                .shadow(color: .black.opacity(shade * 0.8), radius: 12, y: 6)
+        }
+    }
+
+    private func leaf(shade: Double) -> some View {
         ZStack {
             if angle > 90 {
                 back
@@ -352,14 +372,14 @@ private struct TurningLeaf: View, Animatable {
                 front.clipShape(frontShape)
             }
             Color.black.opacity(shade).allowsHitTesting(false)
+            if angle <= 90 { FoldCurl(angle: angle) }
         }
-        .rotation3DEffect(.degrees(angle), axis: (x: 1, y: 0, z: 0), anchor: .top, perspective: 0.35)
-        .shadow(color: .black.opacity(shade * 0.8), radius: 12, y: 6)
     }
 }
 
 /// A page lifting away over the spine, or settling back: it tips up on its top edge,
-/// darkening, until it stands on edge and is gone.
+/// darkening most along the fold and casting a soft shade on the page beneath, until it
+/// stands on edge and is gone.
 private struct LiftingPage: View, Animatable {
     let page: AnyView
     let shape: UnevenRoundedRectangle
@@ -371,13 +391,17 @@ private struct LiftingPage: View, Animatable {
     }
 
     var body: some View {
-        let shade = sin(angle * .pi / 180) * 0.35
-        page
-            .clipShape(shape)
-            .overlay { shape.fill(.black.opacity(shade)).allowsHitTesting(false) }
-            .rotation3DEffect(.degrees(-angle), axis: (x: 1, y: 0, z: 0), anchor: .top, perspective: 0.35)
-            .opacity(angle > 80 ? (90 - angle) / 10 : 1)
-            .shadow(color: .black.opacity(shade * 0.7), radius: 10, y: 8)
+        let shade = sin(angle * .pi / 180) * 0.26
+        ZStack(alignment: .top) {
+            FoldShadow(angle: angle).clipShape(shape)
+            page
+                .clipShape(shape)
+                .overlay { shape.fill(.black.opacity(shade)).allowsHitTesting(false) }
+                .overlay { FoldCurl(angle: angle).clipShape(shape) }
+                .rotation3DEffect(.degrees(-angle), axis: (x: 1, y: 0, z: 0), anchor: .top, perspective: 0.35)
+                .opacity(angle > 80 ? (90 - angle) / 10 : 1)
+                .shadow(color: .black.opacity(shade * 0.7), radius: 10, y: 8)
+        }
     }
 }
 
@@ -517,13 +541,18 @@ enum PassportPrint {
 
 // MARK: - Cover
 
-/// The leather cover, foil catching the light now and then. Landscape with the spine along the
+/// The leather cover, its foil catching the light as the phone tilts. Landscape with the spine along the
 /// top, as the passport is held; upright, spine at the left, where it's drawn small.
 struct PassportCover: View {
     var compact = false
     /// The chosen theme unless given.
     var theme: PassportTheme?
-    @State private var shine = false
+    private var tilt = CardTilt.shared
+
+    init(compact: Bool = false, theme: PassportTheme? = nil) {
+        self.compact = compact
+        self.theme = theme
+    }
 
     static let leather = Color(red: 0.37, green: 0.08, blue: 0.13)
     static let gold = LinearGradient(colors: [Color(red: 0.93, green: 0.80, blue: 0.50), Color(red: 0.75, green: 0.58, blue: 0.30),
@@ -541,7 +570,16 @@ struct PassportCover: View {
                                        : .init(topLeading: spine, bottomLeading: spine, bottomTrailing: edge, topTrailing: edge),
                                        style: .continuous)
                     .fill(theme.leather.gradient)
-                    .overlay { Grain().opacity(0.25).clipShape(.rect(cornerRadius: 14 * unit)) }
+                    .overlay {
+                        LeatherGrain(compact: compact)
+                            .opacity((compact ? 0.55 : 0.85) * (theme == .midnight ? 0.8 : 1))
+                            .clipShape(.rect(cornerRadius: 14 * unit))
+                    }
+                    // Light falling on the hide from above.
+                    .overlay {
+                        LinearGradient(colors: [.white.opacity(0.07), .clear, .black.opacity(0.12)], startPoint: .top, endPoint: .bottom)
+                            .clipShape(.rect(cornerRadius: 14 * unit))
+                    }
                 // Pressed into the leather: a shadow above the foil, a catch of light below.
                 foil(unit: unit, theme: theme, landscape: landscape)
                     .foregroundStyle(.black.opacity(0.22))
@@ -549,17 +587,14 @@ struct PassportCover: View {
                 foil(unit: unit, theme: theme, landscape: landscape)
                     .foregroundStyle(.white.opacity(0.10))
                     .offset(y: 0.45 * unit)
-                foil(unit: unit, theme: theme, landscape: landscape)
-                    .foregroundStyle(theme.foil)
-                // A slow glint across the foil.
+                // The foil itself, a touch matte, the leather's grain showing through it.
                 ZStack {
-                    LinearGradient(colors: [.clear, .white.opacity(0.75), .clear], startPoint: .leading, endPoint: .trailing)
-                        .frame(width: proxy.size.width * 0.35, height: proxy.size.height * 1.6)
-                        .rotationEffect(.degrees(20))
-                        .offset(x: shine ? proxy.size.width : -proxy.size.width)
+                    theme.foil.opacity(0.86)
+                    LeatherGrain(compact: compact).opacity(0.3)
+                    // Its sheen, gliding as the phone tilts; still when it doesn't.
+                    FoilSheen(tilt: compact ? .zero : CGPoint(x: tilt.x, y: tilt.y))
                 }
                 .frame(width: proxy.size.width, height: proxy.size.height)
-                .clipped()
                 .mask { foil(unit: unit, theme: theme, landscape: landscape) }
                 .allowsHitTesting(false)
                 // The spine's fold.
@@ -570,10 +605,6 @@ struct PassportCover: View {
                     Rectangle().fill(.black.opacity(0.18)).frame(width: 6 * unit).frame(maxWidth: .infinity, alignment: .leading)
                 }
             }
-        }
-        .onAppear {
-            guard !compact else { return }
-            withAnimation(.easeInOut(duration: 2.6).delay(0.8).repeatForever(autoreverses: false)) { shine = true }
         }
     }
 
@@ -633,20 +664,6 @@ struct PassportCover: View {
             }
         }
         .frame(width: size * unit, height: size * unit)
-    }
-}
-
-/// Leather grain for the cover.
-private struct Grain: View {
-    var body: some View {
-        Canvas { context, size in
-            var random = SeededRandom(42)
-            for _ in 0..<Int(size.width * size.height / 30) {
-                let point = CGPoint(x: random.unit() * size.width, y: random.unit() * size.height)
-                context.fill(Path(ellipseIn: CGRect(x: point.x, y: point.y, width: 1.2, height: 1.2)),
-                             with: .color(random.unit() > 0.5 ? .white.opacity(0.25) : .black.opacity(0.35)))
-            }
-        }
     }
 }
 
