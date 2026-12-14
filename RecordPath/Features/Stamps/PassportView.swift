@@ -20,7 +20,11 @@ struct PassportBook: View {
     @State private var page = 0
     /// A page lifting away or settling back, 0 lying flat to 90 on edge at the spine.
     @State private var moving: Int?
+    /// The page a ribbon turned to, lying under the one lifting away.
+    @State private var landing: Int?
     @State private var angle: Double = 0
+    /// The page last read, opened onto next time.
+    @AppStorage("passport.page") private var savedPage = 0
     /// How far the upper half of the book is laid out, 0 closed to 1 open.
     @State private var open: CGFloat = 0
     @State private var width: CGFloat = 360
@@ -92,7 +96,7 @@ struct PassportBook: View {
                             .contentShape(.rect)
                             .onTapGesture { forward(last: last) }
                     } else {
-                        let under = moving == page ? page + 1 : page
+                        let under = moving == page ? landing ?? page + 1 : page
                         Group {
                             if pages.indices.contains(under) { pages[under] } else { PassportEndpaper(theme: theme) }
                         }
@@ -123,6 +127,14 @@ struct PassportBook: View {
                     .frame(width: pageWidth + 2 * Self.rim)
                     .opacity(open)
             }
+            // Ribbons sewn into the spine, their ends hanging out below the pages.
+            .background(alignment: .bottom) {
+                if hasRibbons {
+                    PassportRibbons(marks: bookmarks, current: opened ? page : nil, drop: Self.ribbonDrop) { turn(to: $0, last: last) }
+                        .frame(width: pageWidth - 28, alignment: .trailing)
+                        .offset(y: Self.ribbonDrop)
+                }
+            }
             // Closed, it lies in the hand and leans with it.
             .rotation3DEffect(.degrees(closed ? tilt.x * 6 : 0), axis: (x: 0, y: 1, z: 0), perspective: 0.5)
             .rotation3DEffect(.degrees(closed ? -tilt.y * 5 : 0), axis: (x: 1, y: 0, z: 0), perspective: 0.5)
@@ -145,6 +157,7 @@ struct PassportBook: View {
                 }
             }
             .id(book.passport.map(\.id) + [theme.rawValue])
+            .padding(.bottom, hasRibbons ? Self.ribbonDrop - 6 : 0)
 
             VStack(spacing: 8) {
                 PageMarks(count: last + 2, current: position)
@@ -178,9 +191,45 @@ struct PassportBook: View {
 
     private var busy: Bool { coverMoving || moving != nil }
 
+    private var bookmarks: PassportBookmarks { PassportBookmarks(passport: book.passport, perPage: Self.perPage) }
+    private var hasRibbons: Bool { bookmarks.recent != nil }
+    /// How far the ribbons hang below the book.
+    static let ribbonDrop: CGFloat = 40
+
+    /// Straight to a page, from a ribbon: one leaf lifts away and the page is there beneath it.
+    private func turn(to target: Int, last: Int) {
+        guard !busy else { return }
+        let target = min(max(target, 0), last)
+        if !opened {
+            savedPage = target
+            forward(last: last)
+        } else if target > page {
+            moving = page
+            landing = target
+            angle = 0
+            withAnimation(Self.lift) { angle = 90 } completion: {
+                page = target
+                savedPage = target
+                moving = nil
+                landing = nil
+            }
+        } else if target < page {
+            // The page comes back down over the one being read.
+            moving = target
+            angle = 90
+            withAnimation(Self.lift) { angle = 0 } completion: {
+                page = target
+                savedPage = target
+                moving = nil
+            }
+        }
+    }
+
     private func forward(last: Int) {
         guard !busy else { return }
         if !opened {
+            // Opens where it was left.
+            page = PassportBookmarks.restored(savedPage, last: last)
             coverMoving = true
             coverAngle = 0
             withAnimation(Self.swing) {
@@ -195,6 +244,7 @@ struct PassportBook: View {
             angle = 0
             withAnimation(Self.lift) { angle = 90 } completion: {
                 page += 1
+                savedPage = page
                 moving = nil
             }
         }
@@ -207,6 +257,7 @@ struct PassportBook: View {
             angle = 90
             withAnimation(Self.lift) { angle = 0 } completion: {
                 page -= 1
+                savedPage = page
                 moving = nil
             }
         } else {
@@ -229,6 +280,7 @@ struct PassportBook: View {
         coverAngle = 0
         page = 0
         moving = nil
+        landing = nil
         angle = 0
         open = 0
     }
@@ -326,6 +378,94 @@ private struct LiftingPage: View, Animatable {
             .rotation3DEffect(.degrees(-angle), axis: (x: 1, y: 0, z: 0), anchor: .top, perspective: 0.35)
             .opacity(angle > 80 ? (90 - angle) / 10 : 1)
             .shadow(color: .black.opacity(shade * 0.7), radius: 10, y: 8)
+    }
+}
+
+/// Silk ribbons hanging from the bottom of the book: the latest stamps, a year, a country.
+/// The ribbon for the page being read hangs a little lower.
+private struct PassportRibbons: View {
+    let marks: PassportBookmarks
+    /// The open page, nil while the book is shut.
+    let current: Int?
+    let drop: CGFloat
+    let onTurn: (Int) -> Void
+
+    private static let gold = Color(red: 0.80, green: 0.62, blue: 0.30)
+    private static let cinnabar = Color(red: 0.66, green: 0.16, blue: 0.14)
+    private static let ink = Color(red: 0.16, green: 0.24, blue: 0.40)
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 6) {
+            if let recent = marks.recent {
+                Button { onTurn(recent) } label: {
+                    ribbon(String(localized: "最近", bundle: .appLanguage), color: Self.gold, here: current == recent)
+                }
+                .accessibilityLabel(Text("最近"))
+            }
+            if marks.years.count > 1 {
+                Menu {
+                    ForEach(marks.years, id: \.key) { mark in
+                        Button(mark.key) { onTurn(mark.page) }
+                    }
+                } label: {
+                    ribbon(String(localized: "年份", bundle: .appLanguage), color: Self.cinnabar,
+                           here: current.map { page in marks.years.contains { $0.page == page } } ?? false)
+                }
+            }
+            if marks.countries.count > 1 {
+                Menu {
+                    ForEach(marks.countries, id: \.key) { mark in
+                        Button {
+                            onTurn(mark.page)
+                        } label: {
+                            Text(verbatim: "\(String.flag(for: mark.key))  \(WorldInsights.countryName(code: mark.key, fallback: mark.key))")
+                        }
+                    }
+                } label: {
+                    ribbon(String(localized: "国家", bundle: .appLanguage), color: Self.ink,
+                           here: current.map { page in marks.countries.contains { $0.page == page } } ?? false)
+                }
+            }
+        }
+        .buttonStyle(.plain)
+        .animation(.spring(response: 0.4, dampingFraction: 0.7), value: current)
+    }
+
+    /// A length of silk, cut with a swallowtail; its top tucked under the pages.
+    private func ribbon(_ label: String, color: Color, here: Bool) -> some View {
+        let tucked: CGFloat = 20
+        return Text(verbatim: label)
+            .font(.caption2.weight(.semibold))
+            .foregroundStyle(.white.opacity(0.92))
+            .lineLimit(1)
+            .padding(.horizontal, 8)
+            .padding(.top, tucked + 11)
+            .frame(minWidth: 32)
+            .frame(height: tucked + drop + (here ? 4 : 0), alignment: .top)
+            .background {
+                Swallowtail()
+                    .fill(LinearGradient(colors: [color.mix(with: .black, by: 0.25), color, color.mix(with: .white, by: 0.08)],
+                                         startPoint: .leading, endPoint: .trailing))
+                    .shadow(color: .black.opacity(0.3), radius: 2, y: 1)
+            }
+            .contentShape(Swallowtail())
+            .offset(y: -tucked)
+            .frame(height: drop + 4, alignment: .top)
+    }
+}
+
+/// A ribbon's end, a notch cut up into it.
+private struct Swallowtail: Shape {
+    func path(in rect: CGRect) -> Path {
+        let notch = min(rect.width * 0.35, 7)
+        var path = Path()
+        path.move(to: CGPoint(x: rect.minX, y: rect.minY))
+        path.addLine(to: CGPoint(x: rect.maxX, y: rect.minY))
+        path.addLine(to: CGPoint(x: rect.maxX, y: rect.maxY))
+        path.addLine(to: CGPoint(x: rect.midX, y: rect.maxY - notch))
+        path.addLine(to: CGPoint(x: rect.minX, y: rect.maxY))
+        path.closeSubpath()
+        return path
     }
 }
 
