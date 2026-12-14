@@ -103,7 +103,7 @@ struct StatsView: View {
                 .padding(.horizontal)
                 .padding(.bottom, 24)
             }
-            .navigationTitle("统计")
+            .tabTitle("统计")
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     ProfileToolbarButton(showingSettings: $showingSettings)

@@ -94,7 +94,7 @@ struct TripsView: View {
                 .padding(.horizontal)
                 .padding(.bottom, 24)
             }
-            .navigationTitle("旅程")
+            .tabTitle("旅程")
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Menu("新建", systemImage: "plus") {

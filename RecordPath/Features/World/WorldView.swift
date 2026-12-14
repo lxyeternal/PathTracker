@@ -95,11 +95,7 @@ struct WorldView: View {
             }
             .sensoryFeedback(.impact(weight: .light), trigger: showingMap) { _, open in open }
             .scrollIndicators(.hidden)
-            .navigationTitle("足迹")
-            .navigationBarTitleDisplayMode(.inline)
-            // A bar the colour of the sky, so the title reads white and nothing shows its edge.
-            .toolbarBackground(Color.black, for: .navigationBar)
-            .toolbarBackground(.visible, for: .navigationBar)
+            .tabTitle("足迹")
             .toolbarColorScheme(.dark, for: .navigationBar)
             .modifier(FootprintSearch(text: $search, active: $searching))
             .navigationDestination(for: PlaceVisits.self) { PlaceVisitsView(place: $0) }
@@ -109,17 +105,6 @@ struct WorldView: View {
                 }
             }
             .toolbar {
-                // The title sits in the bar, on the same line as the buttons; the bar's own
-                // centred title is left empty.
-                ToolbarItem(placement: .principal) { Color.clear.frame(width: 1, height: 1) }
-                ToolbarItem(placement: .topBarLeading) {
-                    Text("足迹")
-                        .font(.system(size: 28, weight: .bold))
-                        .foregroundStyle(.white)
-                        .fixedSize()
-                        .accessibilityAddTraits(.isHeader)
-                }
-                .sharedBackgroundVisibility(.hidden)
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("搜索", systemImage: "magnifyingglass") { searching = true }
                 }
