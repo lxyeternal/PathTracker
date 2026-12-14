@@ -107,6 +107,8 @@ final class AppServices {
         }
         // Launched with -photoSpreadSample: yesterday's places with one, two, three and six photos.
         if ProcessInfo.processInfo.arguments.contains("-photoSpreadSample") { DemoData.photoSpread(in: container.mainContext) }
+        // Launched with -stampPhotoSample: a photo on the first day in each country abroad, for the stamp pages.
+        if ProcessInfo.processInfo.arguments.contains("-stampPhotoSample") { DemoData.stampPhotos(in: container.mainContext) }
         // Launched with -sampleVisas: a passport and a few visas, for the wallet's screenshots.
         if ProcessInfo.processInfo.arguments.contains("-sampleVisas") { TravelDocuments.shared.loadSamples() }
         // Launched with -blindBoxSample: a kept ticket reached, to try the arrival.

@@ -119,6 +119,34 @@ enum DemoData {
         try? context.save()
     }
 
+    /// A photo posted at the first place in each country abroad, so a passport stamp's page
+    /// has a picture from its first day.
+    @MainActor
+    static func stampPhotos(in context: ModelContext) {
+        let stays = (try? context.fetch(FetchDescriptor<Stay>(sortBy: [SortDescriptor(\.arrival)]))) ?? []
+        var seen: Set<String> = ["CN"]
+        for stay in stays {
+            guard let code = stay.countryCode, seen.insert(code).inserted, (stay.photos ?? []).isEmpty else { continue }
+            let size = CGSize(width: 1200, height: 900)
+            let hue = CGFloat(StampSeed.of(code) % 360) / 360
+            let image = UIGraphicsImageRenderer(size: size).image { context in
+                let colors = [UIColor(hue: hue, saturation: 0.55, brightness: 0.85, alpha: 1).cgColor,
+                              UIColor(hue: hue + 0.12, saturation: 0.7, brightness: 0.45, alpha: 1).cgColor]
+                let gradient = CGGradient(colorsSpace: nil, colors: colors as CFArray, locations: [0, 1])!
+                context.cgContext.drawLinearGradient(gradient, start: .zero, end: CGPoint(x: 0, y: size.height), options: [])
+                UIColor.white.withAlphaComponent(0.4).setFill()
+                UIBezierPath(ovalIn: CGRect(x: size.width * 0.62, y: size.height * 0.14, width: 220, height: 220)).fill()
+                UIColor.black.withAlphaComponent(0.3).setFill()
+                UIBezierPath(rect: CGRect(x: 0, y: size.height * 0.7, width: size.width, height: size.height * 0.3)).fill()
+            }
+            guard let data = image.jpegData(compressionQuality: 0.8) else { continue }
+            let photo = TripPhoto(imageData: data, takenAt: stay.arrival.addingTimeInterval(600), coordinate: stay.coordinate)
+            photo.stay = stay
+            context.insert(photo)
+        }
+        try? context.save()
+    }
+
     @MainActor
     static func generate(in context: ModelContext) {
         try? context.delete(model: TrackChunk.self)

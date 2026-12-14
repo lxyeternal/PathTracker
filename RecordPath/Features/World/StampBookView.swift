@@ -78,6 +78,8 @@ struct StampBookView: View {
     @State private var showProvince: Province?
     @State private var openCountry: CountrySummary?
     @State private var openStamp: Stamp?
+    /// A stamp opened onto the day it was pressed.
+    @State private var memory: Stamp?
     @State private var showCity: CityRoute?
     @State private var showDay: DayRoute?
     @State private var shareImage: UIImage?
@@ -184,6 +186,7 @@ struct StampBookView: View {
             .presentationDetents([.height(388)])
         }
         .navigationDestination(item: $showCity) { CityDetailView(route: $0) }
+        .navigationDestination(item: $memory) { StampMemoryPage(stamp: $0, passport: passportBook.passport) }
         .navigationDestination(item: $showDay) { DayPage(day: $0.day) }
         .task(id: insights.provinces.count + insights.countries.count) { renderShareImage() }
     }
@@ -198,7 +201,7 @@ struct StampBookView: View {
         } else {
             StampTally(count: book.cities.count, title: "收集的城市章",
                        detail: String(localized: "\(Set(book.cities.compactMap(\.countryCode)).count) 个国家和地区", bundle: .appLanguage))
-            CityStampWall(book: book) { openStamp = $0 }
+            CityStampWall(book: book) { memory = $0 }
                 .padding(.top, 6)
         }
     }
@@ -220,7 +223,15 @@ struct StampBookView: View {
         VStack(alignment: .leading, spacing: 18) {
             ProvinceSealHeader(count: insights.provinces.count, total: Province.all.count,
                                cities: Set(insights.provinces.values.flatMap { $0.cities.keys }).count)
-            ProvinceTileMap(insights: insights, animates: true, night: true) { openProvince = $0 }
+            // A pressed seal opens its day; one still waiting says what it's waiting for.
+            ProvinceTileMap(insights: insights, animates: true, night: true) { province in
+                if let visit = insights.provinces[province.id] {
+                    memory = book.provinces.first { $0.provinceID == province.id }
+                        ?? Stamp(id: "province.\(province.id)", kind: .province, date: visit.firstVisit, countryCode: "CN", provinceID: province.id)
+                } else {
+                    openProvince = province
+                }
+            }
                 .padding(16)
                 .background(.background.secondary, in: .rect(cornerRadius: 16, style: .continuous))
             if !litProvinces.isEmpty {
@@ -276,7 +287,7 @@ struct StampBookView: View {
     private var world: some View {
         VStack(alignment: .leading, spacing: 18) {
             PassportBook(book: passportBook) { stamp in
-                openCountry = summaries.world.countries.first { $0.code == stamp.countryCode }
+                memory = StampMemory.opening(stamp, passport: passportBook.passport)
             }
             WorldStampMap(visited: mapCountries, countries: summaries.world.countries,
                           cities: mapCountries == insights.countries ? book.cities : [], continentsVisited: insights.continentsVisited) { openCountry = $0 }
