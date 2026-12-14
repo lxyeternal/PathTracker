@@ -119,6 +119,40 @@ enum DemoData {
         try? context.save()
     }
 
+    /// Photos posted on the sample trip's days, one, two, three and six, so its album shows
+    /// each way a day's photos are laid out.
+    @MainActor
+    static func tripPhotoSpread(in context: ModelContext) {
+        let marker = "🗻"
+        guard let trip = (try? context.fetch(FetchDescriptor<Trip>(predicate: #Predicate { $0.coverEmoji == marker })))?.first,
+              (trip.photos ?? []).isEmpty else { return }
+        let stays = (try? context.fetch(FetchDescriptor<Stay>())) ?? []
+        let days = TripAlbum.days(of: trip.interval, stays: stays)
+        let skies: [(UIColor, UIColor)] = [(.systemTeal, .systemIndigo), (.systemOrange, .systemPink), (.systemMint, .systemBlue),
+                                           (.systemYellow, .systemRed), (.systemPurple, .systemBlue), (.systemGreen, .systemTeal)]
+        for (day, count) in zip(days, [1, 2, 3, 6]) {
+            guard let place = day.places.last(where: { $0.arrival >= day.interval.start }) ?? day.places.first else { continue }
+            for index in 0..<count {
+                let colours = skies[(index + count + 2) % skies.count]
+                let size = index % 2 == 0 ? CGSize(width: 1200, height: 900) : CGSize(width: 900, height: 1200)
+                let image = UIGraphicsImageRenderer(size: size).image { context in
+                    let gradient = CGGradient(colorsSpace: nil, colors: [colours.0.cgColor, colours.1.cgColor] as CFArray, locations: [0, 1])!
+                    context.cgContext.drawLinearGradient(gradient, start: .zero, end: CGPoint(x: size.width, y: size.height), options: [])
+                    UIColor.white.withAlphaComponent(0.35).setFill()
+                    UIBezierPath(ovalIn: CGRect(x: size.width * 0.2, y: size.height * 0.2, width: size.width * 0.2, height: size.width * 0.2)).fill()
+                    UIColor.black.withAlphaComponent(0.25).setFill()
+                    UIBezierPath(rect: CGRect(x: 0, y: size.height * 0.7, width: size.width, height: size.height * 0.3)).fill()
+                }
+                guard let data = image.jpegData(compressionQuality: 0.8) else { continue }
+                let taken = max(place.arrival, day.interval.start).addingTimeInterval(Double(index) * 300)
+                let photo = TripPhoto(imageData: data, takenAt: taken, coordinate: place.coordinate)
+                photo.trip = trip
+                context.insert(photo)
+            }
+        }
+        try? context.save()
+    }
+
     /// A photo posted at the first place in each country abroad, so a passport stamp's page
     /// has a picture from its first day.
     @MainActor
