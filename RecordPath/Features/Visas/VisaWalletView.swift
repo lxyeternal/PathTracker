@@ -686,6 +686,7 @@ struct VisaEditor: View {
                 }
             }
             .navigationTitle(TravelDocuments.shared.all.contains { $0.id == document.id } ? "编辑" : "添加")
+            .solidSheetBarWhenScrolled()
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {

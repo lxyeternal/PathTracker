@@ -600,6 +600,7 @@ struct EditTripSheet: View {
                 }
             }
             .navigationTitle("编辑旅程")
+            .solidSheetBarWhenScrolled()
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {

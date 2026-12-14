@@ -226,6 +226,7 @@ struct PortraitSheet: View {
                 .padding()
             }
             .navigationTitle("旅人画像")
+            .solidSheetBarWhenScrolled()
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {

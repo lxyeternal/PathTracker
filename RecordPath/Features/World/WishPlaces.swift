@@ -289,6 +289,7 @@ struct WishPlaceSearch: View {
             .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: Text("城市、景点、地名"))
             .onChange(of: query) { _, text in completer.search(text) }
             .navigationTitle("添加想去的地方")
+            .solidSheetBarWhenScrolled()
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {

@@ -56,6 +56,7 @@ struct SettingsView: View {
                 #endif
             }
             .navigationTitle("设置")
+            .solidSheetBarWhenScrolled()
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
@@ -359,6 +360,7 @@ struct SettingsView: View {
                     photosSection
                 }
                 .navigationTitle("隐私")
+                .solidSheetBarWhenScrolled()
                 .navigationBarTitleDisplayMode(.inline)
             } label: {
                 Label("隐私", systemImage: "eye.slash")
@@ -366,6 +368,7 @@ struct SettingsView: View {
             CardLinkRow {
                 CardForm(iconRows: true) { dataSection }
                     .navigationTitle("数据管理")
+                    .solidSheetBarWhenScrolled()
                     .navigationBarTitleDisplayMode(.inline)
             } label: {
                 Label("数据管理", systemImage: "externaldrive")

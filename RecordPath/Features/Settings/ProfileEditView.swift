@@ -27,6 +27,7 @@ struct ProfileEditView: View {
             appleSection
         }
         .navigationTitle("个人资料")
+        .solidSheetBarWhenScrolled()
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .confirmationAction) {

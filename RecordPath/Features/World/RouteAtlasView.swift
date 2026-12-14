@@ -427,6 +427,7 @@ struct RoutePlacePicker: View {
                 }
             }
             .navigationTitle("选择地点")
+            .solidSheetBarWhenScrolled()
             .navigationBarTitleDisplayMode(.inline)
             .searchable(text: $search, placement: .navigationBarDrawer(displayMode: .always), prompt: "搜索国家、省份或城市")
             .toolbar {
@@ -589,6 +590,7 @@ struct RouteRangeSheet: View {
                 }
             }
             .navigationTitle("自选时间")
+            .solidSheetBarWhenScrolled()
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {

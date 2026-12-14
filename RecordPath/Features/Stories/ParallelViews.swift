@@ -278,6 +278,7 @@ struct ParallelPrivacyView: View {
     var body: some View {
         ScrollView { ParallelPrivacyText().padding(24) }
             .navigationTitle("共享了什么")
+            .solidSheetBarWhenScrolled()
             .navigationBarTitleDisplayMode(.inline)
     }
 }

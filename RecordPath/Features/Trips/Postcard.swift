@@ -725,6 +725,7 @@ struct PostcardSheet: View {
             }
             .scrollDismissesKeyboard(.interactively)
             .navigationTitle("旅行明信片")
+            .solidSheetBarWhenScrolled()
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {

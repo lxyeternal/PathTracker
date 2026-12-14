@@ -45,6 +45,7 @@ struct PrivacyPolicyView: View {
             .padding()
         }
         .navigationTitle("隐私政策")
+        .solidSheetBarWhenScrolled()
         .navigationBarTitleDisplayMode(.inline)
     }
 

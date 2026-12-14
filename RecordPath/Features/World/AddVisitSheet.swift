@@ -77,6 +77,7 @@ struct AddVisitSheet: View {
             .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: Text("城市、景点、地名"))
             .onChange(of: query) { _, text in completer.search(text) }
             .navigationTitle("添加去过的地方")
+            .solidSheetBarWhenScrolled()
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -100,6 +101,7 @@ struct AddVisitSheet: View {
                     }
                 }
                 .navigationTitle("添加去过的地方")
+                .solidSheetBarWhenScrolled()
                 .navigationBarTitleDisplayMode(.inline)
             }
             .alert("没能找到这个地方", isPresented: $failed) {

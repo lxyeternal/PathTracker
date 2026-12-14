@@ -489,6 +489,7 @@ struct NewTripSheet: View {
                 }
             }
             .navigationTitle("新旅程")
+            .solidSheetBarWhenScrolled()
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {

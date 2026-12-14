@@ -62,6 +62,7 @@ struct RailSnapSheet: View {
                     .frame(maxWidth: .infinity)
             }
             .navigationTitle("对齐到地铁线路")
+            .solidSheetBarWhenScrolled()
             .task { loadLater() }
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

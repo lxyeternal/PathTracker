@@ -48,6 +48,7 @@ struct PostComposer: View {
                 .padding()
             }
             .navigationTitle("记下这一刻")
+            .solidSheetBarWhenScrolled()
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {

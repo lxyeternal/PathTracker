@@ -55,6 +55,7 @@ struct SplitMoveSheet: View {
             }
             .background(Color(uiColor: .systemGroupedBackground))
             .navigationTitle("拆分路线")
+            .solidSheetBarWhenScrolled()
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {

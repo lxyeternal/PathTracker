@@ -88,9 +88,12 @@ struct MoveDetailView: View {
             .labelStyle(CardLabelStyle())
             .buttonStyle(CardRowButtonStyle())
             .navigationBarTitleDisplayMode(.inline)
+            // Once the figures have gone up under the bar, the bar says what this was.
+            .scrolledTitle("\(mode.title) · \(Format.distance(move.distance))", after: 330, ground: Color(.systemBackground))
             .toolbar {
-                // Nothing here waits to be confirmed, so a quiet close and not a bright tick over the map.
-                ToolbarItem(placement: .topBarTrailing) {
+                // Nothing here waits to be confirmed, so a quiet close and not a bright tick over the
+                // map, on the left as on every other sheet.
+                ToolbarItem(placement: .cancellationAction) {
                     Button("关闭", systemImage: "xmark") { dismiss() }
                 }
             }

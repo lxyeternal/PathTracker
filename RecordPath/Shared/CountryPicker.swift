@@ -144,6 +144,7 @@ private struct CountryList: View {
         .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "搜索国家或地区")
         .autocorrectionDisabled()
         .navigationTitle(title)
+        .solidSheetBarWhenScrolled()
         .navigationBarTitleDisplayMode(.inline)
     }
 

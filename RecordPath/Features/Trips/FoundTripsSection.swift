@@ -227,6 +227,7 @@ private struct AllFoundTrips: View {
                 }
             }
             .navigationTitle("找到的旅行")
+            .solidSheetBarWhenScrolled()
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {

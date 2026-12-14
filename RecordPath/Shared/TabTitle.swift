@@ -27,14 +27,16 @@ extension View {
     /// For an inner page that writes its own name large on the page: the bar stays empty at
     /// the top, and once that name has scrolled up under the bar, it fades into the bar on a
     /// solid black ground.
-    func scrolledTitle(_ title: String, after: CGFloat) -> some View {
-        modifier(ScrolledTitle(title: title, after: after))
+    /// `ground` is the bar's colour once it shows: black on a page, the sheet's grey in a sheet.
+    func scrolledTitle(_ title: String, after: CGFloat, ground: Color = .black) -> some View {
+        modifier(ScrolledTitle(title: title, after: after, ground: ground))
     }
 }
 
 private struct ScrolledTitle: ViewModifier {
     let title: String
     let after: CGFloat
+    let ground: Color
     @State private var named = false
 
     func body(content: Content) -> some View {
@@ -44,7 +46,7 @@ private struct ScrolledTitle: ViewModifier {
             }
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
-            .toolbarBackground(Color.black, for: .navigationBar)
+            .toolbarBackground(ground, for: .navigationBar)
             .toolbarBackground(named ? .visible : .hidden, for: .navigationBar)
             .toolbar {
                 ToolbarItem(placement: .principal) {
@@ -64,5 +66,13 @@ extension View {
     /// the top and turns solid black once something runs behind its title.
     func solidBarWhenScrolled() -> some View {
         toolbarBackground(Color.black, for: .navigationBar)
+    }
+}
+
+extension View {
+    /// The same for a page in a sheet: the bar takes the sheet's own grey once the page scrolls
+    /// up under it, so no row shows through the title.
+    func solidSheetBarWhenScrolled() -> some View {
+        toolbarBackground(Color(.systemBackground), for: .navigationBar)
     }
 }

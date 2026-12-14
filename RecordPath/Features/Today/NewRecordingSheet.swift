@@ -48,6 +48,7 @@ struct NewRecordingSheet: View {
                 }
             }
             .navigationTitle("开始记录")
+            .solidSheetBarWhenScrolled()
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {

@@ -150,6 +150,8 @@ struct StayDetailView: View {
             .sheet(isPresented: $composing, onDismiss: lookAgain) { PostComposer(stay: stay) }
             .fullScreenCover(item: $pagerStart) { PhotoPager(photos: posted, selection: $0.id) }
             .navigationBarTitleDisplayMode(.inline)
+            // Once the place's name has gone up under the bar, the bar takes it.
+            .scrolledTitle(stay.displayName, after: 330, ground: Color(.systemBackground))
             .toolbar {
                 if isEditing {
                     ToolbarItem(placement: .cancellationAction) {
