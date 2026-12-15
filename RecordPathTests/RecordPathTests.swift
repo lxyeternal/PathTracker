@@ -2397,3 +2397,40 @@ struct TripPromptTests {
         #expect(CityName.readable("อ.ถลาง", at: CLLocation(latitude: 16.0, longitude: 103.0)) == "อ.ถลาง")
     }
 }
+
+struct DrawnRouteTests {
+    private let start = Date(timeIntervalSince1970: 1_800_000_000)
+
+    @Test func aStraightWayIsPointedTimedAndToldFromARecording() {
+        let a = CLLocationCoordinate2D(latitude: 30.66, longitude: 104.06)
+        let b = CLLocationCoordinate2D(latitude: 30.57, longitude: 103.95)
+        let path = DrawnRoute.straight(from: a, to: b)
+        let points = DrawnRoute.points(along: path, start: start, end: start.addingTimeInterval(1_800))
+        #expect(points.count > 10)
+        #expect(points.first?.timestamp == start)
+        #expect(abs((points.last?.timestamp.timeIntervalSince(start) ?? 0) - 1_800) < 1)
+        #expect(abs(TrackPoint.distance(of: points) - path.distance) < 1)
+        // The marker survives being saved and read back.
+        let chunk = TrackChunk(points: points, mode: .automotive, tripID: nil)
+        #expect(DrawnRoute.isDrawn(chunk))
+        #expect(ManualModes.isMarked(chunk))
+        #expect(Move(chunks: [chunk]).isDrawn)
+        // Not counted among the roads travelled.
+        #expect(AtlasLine(chunk) == nil)
+        let recorded = TrackChunk(points: (0..<20).map { point(30.6 + Double($0) * 0.001, 104.0, Double($0) * 10) }, mode: .walking, tripID: nil)
+        #expect(!DrawnRoute.isDrawn(recorded))
+        #expect(AtlasLine(recorded) != nil)
+    }
+
+    @Test func timesThatCantBeRightAreCalledOut() {
+        #expect(DrawnRoute.isTooFast(distance: 10_000, seconds: 600, mode: .walking))
+        #expect(!DrawnRoute.isTooFast(distance: 10_000, seconds: 600, mode: .automotive))
+        #expect(!DrawnRoute.isTooFast(distance: 1_000_000, seconds: 7_200, mode: .flying))
+    }
+
+    @Test func aFirstGuessAtTheWayFollowsDistanceAndPace() {
+        #expect(AddRouteSheet.likelyMode(distance: 800, seconds: 900) == .walking)
+        #expect(AddRouteSheet.likelyMode(distance: 25_000, seconds: 1_800) == .automotive)
+        #expect(AddRouteSheet.likelyMode(distance: 1_200_000, seconds: 7_200) == .flying)
+    }
+}

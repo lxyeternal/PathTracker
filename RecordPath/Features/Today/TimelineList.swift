@@ -10,6 +10,8 @@ struct TimelineList: View {
     var newestFirst = false
     var onSelect: (Stay) -> Void
     var onSelectMove: (MoveSelection) -> Void = { _ in }
+    /// Between two places with nothing recorded: put in the way by hand, from the first to the second.
+    var onFillGap: ((Stay, Stay) -> Void)?
     /// Each entry's top and bottom in the named space, so the page can tell which is being read.
     var space: String?
     var onFrame: (String, ClosedRange<CGFloat>) -> Void = { _, _ in }
@@ -19,7 +21,14 @@ struct TimelineList: View {
             ForEach(Array(entries.enumerated()), id: \.element.id) { index, entry in
                 switch entry {
                 case .stay(let stay, let rest):
-                    if index > 0, case .stay = entries[index - 1] { GapConnector() }
+                    if index > 0, case .stay(let other, let otherRest) = entries[index - 1] {
+                        // Earlier and later, whichever way round the page reads.
+                        let earlier = newestFirst ? stay : (otherRest.last ?? other)
+                        let later = newestFirst ? other : stay
+                        GapConnector(onFill: onFillGap.flatMap { fill in
+                            earlier.location.distance(from: later.location) > 150 ? { fill(earlier, later) } : nil
+                        })
+                    }
                     // Not a Button: the photos inside the card take their own taps.
                     StayRow(stay: stay, rest: rest, showsCity: stay.city != neighbourStay(before: index)?.city,
                             day: day, isFirst: index == 0, isLast: index == entries.count - 1)
@@ -353,7 +362,7 @@ private struct MoveRow: View {
     var body: some View {
         HStack(spacing: 0) {
             // The way travelled is where the line is brightest.
-            RailLine(color: Rail.light.opacity(0.85), width: 2.5, dashed: move.mode == .subway, fadesIn: isFirst, fadesOut: isLast)
+            RailLine(color: Rail.light.opacity(0.85), width: 2.5, dashed: move.mode == .subway || move.isDrawn, fadesIn: isFirst, fadesOut: isLast)
             HStack(spacing: 7) {
                 Image(systemName: move.mode.symbol)
                     .font(.caption.weight(.semibold))
@@ -388,14 +397,33 @@ private struct MoveRow: View {
     }
 }
 
-/// Between two places with no recorded travel: the line continues, dotted.
+/// Between two places with no recorded travel: the line continues, dotted, and where the two
+/// are apart the way can be put in by hand.
 private struct GapConnector: View {
+    var onFill: (() -> Void)?
+
     var body: some View {
-        HStack(spacing: 0) {
-            RailLine(dashed: true)
-            Spacer()
+        if let onFill {
+            Button(action: onFill) {
+                HStack(spacing: 0) {
+                    RailLine(dashed: true)
+                    Label("补一段路", systemImage: "plus")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .padding(.leading, Rail.beforeText)
+                    Spacer()
+                }
+                .frame(height: 36)
+                .contentShape(.rect)
+            }
+            .buttonStyle(PressableStyle())
+        } else {
+            HStack(spacing: 0) {
+                RailLine(dashed: true)
+                Spacer()
+            }
+            .frame(height: 14)
         }
-        .frame(height: 14)
     }
 }
 

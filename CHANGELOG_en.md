@@ -6,6 +6,12 @@ What changed in each version of Waytrace: what's new, what was adjusted and what
 
 ---
 
+## Next version
+
+**New**
+
+- Add a Route: put in a stretch that wasn't recorded. Where two places on the timeline have no route between them, "Add a Route" appears with the start, end and times filled in from those places; the plus beside the Timeline heading starts one from scratch. Set an end by tapping the map, picking a place from that day or searching. Walking, cycling and driving follow the roads; other ways, or when no route is found, are a straight line. You're told when the times don't fit the way of travel, or when something was already recorded then. Added routes are dashed on the map and count toward the day's and the trip's distance, but not toward Every Road.
+
 ## 1.1.6 · 2026-12-15
 
 **Changed**

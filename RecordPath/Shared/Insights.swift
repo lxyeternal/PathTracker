@@ -17,6 +17,8 @@ struct Move: Identifiable {
     var distance: Double { chunks.reduce(0) { $0 + $1.distance } }
     /// Time spent moving: a pause between two parts of one walk isn't part of it.
     var duration: TimeInterval { chunks.reduce(0) { $0 + max(0, $1.endDate.timeIntervalSince($1.startDate)) } }
+    /// Put in by hand, not recorded.
+    var isDrawn: Bool { !chunks.isEmpty && chunks.allSatisfy(DrawnRoute.isDrawn) }
 
     var mode: MovementMode {
         Dictionary(grouping: chunks, by: \.mode)

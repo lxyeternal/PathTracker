@@ -331,7 +331,7 @@ enum ManualModes {
     }
 
     static func isMarked(_ chunk: TrackChunk) -> Bool {
-        (UserDefaults.standard.dictionary(forKey: key) as? [String: Double])?[id(chunk)] != nil
+        (UserDefaults.standard.dictionary(forKey: key) as? [String: Double])?[id(chunk)] != nil || DrawnRoute.isDrawn(chunk)
     }
 
     private static func id(_ chunk: TrackChunk) -> String {

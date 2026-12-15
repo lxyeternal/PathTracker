@@ -171,7 +171,8 @@ struct AtlasLine: Sendable {
 
     init?(_ chunk: TrackChunk) {
         let points = chunk.points
-        guard points.count > 1 else { return nil }
+        // A way put in by hand is a guess at the roads, not roads travelled.
+        guard points.count > 1, !DrawnRoute.isDrawn(points) else { return nil }
         let levels = Self.tolerances.map { tolerance in
             points.simplified(tolerance: tolerance).map { point -> SIMD2<Float> in
                 let c = point.coordinate.onMap

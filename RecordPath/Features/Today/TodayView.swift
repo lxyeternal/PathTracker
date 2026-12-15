@@ -161,6 +161,8 @@ struct DayContentView: View {
     @State private var activity: DailyActivity?
     @State private var selectedStay: Stay?
     @State private var selectedMove: MoveSelection?
+    /// A way being put in by hand: between two places, or from scratch.
+    @State private var addingRoute: RouteGap?
     @State private var home: CLLocation?
     @Environment(\.modelContext) private var context
     @State private var showingFullMap = false
@@ -248,6 +250,7 @@ struct DayContentView: View {
                         timelineHeader
                         TimelineList(entries: newestFirst ? entries.reversed() : entries, day: day, newestFirst: newestFirst,
                                      onSelect: { selectedStay = $0 }, onSelectMove: { selectedMove = $0 },
+                                     onFillGap: { addingRoute = RouteGap(from: $0, to: $1) },
                                      space: Self.space, onFrame: { scroll.frames[$0] = $1 })
                             .id(photoAccess)
                         if let summary = eveningSummary(entries) { summaryLine(summary) }
@@ -291,6 +294,9 @@ struct DayContentView: View {
         }
         .sheet(item: $selectedMove) { selection in
             MoveDetailView(move: selection.move, from: selection.from, to: selection.to)
+        }
+        .sheet(item: $addingRoute) { gap in
+            AddRouteSheet(from: gap.from, to: gap.to, day: day, places: stays)
         }
         .fullScreenCover(isPresented: $showingFullMap) {
             DayMapScreen(title: Format.dayTitle(day), chunks: chunks, stays: stays,
@@ -511,6 +517,16 @@ struct DayContentView: View {
             Text("时间线").font(.title3.bold())
             Spacer()
             Button {
+                addingRoute = RouteGap(from: nil, to: nil)
+            } label: {
+                Image(systemName: "plus")
+                    .font(.subheadline.weight(.medium))
+                    .frame(width: 30, height: 30)
+                    .contentShape(.rect)
+            }
+            .tint(.secondary)
+            .accessibilityLabel("补一段路")
+            Button {
                 withAnimation(Theme.quick) { newestFirst.toggle() }
             } label: {
                 Label(newestFirst ? "最新在前" : "最早在前", systemImage: "arrow.up.arrow.down")
@@ -656,4 +672,11 @@ extension View {
     func keepsDaySwipe() -> some View {
         simultaneousGesture(DragGesture(minimumDistance: 5).onChanged { _ in DaySwipe.hold() })
     }
+}
+
+/// The places either side of a way to be put in by hand; either may be open.
+struct RouteGap: Identifiable {
+    let id = UUID()
+    let from: Stay?
+    let to: Stay?
 }
