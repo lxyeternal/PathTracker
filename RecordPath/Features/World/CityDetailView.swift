@@ -206,6 +206,11 @@ struct NightHero<MapView: View, Eyebrow: View>: View {
     let moved: Bool
     let onRecentre: () -> Void
     var accessory: AnyView?
+    /// Set before the title on its line, such as a country's flag.
+    var mark: String?
+    /// How much of the map's foot the words cover, so it frames above them. A whole country
+    /// may reach further down, where only its far edge lies under the fade.
+    var footInset: CGFloat = 130
     @ViewBuilder var map: MapView
     @ViewBuilder var eyebrow: Eyebrow
 
@@ -213,7 +218,7 @@ struct NightHero<MapView: View, Eyebrow: View>: View {
         ZStack(alignment: .bottomLeading) {
             map
                 .safeAreaPadding(.top, 90)
-                .safeAreaPadding(.bottom, 130)
+                .safeAreaPadding(.bottom, footInset)
                 .overlay(Color.black.opacity(0.2).allowsHitTesting(false))
 
             VStack(spacing: 0) {
@@ -227,11 +232,14 @@ struct NightHero<MapView: View, Eyebrow: View>: View {
             HStack(alignment: .bottom, spacing: 12) {
                 VStack(alignment: .leading, spacing: 4) {
                     eyebrow.font(.subheadline.weight(.semibold))
-                    Text(verbatim: title)
-                        .font(.system(size: 34, weight: .bold))
-                        .foregroundStyle(.white)
-                        .lineLimit(2)
-                        .minimumScaleFactor(0.7)
+                    HStack(alignment: .firstTextBaseline, spacing: 10) {
+                        if let mark { Text(verbatim: mark).font(.system(size: 32)).accessibilityHidden(true) }
+                        Text(verbatim: title)
+                            .font(.system(size: 34, weight: .bold))
+                            .foregroundStyle(.white)
+                            .lineLimit(2)
+                            .minimumScaleFactor(0.7)
+                    }
                     if !subtitle.isEmpty {
                         Text(verbatim: subtitle)
                             .font(.subheadline)

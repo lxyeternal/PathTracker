@@ -36,13 +36,13 @@ struct CountryDetailView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 30) {
                 NightHero(title: country.name, subtitle: NightSpan.text(from: country.firstVisit, to: country.lastVisit),
-                          recentreLabel: "回到这个国家", moved: moved, onRecentre: { recentre += 1 }) {
+                          recentreLabel: "回到这个国家", moved: moved, onRecentre: { recentre += 1 }, mark: country.flag, footInset: 70) {
                     CountryMap(code: country.code, stays: stays,
                                onSelect: { openedPlace = PlaceVisits.around($0, in: stays) },
                                onSelectCity: { openedCity = $0.city(among: cities) },
                                moved: $moved, recentre: recentre)
                 } eyebrow: {
-                    Text(verbatim: country.flag).font(.system(size: 40))
+                    EmptyView()
                 }
                 Group {
                     HStack(alignment: .top, spacing: 10) {

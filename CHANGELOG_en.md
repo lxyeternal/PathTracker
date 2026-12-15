@@ -17,6 +17,7 @@ What changed in each version of Waytrace: what's new, what was adjusted and what
 
 - The medium Today's Footprints widget adds your steps and how many places you went to; the medium Footprint Map adds how much you've explored.
 - Tapping a widget opens the page it's about: Today's widgets open Today, and Footprints and the map open the Footprints page.
+- Country pages: the flag sits beside the country's name instead of on a line of its own, and the map opens on the whole country, China included, rather than just the cities you went to.
 
 ## 1.1.6 · 2026-12-15
 

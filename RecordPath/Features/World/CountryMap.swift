@@ -211,11 +211,11 @@ struct CountryMap: View {
         }
         guard !ready else { return }
         ready = true
-        // A country drawn whole is framed on where you went: all of China for a weekend in
-        // Shanghai would leave the visit a speck.
+        // The whole of what's outlined, and every place; the places alone where there's no
+        // outline (a province, or India).
         let places = dots.map(\.coordinate)
-        let points = CountryBorders.drawnWhole.contains(code) && !places.isEmpty ? places : outline.flatMap { $0 } + places
-        if let region = Self.region(around: points) {
+        let points = outline.flatMap { $0 } + places
+        if let region = outline.isEmpty ? Self.region(around: points) : Self.region(fitting: points) {
             home = region
             position = .region(region)
             updateLabels(span: region.span)
@@ -245,6 +245,15 @@ struct CountryMap: View {
                 && abs($0.coordinate.longitude - region.center.longitude) <= region.span.longitudeDelta * 0.75
         }
         shown = MapDot.thinned(visible, cell: max(region.span.latitudeDelta / 22, 0.001), limit: 200)
+    }
+
+    /// A whole country: just its extent with a little room round it, since the labels sit inside it.
+    private static func region(fitting points: [CLLocationCoordinate2D]) -> MKCoordinateRegion? {
+        let lats = points.map(\.latitude), lons = points.map(\.longitude)
+        guard let minLat = lats.min(), let maxLat = lats.max(), let minLon = lons.min(), let maxLon = lons.max() else { return nil }
+        return MKCoordinateRegion(center: CLLocationCoordinate2D(latitude: (minLat + maxLat) / 2, longitude: (minLon + maxLon) / 2),
+                                  span: MKCoordinateSpan(latitudeDelta: min(max((maxLat - minLat) * 1.1, 0.08), 140),
+                                                         longitudeDelta: min(max((maxLon - minLon) * 1.18, 0.08), 300)))
     }
 
     private static func region(around points: [CLLocationCoordinate2D]) -> MKCoordinateRegion? {
