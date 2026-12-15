@@ -288,7 +288,18 @@ private struct TripDetailContent: View {
                             .font(.subheadline.weight(.medium))
                             .foregroundStyle(.white)
                             .lineLimit(1)
-                        Spacer(minLength: 0)
+                        Spacer(minLength: 8)
+                        // On the right, a place worth a lifetime says so, as it does on 足迹;
+                        // any other says how long, where there was a stay to measure.
+                        if MustSee.place(for: stay) != nil {
+                            MustSeeTag(compact: true)
+                        } else if let departure = stay.departure, !stay.isRecalled {
+                            Text(Format.duration(departure.timeIntervalSince(stay.arrival)))
+                                .font(.footnote)
+                                .monospacedDigit()
+                                .foregroundStyle(FootprintNight.secondary)
+                                .fixedSize()
+                        }
                     }
                     .padding(.vertical, 8)
                     .contentShape(.rect)

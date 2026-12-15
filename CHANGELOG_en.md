@@ -11,7 +11,8 @@ What changed in each version of Waytrace: what's new, what was adjusted and what
 **Changed**
 
 - The Today page's top is laid out anew: the date sits in the middle, with only the calendar and your profile on the right; replay moves to the map's lower right corner; and beside the distance, past a fine line, are your steps and visits. Starting a recording is still on the recording card below and under the plus on the Trips page.
-- Photos at a place on the timeline are back to a row of small squares: swipe sideways to see them all without opening each one. Each day's photos on a trip's page are back to a sideways row too.
+- Photos at a place on the timeline are back to a row of small squares: swipe sideways to see them all without opening each one. Each day's photos on a trip's page are back to a sideways row too, lined up with the day's timeline.
+- On a trip's page, each place in a day now has something on its right: how long you stayed, or, for places on the Worth a Lifetime lists such as Kiyomizu-dera or the Shibuya Crossing, the gold tag.
 
 **Fixed**
 
