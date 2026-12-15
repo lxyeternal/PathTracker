@@ -115,7 +115,7 @@ enum LifeFirsts {
         for stay in ordered {
             let counted = !passingThrough.contains(stay.persistentModelID)
             if counted, let code = stay.countryCode, countries.insert(code).inserted, code != homeCountry, homeCountry != nil {
-                let country = appLocale.localizedString(forRegionCode: code) ?? stay.country ?? code
+                let country = appLocale.regionName(code) ?? stay.country ?? code
                 let title = wentAbroad
                     ? String(localized: "第一次到\(country)", bundle: .appLanguage)
                     : String(localized: "第一次出国，去了\(country)", bundle: .appLanguage)
@@ -142,7 +142,7 @@ enum LifeFirsts {
         // A sight by its name, anywhere else by its town: a street number says nothing here.
         func point(_ stay: Stay) -> LifeExtremes.Point {
             let title = (stay.isLandmark ? stay.placeName : nil) ?? stay.customName ?? stay.city ?? stay.displayName
-            let country = stay.countryCode.map { appLocale.localizedString(forRegionCode: $0) ?? $0 } ?? stay.country ?? ""
+            let country = stay.countryCode.map { appLocale.regionName($0) ?? $0 } ?? stay.country ?? ""
             return LifeExtremes.Point(name: title, detail: "\(String.flag(for: stay.countryCode)) \(country)".trimmingCharacters(in: .whitespaces),
                                       latitude: stay.latitude, longitude: stay.longitude, date: stay.arrival)
         }

@@ -222,7 +222,7 @@ struct MilestoneProgress {
         func ordered(_ dates: [String: Date], name: (String) -> String?) -> [First] {
             dates.sorted { $0.value < $1.value }.map { First(date: $0.value, name: name($0.key)) }
         }
-        firsts[.countries] = ordered(countryFirst) { appLocale.localizedString(forRegionCode: $0) }
+        firsts[.countries] = ordered(countryFirst) { appLocale.regionName($0) }
         firsts[.provinces] = ordered(provinceFirst) { provinceNames[$0] }
         firsts[.cities] = ordered(cityFirst) { cityNamesByKey[$0] }
         firsts[.days] = days.filter { $0 <= Date() }.sorted().map { First(date: $0, name: nil) }

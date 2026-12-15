@@ -515,7 +515,7 @@ extension DemoData {
             stay.departure = hours.map { stay.arrival.addingTimeInterval($0 * 3600) }
             stay.city = city
             stay.countryCode = code
-            stay.country = Locale.current.localizedString(forRegionCode: code)
+            stay.country = Locale.current.regionName(code)
             stay.tagState = .tagged
             context.insert(stay)
         }

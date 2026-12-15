@@ -112,7 +112,7 @@ struct FootprintExplorer: View {
                                     .shadow(color: .black.opacity(0.4), radius: 4, y: 2)
                             }
                             .buttonStyle(PressableStyle())
-                            .accessibilityLabel(appLocale.localizedString(forRegionCode: flag.code) ?? flag.code)
+                            .accessibilityLabel(appLocale.regionName(flag.code) ?? flag.code)
                         }
                         .annotationTitles(.hidden)
                     }

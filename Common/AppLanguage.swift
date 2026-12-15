@@ -124,3 +124,23 @@ final class LanguageSettings {
         return Bundle(url: url) ?? .main
     }()
 }
+
+extension Locale {
+    /// A country or region's name as the app writes it. iOS calls China "中国大陆" (and
+    /// "China mainland"); the app says 中国, and Taiwan is 中国台湾. Hong Kong and Macao keep
+    /// their own names.
+    func regionName(_ code: String) -> String? {
+        let language = self.language.languageCode?.identifier ?? "en"
+        let traditional = self.language.script?.identifier == "Hant"
+            || ["TW", "HK", "MO"].contains(self.region?.identifier ?? "")
+        switch (code.uppercased(), language) {
+        case ("CN", "zh"): return traditional ? "中國" : "中国"
+        case ("CN", "ja"): return "中国"
+        case ("CN", _): return "China"
+        case ("TW", "zh"): return traditional ? "中國台灣" : "中国台湾"
+        case ("TW", "ja"): return "中国台湾"
+        case ("TW", _): return "Taiwan, China"
+        default: return localizedString(forRegionCode: code)
+        }
+    }
+}

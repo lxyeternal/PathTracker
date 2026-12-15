@@ -307,7 +307,7 @@ struct WorldInsights {
     }
 
     static func countryName(code: String, fallback: String?) -> String {
-        appLocale.localizedString(forRegionCode: code) ?? fallback ?? code
+        appLocale.regionName(code) ?? fallback ?? code
     }
 
     /// Groups stays within 150 m of each other; places visited at least three times. Cluster

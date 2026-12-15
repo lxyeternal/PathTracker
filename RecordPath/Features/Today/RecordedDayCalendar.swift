@@ -263,7 +263,7 @@ struct RecordedDayCalendar: View {
         if let trip { parts.append(trip.title) }
         switch first {
         case .country(let code):
-            parts.append(String(localized: "首次到访 \(appLocale.localizedString(forRegionCode: code) ?? code)", bundle: .appLanguage))
+            parts.append(String(localized: "首次到访 \(appLocale.regionName(code) ?? code)", bundle: .appLanguage))
         case .city(let name, _, _, _):
             parts.append(String(localized: "首次到访 \(name)", bundle: .appLanguage))
         case nil: break

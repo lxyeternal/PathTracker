@@ -109,7 +109,7 @@ struct Continent: Identifiable {
     let id: String
     let regions: [String]
 
-    var name: String { appLocale.localizedString(forRegionCode: id) ?? id }
+    var name: String { appLocale.regionName(id) ?? id }
 
     /// Antarctica and islands nobody lives on, which no one counts as a place they could visit.
     private static let uninhabited: Set<String> = ["AQ", "BV", "HM", "TF", "UM", "GS", "IO", "CP", "DG", "EA", "IC", "TA", "AC", "CQ", "XK"]

@@ -303,7 +303,7 @@ struct WorldStampMap: View {
                             .font(.system(size: 26))
                             .grayscale(1)
                             .opacity(0.3)
-                            .accessibilityLabel(appLocale.localizedString(forRegionCode: code) ?? code)
+                            .accessibilityLabel(appLocale.regionName(code) ?? code)
                             .accessibilityValue(String(localized: "还没去过", bundle: .appLanguage))
                     }
                 }

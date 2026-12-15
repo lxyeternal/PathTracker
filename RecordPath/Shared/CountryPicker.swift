@@ -107,7 +107,7 @@ struct CountryPickerRow: View {
                 if let current {
                     Text(verbatim: [current.flag, current.name].filter { !$0.isEmpty }.joined(separator: " "))
                 } else if !selection.isEmpty {
-                    Text(verbatim: "\(String.flag(for: selection)) \(appLocale.localizedString(forRegionCode: selection) ?? selection)")
+                    Text(verbatim: "\(String.flag(for: selection)) \(appLocale.regionName(selection) ?? selection)")
                 }
             }
         }

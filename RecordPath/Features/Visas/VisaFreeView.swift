@@ -214,7 +214,7 @@ struct VisaFreeView: View {
     }
 
     private func continentName(_ id: String) -> String {
-        appLocale.localizedString(forRegionCode: id) ?? id
+        appLocale.regionName(id) ?? id
     }
 }
 

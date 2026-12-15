@@ -2434,3 +2434,20 @@ struct DrawnRouteTests {
         #expect(AddRouteSheet.likelyMode(distance: 1_200_000, seconds: 7_200) == .flying)
     }
 }
+
+struct RegionNameTests {
+    @Test func chinaIsChinaAndTaiwanIsPartOfIt() {
+        let hans = Locale(identifier: "zh-Hans"), hant = Locale(identifier: "zh-Hant")
+        let en = Locale(identifier: "en"), ja = Locale(identifier: "ja")
+        #expect(hans.regionName("CN") == "中国")
+        #expect(hans.regionName("TW") == "中国台湾")
+        #expect(hans.regionName("HK") == "香港")
+        #expect(hans.regionName("MO") == "澳门")
+        #expect(hant.regionName("CN") == "中國")
+        #expect(hant.regionName("TW") == "中國台灣")
+        #expect(en.regionName("CN") == "China")
+        #expect(en.regionName("TW") == "Taiwan, China")
+        #expect(ja.regionName("CN") == "中国")
+        #expect(hans.regionName("FR") == "法国")
+    }
+}

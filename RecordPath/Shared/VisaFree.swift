@@ -15,7 +15,7 @@ enum VisaFree {
         let form: String?
 
         var id: String { to }
-        var name: String { appLocale.localizedString(forRegionCode: to) ?? to }
+        var name: String { appLocale.regionName(to) ?? to }
         var continent: String? { Locale.Region(to).continent?.identifier }
     }
 
@@ -52,7 +52,7 @@ enum VisaFree {
     /// the system gives as mainland China.
     static func passportName(_ code: String) -> String {
         if code == "CN" { return String(localized: "中国护照", bundle: .appLanguage) }
-        return String(localized: "\(appLocale.localizedString(forRegionCode: code) ?? code)护照", bundle: .appLanguage)
+        return String(localized: "\(appLocale.regionName(code) ?? code)护照", bundle: .appLanguage)
     }
 
     /// Continents in the order the list shows them, by their UN M49 codes.

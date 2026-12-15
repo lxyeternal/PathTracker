@@ -44,12 +44,12 @@ struct TravelDocument: Codable, Identifiable, Hashable {
 
     var countryName: String {
         if isSchengen { return String(localized: "申根区", bundle: .appLanguage) }
-        return appLocale.localizedString(forRegionCode: country) ?? country
+        return appLocale.regionName(country) ?? country
     }
 
     var englishName: String {
         if isSchengen { return "SCHENGEN STATES" }
-        return (Locale(identifier: "en").localizedString(forRegionCode: country) ?? country).uppercased()
+        return (Locale(identifier: "en").regionName(country) ?? country).uppercased()
     }
 
     var flag: String { isSchengen ? "🇪🇺" : String.flag(for: country) }

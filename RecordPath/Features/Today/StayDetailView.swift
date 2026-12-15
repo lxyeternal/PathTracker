@@ -318,7 +318,7 @@ struct StayDetailView: View {
         let style = Date.FormatStyle(locale: appLocale, timeZone: zone).month().day().weekday(.abbreviated)
         let thisYear = calendar.component(.year, from: stay.arrival) == calendar.component(.year, from: .now)
         var seen = Set([stay.displayName])
-        let place = [stay.city ?? stay.street, stay.country].compactMap { $0 }.filter { seen.insert($0).inserted }
+        let place = [stay.city ?? stay.street, stay.countryCode.flatMap { appLocale.regionName($0) } ?? stay.country].compactMap { $0 }.filter { seen.insert($0).inserted }
         return ([stay.arrival.formatted(thisYear ? style : style.year())] + place).joined(separator: " · ")
     }
 

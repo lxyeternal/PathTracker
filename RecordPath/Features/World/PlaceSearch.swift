@@ -292,7 +292,7 @@ struct PlaceVisitsView: View {
     /// the place is already called.
     private func address(_ stay: Stay) -> String {
         var seen = Set([place.name])
-        return [stay.city ?? stay.street, stay.country].compactMap { $0 }.filter { seen.insert($0).inserted }.joined(separator: " · ")
+        return [stay.city ?? stay.street, stay.countryCode.flatMap { appLocale.regionName($0) } ?? stay.country].compactMap { $0 }.filter { seen.insert($0).inserted }.joined(separator: " · ")
     }
 
     /// Every visit under its year, newest first; a long history folds after the first few.

@@ -53,7 +53,7 @@ struct CountryStampStyle {
     static func of(_ code: String) -> CountryStampStyle {
         let seed = StampSeed.of(code)
         let fallbackShapes: [StampShape] = [.rectangle, .rounded, .circle, .oval, .octagon, .hexagon, .ticket]
-        let english = Locale(identifier: "en").localizedString(forRegionCode: code)?.uppercased() ?? code
+        let english = Locale(identifier: "en").regionName(code)?.uppercased() ?? code
         if let curated = curated[code] {
             return CountryStampStyle(native: curated.0, ink: curated.1, shape: curated.2)
         }

@@ -38,7 +38,7 @@ enum Nationality {
         Locale.Region.isoRegions
             .map(\.identifier)
             .filter { $0.count == 2 && $0.allSatisfy(\.isLetter) }
-            .compactMap { code in appLocale.localizedString(forRegionCode: code).map { (code, $0) } }
+            .compactMap { code in appLocale.regionName(code).map { (code, $0) } }
             .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
     }
 }

@@ -472,7 +472,7 @@ final class PlaceTagger {
         }
         guard stay.countryCode == nil, let code = CountryLookup.code(at: stay.coordinate) else { return }
         stay.countryCode = code
-        if stay.country == nil { stay.country = appLocale.localizedString(forRegionCode: code) }
+        if stay.country == nil { stay.country = appLocale.regionName(code) }
         Diagnostics.count("countryOffline")
     }
 
