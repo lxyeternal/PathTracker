@@ -1606,6 +1606,25 @@ struct TravelModeTests {
         #expect(road.isEmpty)
     }
 
+    @Test func aLongWayOutAtABoatsSpeedIsOpenSea() {
+        // 30 km out across the water in an hour, then the same over a bridge in 15 minutes.
+        let start = Date(timeIntervalSince1970: 1_800_000_000)
+        let isLand = { (c: CLLocationCoordinate2D) in c.longitude < 98.405 || c.longitude > 98.66 }
+        func ride(minutes: Double) -> [TrackPoint] {
+            (0...30).map { i in
+                TrackPoint(latitude: 7.9, longitude: 98.40 + Double(i) * 0.009, altitude: 0, speed: 0, accuracy: 10,
+                           timestamp: start.addingTimeInterval(Double(i) * minutes * 120))
+            }
+        }
+        let boat = ride(minutes: 1), bridge = ride(minutes: 0.25)
+        let span = try? #require(Waterways.offshore(boat, isLand: isLand).first)
+        #expect(span.map { Waterways.isOpenSea($0, in: boat) } == true)
+        #expect(Waterways.offshore(bridge, isLand: isLand).first.map { Waterways.isOpenSea($0, in: bridge) } == false)
+        // A short way off a simplified shore is left to the map.
+        let near = Waterways.offshore(boat, isLand: { $0.longitude < 98.405 || $0.longitude > 98.45 })
+        #expect(near.first.map { Waterways.isOpenSea($0, in: boat) } == false)
+    }
+
     @Test func twoFixesFarApartAcrossTheWaterAreLookedBetween() {
         let start = Date(timeIntervalSince1970: 1_800_000_000)
         let a = TrackPoint(latitude: 7.9, longitude: 98.40, altitude: 0, speed: 0, accuracy: 10, timestamp: start)

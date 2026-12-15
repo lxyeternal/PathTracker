@@ -313,17 +313,28 @@ private struct StayRow: View {
 
     /// Posted photos, else the ones taken here, laid out by how many there are.
     private var photos: some View {
-        Group {
-            if posted.isEmpty {
-                PhotoSpread(count: libraryPhotos.count) { index, size in
-                    AssetFill(asset: libraryPhotos[index], size: size)
-                } open: { viewingAsset = AssetPagerStart(id: libraryPhotos[$0].localIdentifier) }
-            } else {
-                PhotoSpread(count: posted.count) { index, size in
-                    PhotoThumbnail(photo: posted[index], square: false, pixels: max(size.width, size.height) * 3)
-                } open: { viewingPhoto = posted[$0] }
+        ScrollView(.horizontal) {
+            LazyHStack(spacing: 6) {
+                if posted.isEmpty {
+                    ForEach(libraryPhotos, id: \.localIdentifier) { asset in
+                        Button { viewingAsset = AssetPagerStart(id: asset.localIdentifier) } label: { AssetThumbnail(asset: asset, side: 64) }
+                            .buttonStyle(PressableStyle())
+                    }
+                } else {
+                    ForEach(posted) { photo in
+                        Button { viewingPhoto = photo } label: {
+                            PhotoThumbnail(photo: photo, cornerRadius: 12).frame(width: 64, height: 64)
+                        }
+                        .buttonStyle(PressableStyle())
+                    }
+                }
             }
         }
+        .scrollIndicators(.hidden)
+        .keepsDaySwipe()
+        // The strip runs off the page's right edge, and stops at the line on its left.
+        .contentMargins(.trailing, 16, for: .scrollContent)
+        .padding(.trailing, -16)
         .padding(.top, 2)
         .fullScreenCover(item: $viewingAsset) { AssetPager(assets: libraryPhotos, selection: $0.id) }
         .fullScreenCover(item: $viewingPhoto) { PhotoPager(photos: posted, selection: $0.id) }

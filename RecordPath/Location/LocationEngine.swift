@@ -721,9 +721,10 @@ final class LocationEngine {
             var unanswered = false
             for span in spans.prefix(3) {
                 asked += 1
-                switch await Waterways.isWater(CLLocation(latitude: span.probe.latitude, longitude: span.probe.longitude)) {
-                case true?: water.append(span)
-                case false?: break
+                switch await Waterways.answer(at: CLLocation(latitude: span.probe.latitude, longitude: span.probe.longitude)) {
+                case .water?: water.append(span)
+                case .unnamed? where Waterways.isOpenSea(span, in: points): water.append(span)
+                case .street?, .unnamed?: break
                 case nil: unanswered = true
                 }
             }

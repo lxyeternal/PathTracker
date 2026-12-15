@@ -16,6 +16,8 @@ enum Waterways {
         let range: ClosedRange<Int>
         /// Out in the middle of it, where to ask whether it is water.
         let probe: CLLocationCoordinate2D
+        /// How far of it lies off the outlines.
+        var offshore: Double = 0
 
         static func == (a: Span, b: Span) -> Bool { a.range == b.range }
     }
@@ -50,29 +52,52 @@ enum Waterways {
             while last + 1 < looks.count, !land[last + 1] { last += 1 }
             let from = look > 0 ? looks[look - 1].before : 0
             let to = last + 1 < looks.count ? looks[last + 1].after : points.count - 1
-            if to > from, Double(last - look + 1) * spacing >= shortest { spans.append(Span(range: from...to, probe: looks[(look + last) / 2].coordinate)) }
+            let length = Double(last - look + 1) * spacing
+            if to > from, length >= shortest {
+                spans.append(Span(range: from...to, probe: looks[(look + last) / 2].coordinate, offshore: length))
+            }
             look = last + 1
         }
         return spans
     }
 
-    /// Whether Apple's map has water at `location`: true over a sea, a lake or a river, false
-    /// on land, nil when it couldn't be asked.
-    static func isWater(_ location: CLLocation) async -> Bool? {
+    /// What Apple's map has at a spot.
+    enum Answer { case water, street, unnamed }
+
+    /// Water over a sea, a lake or a river; a street on land; unnamed where the map gives only
+    /// an area, as it does over a marine park or a country's own waters. Nil when it couldn't
+    /// be asked.
+    static func answer(at location: CLLocation) async -> Answer? {
         guard let request = MKReverseGeocodingRequest(location: location) else { return nil }
         do {
-            guard let item = try await request.mapItems.first else { return true }
-            return item.placemark.ocean != nil || item.placemark.inlandWater != nil
+            guard let item = try await request.mapItems.first else { return .water }
+            let place = item.placemark
+            if place.ocean != nil || place.inlandWater != nil { return .water }
+            return place.thoroughfare != nil || place.subThoroughfare != nil ? .street : .unnamed
         } catch {
             return nil
         }
+    }
+
+    /// Far enough off the outlines that no simplified shore explains it.
+    nonisolated static let openSea: Double = 10_000
+    /// Faster than this over water is a bridge, not a boat.
+    nonisolated static let fastestBoat: Double = 70 / 3.6
+
+    /// A long way out and at a boat's speed: water unless the map names a street there.
+    nonisolated static func isOpenSea(_ span: Span, in points: [TrackPoint]) -> Bool {
+        let leg = Array(points[span.range])
+        guard span.offshore >= openSea, let first = leg.first, let last = leg.last else { return false }
+        let time = last.timestamp.timeIntervalSince(first.timestamp)
+        return time > 0 && TrackPoint.distance(of: leg) / time <= fastestBoat
     }
 }
 
 /// Rides already looked at for water, on this device by each one's start time, for the two
 /// weeks they're looked back on.
 enum WaterChecks {
-    private static let key = "tracks.waterChecked"
+    // Asked again from 1.1.6, when a stretch far out over a marine park became water too.
+    private static let key = "tracks.waterChecked.v2"
     private static let keep: TimeInterval = 15 * 86_400
 
     static func check(_ chunk: TrackChunk) {
