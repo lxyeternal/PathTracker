@@ -302,11 +302,15 @@ private struct TripDetailContent: View {
                 Rectangle().fill(TrackMap.light.opacity(0.25))
                     .frame(width: 1.5)
                     .padding(.vertical, 19)
-                    .padding(.leading, 44 + 12 + 10.25)
+                    .padding(.leading, Self.lineInset - 4)
             }
         }
         .padding(.horizontal, 4)
     }
+
+    /// From the day's left edge to its line: past the times and to the middle of the marks.
+    /// The photos below start here too.
+    static let lineInset: CGFloat = 4 + 44 + 12 + 10.25
 
     /// "08:36", as on the timeline.
     private static func clock(_ date: Date, zone: TimeZone?) -> String {
@@ -332,8 +336,9 @@ private struct TripDetailContent: View {
             }
         }
         .scrollIndicators(.hidden)
-        .scrollClipDisabled()
         .frame(height: 96)
+        // Lined up with the day's line, not with the times.
+        .padding(.leading, Self.lineInset)
     }
 
     private func open(_ photos: [AlbumPhoto], at index: Int) {
