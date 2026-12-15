@@ -66,24 +66,16 @@
 关于耗电：后台持续使用定位会增加耗电，漫迹会在你静止时自动降低定位频率，你也可以在设置里随时暂停记录或选择省电模式。
 
 ### 此版本的新增内容 What's New（4000）
-新增
-• 新的出行方式“乘船”：坐渡轮、出海上岛会自动认出水面上的那一段。
-• 拆分路线：在地图上点任意位置或拖动滑条，一段路可以拆成好几段，每段单独选出行方式。
-• 足迹地球：去得越多的城市越亮；点光点转到这座城市；可以按年份回看光点一年年亮起来。
-• 护照里的印章点开就是那一天；护照多了“最近、年份、国家”三根丝带书签。
-• 日历里同一段旅行用金色细带连起来，第一次到一座城市或国家的那天盖一枚小印章。
-• 统计页新增“生活的样子”：生活半径、待得最久的城市、走得最多的路等。
-
 调整
-• 全新视觉：琥珀金品牌色，统一的按钮、标题和文字层级，护照有了皮革与烫金的质感。
-• 旅程详情改成按天讲述的相册。
-• 地点里的“动态”改叫“随记”，只留在你自己这里。
-• 页面滑动后，名字会出现在顶栏，弹出页的顶栏也不再透出下面的内容。
+• 今天页顶部重新排版：日期居中，回放按钮在地图右下角，距离旁边列出步数和到访次数。
+• 照片改回可以左右滑的一排，时间线和旅程页都一样，不用点进去一张张翻。
+• 旅程页每个地点右边写着停留了多久，过夜的写“过夜”；“此生必去”的地方标上金色标签，同一个条目一段旅程只标一次。
+• 城市名统一去掉“市”字。
 
 修复
-• 过了零点才到的一段路，现在算在出发那天，不再跑到第二天；在家过夜仍两天都显示。
-• 省电模式不再把晚上最后一个位置和第二天早上的连成一段路。
-• 今天页换上方卡片时可能闪退的问题。
+• 结束旅程后，“开始旅程”和“结束旅程”两张卡不再来回出现，也不会重复建出同一段旅程。
+• 离岸很远的海上航程（比如坐快艇出海上岛）不再被认成乘车，最近两周的记录会重新检查。
+• 过了午夜才到家的那段路，前一天以到家收尾，第二天从家开始，两天能接上。
 
 ---
 
@@ -139,24 +131,16 @@ Waytrace has no server of its own. Your tracks, places, trips and photos stay on
 About battery: continued use of location in the background can decrease battery life. Waytrace lowers the location rate when you're still, and you can pause recording or choose a power-saving mode at any time.
 
 ### What's New (4000)
-New
-• Boat, a new way of travelling: ferries and boat trips are picked out on the water.
-• Split Route: tap anywhere on the map or drag the slider to cut a journey into as many parts as you like, each with its own way of travelling.
-• The Places globe: cities glow brighter the more you've been; tap one to turn to it; scrub through the years to watch them light up.
-• A stamp in the passport opens that day; three ribbon bookmarks (Recent, Year, Country) turn straight to a page.
-• The calendar joins a trip's days with a gold band and stamps the day you first reached a city or country.
-• How You Live on the Stats page: your everyday radius, the cities you stayed longest, the road you take most and more.
-
 Changed
-• A new look: amber gold throughout, one style for buttons, titles and text, and a passport with leather and gold foil.
-• A trip's page tells it day by day, like an album.
-• Posts on a place are now Notes, and stay with you.
-• Page names move into the bar as you scroll, and sheets no longer show content behind their bar.
+• The Today page's top is laid out anew: the date in the middle, replay on the map's corner, and your steps and visits beside the distance.
+• Photos are back in a row you swipe sideways, on the timeline and on a trip's page alike, so you no longer open them one by one.
+• On a trip's page each place says how long you stayed, or “Overnight”; places worth a lifetime carry the gold tag, once per entry on a trip.
+• City names in Chinese and Japanese drop a trailing 市.
 
 Fixed
-• A journey that arrives after midnight now counts on the day it set off, not the next; a night at home still shows on both days.
-• Battery saver no longer joins the evening's last location to the morning's first.
-• A crash when Today swapped the card above the timeline.
+• After a trip ends, the Start Trip and End Trip cards no longer take turns, and no longer create the same trip again.
+• A long way out at sea, like a speedboat to an island, is no longer saved as a drive; the last two weeks are checked again.
+• A journey that reaches home after midnight now ends its day at home, and the next day starts from there.
 
 ---
 
@@ -212,24 +196,16 @@ Fixed
 關於耗電：在背景持續使用定位會增加耗電，漫跡會在你靜止時自動降低定位頻率，你也可以在設定裡隨時暫停記錄或選擇省電模式。
 
 ### 此版本的新增內容 What's New（4000）
-新增
-• 新的出行方式「乘船」：搭渡輪、出海上島會自動認出水面上的那一段。
-• 拆分路線：在地圖上點任意位置或拖動滑桿，一段路可以拆成好幾段，每段單獨選出行方式。
-• 足跡地球：去得越多的城市越亮；點光點轉到這座城市；可以按年份回看光點一年年亮起來。
-• 護照裡的印章點開就是那一天；護照多了「最近、年份、國家」三根絲帶書籤。
-• 日曆裡同一段旅行用金色細帶連起來，第一次到一座城市或國家的那天蓋一枚小印章。
-• 統計頁新增「生活的樣子」：生活半徑、待得最久的城市、走得最多的路等。
-
 調整
-• 全新視覺：琥珀金品牌色，統一的按鈕、標題和文字層級，護照有了皮革與燙金的質感。
-• 旅程詳情改成按天講述的相簿。
-• 地點裡的「動態」改叫「隨記」，只留在你自己這裡。
-• 頁面滑動後，名字會出現在頂欄，彈出頁的頂欄也不再透出下面的內容。
+• 今天頁頂部重新排版：日期置中，回放按鈕在地圖右下角，距離旁邊列出步數和到訪次數。
+• 照片改回可以左右滑的一排，時間線和旅程頁都一樣，不用點進去一張張翻。
+• 旅程頁每個地點右邊寫著停留了多久，過夜的寫「過夜」；「此生必去」的地方標上金色標籤，同一個條目一段旅程只標一次。
+• 城市名統一去掉「市」字。
 
-修正
-• 過了零點才到的一段路，現在算在出發那天，不再跑到第二天；在家過夜仍兩天都顯示。
-• 省電模式不再把晚上最後一個位置和第二天早上的連成一段路。
-• 今天頁換上方卡片時可能閃退的問題。
+修復
+• 結束旅程後，「開始旅程」和「結束旅程」兩張卡不再來回出現，也不會重複建出同一段旅程。
+• 離岸很遠的海上航程（比如坐快艇出海上島）不再被認成乘車，最近兩週的紀錄會重新檢查。
+• 過了午夜才到家的那段路，前一天以到家收尾，第二天從家開始，兩天能接上。
 
 ---
 
@@ -285,24 +261,16 @@ Waytraceは独自のサーバを持ちません。ルート、場所、旅、写
 バッテリーについて：バックグラウンドで位置情報を使い続けると、バッテリーの消費が増えることがあります。Waytraceは止まっているときに位置情報の更新頻度を自動で下げます。設定からいつでも記録を一時停止したり、省電力モードを選んだりできます。
 
 ### 新機能 What's New（4000）
-新機能
-• 新しい移動手段「船」：フェリーや船旅を水上の区間として自動で見分けます。
-• ルートを分ける：地図の好きな場所をタップするかスライダーを動かして、1つの移動をいくつにも分け、それぞれ移動手段を選べます。
-• 足あとの地球：よく行った都市ほど明るく光り、光をタップするとその都市へ回ります。年ごとに光が灯っていく様子も見られます。
-• パスポートのスタンプを開くとその日が見られます。「最近・年・国」の3本のしおりでページへすぐ移れます。
-• カレンダーで同じ旅の日を金色の帯でつなぎ、初めて都市や国に着いた日に小さなスタンプを押します。
-• 統計に「暮らしのかたち」：生活半径、長く過ごした都市、よく通る道など。
-
 変更
-• 新しいデザイン：アンバーゴールドを基調に、ボタン・タイトル・文字の階層を統一。パスポートに革と箔押しの質感。
-• 旅のページを日ごとのアルバムに。
-• 場所の「投稿」は「メモ」になり、自分だけに残ります。
-• スクロールすると名前がバーに表示され、シートのバーに下の内容が透けなくなりました。
+• 「今日」画面の上部を新しいレイアウトに。日付を中央に、再生ボタンは地図の右下に、距離の横に歩数と訪問回数を表示します。
+• 写真は横にスワイプできる一列に戻りました。タイムラインでも旅のページでも、1枚ずつ開く必要はありません。
+• 旅のページでは、各場所の右に滞在時間、泊まった場所には「宿泊」と表示。一生に一度は行きたい場所には金色のタグを、旅ごとに1項目1回だけ付けます。
+• 中国語と日本語の都市名から末尾の「市」を省きました。
 
 修正
-• 日付が変わってから着いた移動は、出発した日に記録されるようになりました。家で過ごした夜は両方の日に表示されます。
-• 省電力モードで、夜の最後の位置と翌朝の最初の位置がつながらなくなりました。
-• 今日のページでタイムライン上のカードが入れ替わるときにアプリが終了することがある問題。
+• 旅を終えた後、「旅を開始」と「旅を終了」のカードが交互に出続け、同じ旅が重複して作られる問題を修正しました。
+• 沖合を長く進む船（スピードボートで島へ渡るなど）が車として記録される問題を修正。直近2週間の記録も見直します。
+• 深夜0時を過ぎて帰宅した移動は、出発した日の最後が自宅になり、翌日も自宅から始まります。
 
 ---
 
