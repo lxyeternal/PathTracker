@@ -12,11 +12,13 @@ struct TripSuggestionCard: View {
 
     @Environment(\.modelContext) private var context
     @Query(filter: #Predicate<Trip> { $0.endDate == nil }, sort: \Trip.startDate, order: .reverse) private var openTrips: [Trip]
+    @Query private var trips: [Trip]
     @AppStorage("tripSuggestion.dismissed") private var dismissedKey = ""
 
     enum Prompt {
-        /// Away with no trip open; the trip begins on the first of these places.
-        case start(city: String, from: Stay, latest: Stay)
+        /// Away with no trip open; the trip begins on the first of these places. Already home
+        /// again, `back` is the arrival there, and the trip is recorded ended.
+        case start(city: String, from: Stay, latest: Stay, back: Stay?)
         /// Landed in another country; the open trip ends and the next begins as the plane lands.
         case moveOn(Trip, city: String, landed: Stay)
         /// Home again; the trip ends on arriving.
@@ -24,7 +26,7 @@ struct TripSuggestionCard: View {
 
         var key: String {
             switch self {
-            case .start(let city, _, _): "\(city)|\(Calendar.current.startOfDay(for: Date()).timeIntervalSince1970)"
+            case .start(let city, _, _, _): "\(city)|\(Calendar.current.startOfDay(for: Date()).timeIntervalSince1970)"
             case .moveOn(let trip, _, let landed): "moveOn|\(trip.id)|\(landed.arrival.timeIntervalSince1970)"
             case .end(let trip, let home): "end|\(trip.id)|\(home.arrival.timeIntervalSince1970)"
             }
@@ -32,7 +34,7 @@ struct TripSuggestionCard: View {
     }
 
     private var prompt: Prompt? {
-        Self.prompt(stays: todayStays, home: home, open: openTrips.first { !$0.isRecording })
+        Self.prompt(stays: todayStays, home: home, open: openTrips.first { !$0.isRecording }, trips: trips)
     }
 
     var body: some View {
@@ -46,7 +48,13 @@ struct TripSuggestionCard: View {
 
     @ViewBuilder private func card(_ prompt: Prompt) -> some View {
         switch prompt {
-        case .start(let city, let first, let latest):
+        case .start(let city, let first, let latest, let back?):
+            layout(flag: String.flag(for: latest.countryCode), title: "你去了\(city)",
+                   message: "要把这次出行收进一段旅程吗？这几天的路线、地点和照片会自动归入。",
+                   action: "收进旅程", dismiss: "不用了", key: prompt.key) {
+                start(city: city, at: first.arrival, until: back.arrival)
+            }
+        case .start(let city, let first, let latest, nil):
             layout(flag: String.flag(for: latest.countryCode), title: "你好像在\(city)",
                    message: "要把这次出行收进一段旅程吗？这几天的路线、地点和照片会自动归入。",
                    action: "开始旅程", dismiss: "不用了", key: prompt.key) { start(city: city, at: first.arrival) }
@@ -94,8 +102,9 @@ struct TripSuggestionCard: View {
         .background(.background.secondary, in: .tile)
     }
 
-    private func start(city: String, at date: Date) {
+    private func start(city: String, at date: Date, until end: Date? = nil) {
         let trip = Trip(title: String(localized: "\(city)之旅", bundle: .appLanguage), startDate: date)
+        trip.endDate = end
         trip.coverEmoji = "🧳"
         withAnimation { context.insert(trip) }
         try? context.save()
@@ -104,7 +113,8 @@ struct TripSuggestionCard: View {
     /// Two places further apart than this, one after the other, were a flight (or near enough).
     static let hopDistance: CLLocationDistance = 300_000
 
-    static func prompt(stays all: [Stay], home: CLLocation?, open trip: Trip?) -> Prompt? {
+    /// `trips` are all the trips there are: a place one of them already holds is never offered again.
+    static func prompt(stays all: [Stay], home: CLLocation?, open trip: Trip?, trips: [Trip] = []) -> Prompt? {
         guard let home else { return nil }
         let stays = all.filter { !$0.isRecalled }.sorted { $0.arrival < $1.arrival }
         guard let latest = stays.last else { return nil }
@@ -114,8 +124,7 @@ struct TripSuggestionCard: View {
                 let wasAway = trip.startDate < Calendar.current.startOfDay(for: latest.arrival)
                     || stays.contains { $0.arrival >= trip.startDate && isAway($0, from: home) }
                 guard wasAway else { return nil }
-                var first = stays.count - 1
-                while first > 0, !isAway(stays[first - 1], from: home) { first -= 1 }
+                let first = homecoming(in: stays, home: home)
                 guard stays[first].arrival > trip.startDate else { return nil }
                 return .end(trip, home: stays[first])
             }
@@ -129,10 +138,22 @@ struct TripSuggestionCard: View {
                   let city = CityName.readable(latest.city ?? landed.city, at: latest.location) else { return nil }
             return .moveOn(trip, city: city, landed: landed)
         }
-        guard let index = stays.lastIndex(where: { $0.city != nil && isAway($0, from: home) }),
+        let held = { (stay: Stay) in
+            trips.contains { !$0.isRecording && $0.startDate <= stay.arrival && ($0.endDate.map { stay.arrival < $0 } ?? true) }
+        }
+        guard let index = stays.lastIndex(where: { $0.city != nil && isAway($0, from: home) }), !held(stays[index]),
               let city = CityName.readable(stays[index].city, at: stays[index].location) else { return nil }
+        // Back home since: the trip is offered whole, ending on arrival there.
+        let back = isAway(latest, from: home) ? nil : stays[homecoming(in: stays, home: home)]
         // From landing here: the morning in another country, or the city before a flight, isn't part of it.
-        return .start(city: city, from: stays[arrivalIndex(of: index, in: stays, home: home)], latest: stays[index])
+        return .start(city: city, from: stays[arrivalIndex(of: index, in: stays, home: home)], latest: stays[index], back: back)
+    }
+
+    /// The first of the places at home the day ends on: where the user got back.
+    static func homecoming(in stays: [Stay], home: CLLocation) -> Int {
+        var first = stays.count - 1
+        while first > 0, !isAway(stays[first - 1], from: home) { first -= 1 }
+        return first
     }
 
     /// The first of the places away from home leading up to `index` with no flight or border

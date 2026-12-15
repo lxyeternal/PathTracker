@@ -6,6 +6,12 @@ What changed in each version of Waytrace: what's new, what was adjusted and what
 
 ---
 
+## Next version
+
+**Fixed**
+
+- After a trip ended, the “Looks like you're in…, Start Trip” and “You're home, End Trip” cards no longer take turns appearing, and no longer create the same trip over and over. Places a trip already holds aren't offered again, and once you're back home the card reads “You went to…” and saves the whole outing as a finished trip in one tap. Any duplicate trips left from before can be deleted from the trip's page.
+
 ## 1.1.5 · 2026-12-14
 
 **Added**

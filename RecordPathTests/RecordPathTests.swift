@@ -2321,7 +2321,7 @@ struct TripPromptTests {
         let airport = stay("MY", "Sepang", 2.74, 101.70, hour: 14)
         let phuket = stay("TH", "อ.ถลาง", 8.11, 98.31, hour: 18)
         let beach = stay("TH", "普吉", 7.89, 98.30, hour: 19)
-        guard case .start(_, let first, _)? = TripSuggestionCard.prompt(stays: [kl, airport, phuket, beach], home: home, open: nil) else {
+        guard case .start(_, let first, _, _)? = TripSuggestionCard.prompt(stays: [kl, airport, phuket, beach], home: home, open: nil) else {
             Issue.record("no prompt"); return
         }
         #expect(first === phuket)
@@ -2350,6 +2350,22 @@ struct TripPromptTests {
             Issue.record("no prompt"); return
         }
         #expect(arrived === landed)
+    }
+
+    @Test func anEndedTripIsNotOfferedAgain() {
+        let phuket = stay("TH", "普吉", 7.89, 98.30, hour: 8)
+        let landed = stay("CN", "成都", 30.57, 103.95, hour: 14)
+        let flat = stay("CN", "成都", 30.66, 104.06, hour: 16)
+        // Back home with no trip: offered whole, ending on landing.
+        guard case .start(_, let first, _, let back)? = TripSuggestionCard.prompt(stays: [phuket, landed, flat], home: home, open: nil) else {
+            Issue.record("no prompt"); return
+        }
+        #expect(first === phuket)
+        #expect(back === landed)
+        // Once a trip holds it, nothing more is offered.
+        let trip = Trip(title: "普吉之旅", startDate: base.addingTimeInterval(-3 * 86_400))
+        trip.endDate = landed.arrival
+        #expect(TripSuggestionCard.prompt(stays: [phuket, landed, flat], home: home, open: nil, trips: [trip]) == nil)
     }
 
     @Test func aCityInAScriptTheAppCantShowTakesTheKnownName() {

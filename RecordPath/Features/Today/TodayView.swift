@@ -180,6 +180,7 @@ struct DayContentView: View {
     @State private var memories: [OnThisDayCard.Memory] = []
     @Namespace private var mapNamespace
     @Query(filter: #Predicate<Trip> { $0.endDate == nil }, sort: \Trip.startDate, order: .reverse) private var openTrips: [Trip]
+    @Query private var allTrips: [Trip]
     @AppStorage("tripSuggestion.dismissed") private var tripDismissedKey = ""
     /// Where the page is scrolled, read only by the map at its top so the rest isn't redrawn.
     @State private var scroll = PageScroll()
@@ -226,7 +227,7 @@ struct DayContentView: View {
 
     /// Of the cards that can sit above the timeline, the one with most to say today.
     private var todayCard: TodayCard {
-        let prompt = TripSuggestionCard.prompt(stays: stays, home: home, open: openTrips.first { !$0.isRecording })
+        let prompt = TripSuggestionCard.prompt(stays: stays, home: home, open: openTrips.first { !$0.isRecording }, trips: allTrips)
         return TodayCard.pick(tripSuggestion: prompt.map { $0.key != tripDismissedKey } ?? false, onThisDay: !memories.isEmpty)
     }
 
