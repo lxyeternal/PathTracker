@@ -11,10 +11,11 @@ What changed in each version of Waytrace: what's new, what was adjusted and what
 **Changed**
 
 - The Today page's top is laid out anew: the date sits in the middle, with only the calendar and your profile on the right; replay moves to the map's lower right corner; and beside the distance, past a fine line, are your steps and visits. Starting a recording is still on the recording card below and under the plus on the Trips page.
-- Photos at a place on the timeline are back to a row of small squares: swipe sideways to see them all without opening each one.
+- Photos at a place on the timeline are back to a row of small squares: swipe sideways to see them all without opening each one. Each day's photos on a trip's page are back to a sideways row too.
 
 **Fixed**
 
+- When a journey reaches home or a hotel after midnight, the day it set off on now ends at that place, and the next day starts from it, so the two days join up.
 - A long way out over the sea, such as a speedboat back from the Similan Islands, is no longer saved as a drive. Over waters like a marine park Apple's map sometimes doesn't say it's sea, and such legs were missed; now one far enough from shore, at a boat's speed, where the map names no street, counts as a boat ride. The last two weeks are looked through again.
 - After a trip ended, the “Looks like you're in…, Start Trip” and “You're home, End Trip” cards no longer take turns appearing, and no longer create the same trip over and over. Places a trip already holds aren't offered again, and once you're back home the card reads “You went to…” and saves the whole outing as a finished trip in one tap. Any duplicate trips left from before can be deleted from the trip's page.
 

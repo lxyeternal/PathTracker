@@ -314,19 +314,34 @@ private struct TripDetailContent: View {
                                  timeZone: zone ?? .current, calendar: .current))
     }
 
+    /// The day's photos in a row that swipes sideways; a tap opens them full screen.
     private func daySpread(_ photos: [AlbumPhoto]) -> some View {
-        PhotoSpread(count: photos.count) { index, size in
-            switch photos[index] {
-            case .library(let asset): AssetFill(asset: asset, size: size)
-            case .posted(let photo): PhotoThumbnail(photo: photo, square: false, pixels: max(size.width, size.height) * 3)
+        ScrollView(.horizontal) {
+            LazyHStack(spacing: 6) {
+                ForEach(photos.indices, id: \.self) { index in
+                    Button { open(photos, at: index) } label: {
+                        Group {
+                            switch photos[index] {
+                            case .library(let asset): AssetThumbnail(asset: asset, side: 96)
+                            case .posted(let photo): PhotoThumbnail(photo: photo, cornerRadius: 12).frame(width: 96, height: 96)
+                            }
+                        }
+                    }
+                    .buttonStyle(PressableStyle())
+                }
             }
-        } open: { index in
-            switch photos[index] {
-            case .library(let asset):
-                viewingDayAssets = DayAssets(id: asset.localIdentifier, assets: photos.compactMap(\.asset))
-            case .posted(let photo):
-                viewingDayPosted = DayPosted(id: photo.id, photos: photos.compactMap(\.posted))
-            }
+        }
+        .scrollIndicators(.hidden)
+        .scrollClipDisabled()
+        .frame(height: 96)
+    }
+
+    private func open(_ photos: [AlbumPhoto], at index: Int) {
+        switch photos[index] {
+        case .library(let asset):
+            viewingDayAssets = DayAssets(id: asset.localIdentifier, assets: photos.compactMap(\.asset))
+        case .posted(let photo):
+            viewingDayPosted = DayPosted(id: photo.id, photos: photos.compactMap(\.posted))
         }
     }
 

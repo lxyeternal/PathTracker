@@ -1869,7 +1869,10 @@ struct TravelModeTests {
         #expect(moves.count == 1)
         #expect(moves.first?.chunks.count == 2)
         #expect(evening.chunks.count == 2)
-        #expect(evening.entries.count == 1)
+        // The day ends at home, where the walk arrived.
+        #expect(evening.entries.count == 2)
+        guard case .stay(let arrived, _)? = evening.entries.last else { Issue.record("no stay last"); return }
+        #expect(arrived === home)
 
         // The next day starts from the night at home and doesn't show the walk again.
         let next = Timeline.day(second, stays: [home], chunks: chunks, now: base.addingTimeInterval(3 * 86_400))

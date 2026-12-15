@@ -96,7 +96,7 @@ enum Timeline {
         -> (entries: [TimelineEntry], chunks: [TrackChunk]) {
         let all = entries(stays: stays, chunks: chunks)
         var inMoves = Set<ObjectIdentifier>(), kept = Set<ObjectIdentifier>()
-        let shown = all.filter { entry in
+        var shown = all.filter { entry in
             switch entry {
             case .stay(let first, let rest):
                 return first.arrival < interval.end && ((rest.last ?? first).departure ?? now) > interval.start
@@ -107,6 +107,13 @@ enum Timeline {
                 kept.formUnion(ids)
                 return true
             }
+        }
+        // A journey that ran on past midnight ends the day where it arrived, home or a hotel:
+        // the day closes on a place, and the next opens from the same one.
+        if case .move(let last)? = shown.last, last.end >= interval.end,
+           let index = all.firstIndex(where: { $0.id == shown.last?.id }), index + 1 < all.count,
+           case .stay = all[index + 1] {
+            shown.append(all[index + 1])
         }
         // Bits too short to be a journey are drawn on the day they were recorded.
         let tracks = chunks.filter { chunk in
