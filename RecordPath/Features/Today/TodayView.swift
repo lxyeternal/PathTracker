@@ -16,7 +16,6 @@ struct TodayView: View {
     @Environment(AppNavigator.self) private var navigator
     @State private var showingCalendar = false
     @State private var swipeEdge: Edge = .trailing
-    @State private var showingNewRecording = false
     @Environment(LocationEngine.self) private var engine
 
     var body: some View {
@@ -60,7 +59,6 @@ struct TodayView: View {
                 .animation(Theme.quick, value: navigator.origin)
                 .navigationDestination(for: DayRoute.self) { DayPage(day: $0.day) }
                 .navigationTitle(Format.dayTitle(day))
-                .navigationSubtitle(Format.daySubtitle(day))
                 // Beside the arrows, not on a line of its own: the day's map starts higher up.
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
@@ -69,12 +67,15 @@ struct TodayView: View {
                         Button("后一天", systemImage: "chevron.right") { shift(by: 1) }
                             .disabled(Calendar.current.isDateInToday(day))
                     }
-                    // Not while today's card below already offers the same big button.
-                    if engine.activeTripID == nil && !startPromptShowing {
-                        ToolbarItem(placement: .topBarTrailing) {
-                            Button("开始记录", systemImage: "record.circle") { showingNewRecording = true }
-                                .tint(Theme.brand)
+                    // The day, centred between the arrows and the buttons.
+                    ToolbarItem(placement: .principal) {
+                        VStack(spacing: 1) {
+                            Text(Format.dayTitle(day)).font(.headline)
+                            Text(Format.daySubtitle(day)).font(.caption).foregroundStyle(.secondary)
                         }
+                        .lineLimit(1)
+                        .accessibilityElement(children: .combine)
+                        .accessibilityAddTraits(.isHeader)
                     }
                     ToolbarItem(placement: .topBarTrailing) {
                         Button("选择日期", systemImage: "calendar") { showingCalendar = true }
@@ -83,9 +84,6 @@ struct TodayView: View {
                     ToolbarItem(placement: .topBarTrailing) {
                         ProfileToolbarButton(showingSettings: $showingSettings)
                     }
-                }
-                .sheet(isPresented: $showingNewRecording) {
-                    NewRecordingSheet()
                 }
                 .sheet(isPresented: $showingCalendar) {
                     DayPickerSheet(day: $navigator.day)
@@ -108,13 +106,6 @@ struct TodayView: View {
     private func backToToday() {
         swipeEdge = .trailing
         withAnimation(Theme.quick) { navigator.day = Calendar.current.startOfDay(for: Date()) }
-    }
-
-    /// Today's status card is asking to start a recording (the same test it uses).
-    private var startPromptShowing: Bool {
-        guard Calendar.current.isDateInToday(day) else { return false }
-        let paused = engine.pausedUntil != nil && engine.isPaused && engine.activeTripID == nil
-        return !paused && !engine.isRecording
     }
 
     private func shift(by days: Int) {
@@ -363,39 +354,23 @@ struct DayContentView: View {
             }
             .allowsHitTesting(false)
 
-            HStack(alignment: .bottom, spacing: 12) {
+            VStack(alignment: .trailing, spacing: 14) {
+                // On the map's corner, over the route rather than beside the figures.
+                HStack(spacing: 10) {
+                    if mapMoved {
+                        // Back to the whole day after looking closely at one part of it.
+                        mapButton("arrow.down.right.and.arrow.up.left", label: "回到整条路线") { mapRecentre += 1 }
+                            .transition(.scale.combined(with: .opacity))
+                    }
+                    if !chunks.isEmpty {
+                        // Watch the day being drawn: opens the map and starts at once.
+                        mapButton("play.fill", label: "回放路线") {
+                            opensReplay = true
+                            showingFullMap = true
+                        }
+                    }
+                }
                 figures
-                Spacer(minLength: 0)
-                if mapMoved {
-                    // Back to the whole day after looking closely at one part of it.
-                    Button {
-                        mapRecentre += 1
-                    } label: {
-                        Image(systemName: "arrow.down.right.and.arrow.up.left")
-                            .font(.subheadline.weight(.semibold))
-                            .frame(width: 44, height: 44)
-                            .contentShape(.circle)
-                    }
-                    .buttonStyle(.plain)
-                    .glassEffect(.regular.interactive(), in: .circle)
-                    .transition(.scale.combined(with: .opacity))
-                    .accessibilityLabel("回到整条路线")
-                }
-                if !chunks.isEmpty {
-                    // Watch the day being drawn: opens the map and starts at once.
-                    Button {
-                        opensReplay = true
-                        showingFullMap = true
-                    } label: {
-                        Image(systemName: "play.fill")
-                            .font(.subheadline.weight(.semibold))
-                            .frame(width: 44, height: 44)
-                            .contentShape(.circle)
-                    }
-                    .buttonStyle(.plain)
-                    .glassEffect(.regular.interactive(), in: .circle)
-                    .accessibilityLabel("回放路线")
-                }
             }
             .padding(.horizontal, 20)
             .padding(.bottom, 10)
@@ -407,6 +382,30 @@ struct DayContentView: View {
         // Read here so the map, built as it opens, sees the choice just made and not the last one.
         .onChange(of: opensReplay) {}
         .animation(Theme.quick, value: mapMoved)
+    }
+
+    private func mapButton(_ symbol: String, label: LocalizedStringKey, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: symbol)
+                .font(.footnote.weight(.bold))
+                .foregroundStyle(Theme.brand)
+                .frame(width: 40, height: 40)
+                .contentShape(.circle)
+        }
+        .buttonStyle(.plain)
+        .glassEffect(.regular.interactive(), in: .circle)
+        .accessibilityLabel(label)
+    }
+
+    private func sideFigure(_ symbol: String, _ text: String) -> some View {
+        Label {
+            Text(verbatim: text)
+                .monospacedDigit()
+                .contentTransition(.numericText())
+        } icon: {
+            Image(systemName: symbol).foregroundStyle(Theme.brand)
+        }
+        .font(.subheadline.weight(.semibold))
     }
 
     /// The place or the way being read, as the map should light it.
@@ -480,21 +479,26 @@ struct DayContentView: View {
         let distance = trackedDistance > 0 ? trackedDistance : (activity?.walkingDistance ?? 0)
         // "10.3公里" and "10.3 km" alike: the number large, its unit small beside it.
         let text = Format.distance(distance)
-        var line: [String] = []
-        if let activity { line.append(String(localized: "\(Format.steps(activity.steps)) 步", bundle: .appLanguage)) }
-        if !stays.isEmpty { line.append(String(localized: "\(stays.count) 个地点", bundle: .appLanguage)) }
-        return VStack(alignment: .leading, spacing: 0) {
+        return HStack(alignment: .center, spacing: 16) {
             if hasRoute || distance > 0 {
                 Figure(text: text, size: 54, weight: .bold)
             } else {
-                Text("这一天还没有轨迹").font(.title3.weight(.semibold)).foregroundStyle(.secondary).padding(.bottom, 6)
+                Text("这一天还没有轨迹").font(.title3.weight(.semibold)).foregroundStyle(.secondary)
             }
-            if !line.isEmpty {
-                Text(verbatim: line.joined(separator: " · "))
-                    .font(.subheadline.weight(.medium))
-                    .foregroundStyle(.secondary)
-                    .monospacedDigit()
-                    .contentTransition(.numericText())
+            Spacer(minLength: 0)
+            if activity != nil || !stays.isEmpty {
+                HStack(spacing: 14) {
+                    Rectangle().fill(.quaternary).frame(width: 1, height: 52)
+                    VStack(alignment: .leading, spacing: 10) {
+                        if let activity {
+                            sideFigure("shoeprints.fill", String(localized: "\(Format.steps(activity.steps)) 步", bundle: .appLanguage))
+                        }
+                        if !stays.isEmpty {
+                            sideFigure("mappin.and.ellipse", String(localized: "\(stays.count) 次到访", bundle: .appLanguage))
+                        }
+                    }
+                }
+                .fixedSize()
             }
         }
         .animation(Theme.quick, value: activity)
