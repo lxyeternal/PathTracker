@@ -2166,6 +2166,28 @@
         }
       }
     },
+    "过夜": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Overnight"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "宿泊"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "過夜"
+          }
+        }
+      }
+    },
     "这一次": {
       "localizations": {
         "en": {

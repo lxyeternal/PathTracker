@@ -12,7 +12,9 @@ What changed in each version of Waytrace: what's new, what was adjusted and what
 
 - The Today page's top is laid out anew: the date sits in the middle, with only the calendar and your profile on the right; replay moves to the map's lower right corner; and beside the distance, past a fine line, are your steps and visits. Starting a recording is still on the recording card below and under the plus on the Trips page.
 - Photos at a place on the timeline are back to a row of small squares: swipe sideways to see them all without opening each one. Each day's photos on a trip's page are back to a sideways row too, lined up with the day's timeline.
-- On a trip's page, each place in a day now has something on its right: how long you stayed, or, for places on the Worth a Lifetime lists such as Kiyomizu-dera or the Shibuya Crossing, the gold tag.
+- On a trip's page, each place in a day now has something on its right: how long you stayed, “Overnight” for a night at a hotel or at home, or, for places on the Worth a Lifetime lists such as Kiyomizu-dera or the Shibuya Crossing, the gold tag, once per entry on a trip (the Temples of Kyoto are tagged on the first temple only).
+- Chinese and Japanese city names drop a trailing 市 everywhere, so a trip no longer reads 上海市 → 成田市 → 东京.
+- The “N photos” button at the foot of a trip's page is gone, since each day's photos sit under that day; Add Photos stays.
 
 **Fixed**
 

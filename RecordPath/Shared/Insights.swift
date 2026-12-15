@@ -414,6 +414,8 @@ enum CityNames {
             }
             // Names not yet rewritten in the app's script still read in it.
             if let index = keys.firstIndex(of: group[0]), let rewritten = inAppScript(best, countryCode: centers[index].country) { best = rewritten }
+            // "上海", "京都", "成田": one way for every city, not "上海市" beside "东京".
+            if best.count > 2, best.hasSuffix("市") { best.removeLast() }
             for key in group { result[key] = best }
         }
         return result

@@ -291,10 +291,11 @@ private struct TripDetailContent: View {
                         Spacer(minLength: 8)
                         // On the right, a place worth a lifetime says so, as it does on 足迹;
                         // any other says how long, where there was a stay to measure.
-                        if MustSee.place(for: stay) != nil {
+                        if mustSeeFirsts.contains(stay.persistentModelID) {
                             MustSeeTag(compact: true)
                         } else if let departure = stay.departure, !stay.isRecalled {
-                            Text(Format.duration(departure.timeIntervalSince(stay.arrival)))
+                            Text(Self.overnight(stay, until: departure) ? String(localized: "过夜", bundle: .appLanguage)
+                                                                         : Format.duration(departure.timeIntervalSince(stay.arrival)))
                                 .font(.footnote)
                                 .monospacedDigit()
                                 .foregroundStyle(FootprintNight.secondary)
@@ -317,6 +318,22 @@ private struct TripDetailContent: View {
             }
         }
         .padding(.horizontal, 4)
+    }
+
+    /// The first place of the trip under each place worth a lifetime: the tag goes there once,
+    /// not on every temple in a city that counts as one.
+    private var mustSeeFirsts: Set<PersistentIdentifier> {
+        var seen = Set<String>(), firsts = Set<PersistentIdentifier>()
+        for stay in albumStays {
+            if let place = MustSee.place(for: stay), seen.insert(place.id).inserted { firsts.insert(stay.persistentModelID) }
+        }
+        return firsts
+    }
+
+    /// A night spent there: into the next morning, at a hotel or home, or any stay of most of a night.
+    static func overnight(_ stay: Stay, until departure: Date) -> Bool {
+        guard !Calendar.current.isDate(stay.arrival, inSameDayAs: departure) else { return false }
+        return [.hotel, .home].contains(stay.category) || departure.timeIntervalSince(stay.arrival) >= 6 * 3600
     }
 
     /// From the day's left edge to its line: past the times and to the middle of the marks.
@@ -378,12 +395,6 @@ private struct TripDetailContent: View {
         VStack(alignment: .leading, spacing: 24) {
             notesSection
             HStack(spacing: 12) {
-                if !libraryPhotos.isEmpty {
-                    Button { showingGallery = true } label: {
-                        Label("\(libraryPhotos.count) 张照片", systemImage: "photo.on.rectangle.angled")
-                    }
-                    .buttonStyle(.bordered)
-                }
                 PhotosPicker(selection: $pickerItems, maxSelectionCount: 30, matching: .images) {
                     Label("添加照片", systemImage: "plus")
                 }
