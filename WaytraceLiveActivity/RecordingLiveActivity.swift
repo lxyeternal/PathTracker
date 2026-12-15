@@ -9,6 +9,8 @@ struct WaytraceLiveActivityBundle: WidgetBundle {
         FootprintCountsWidget()
         FootprintMapWidget()
         TodayWidget()
+        TodayLockWidget()
+        FootprintLockWidget()
     }
 }
 

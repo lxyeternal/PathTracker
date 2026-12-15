@@ -274,7 +274,9 @@ From 1.1.0 there are three, updated when Waytrace is opened:
 
 - **Footprints** (small): the Earth at night turned to where you've been, beside your countries and cities.
 - **Footprint Map** (medium and large): the countries you've visited lit, with a light on every place; touch and hold to switch it to China or to just where you've been. The large one adds how much you've explored and how far you've travelled.
-- **Today's Footprints** (small and medium): how far you went today and where you are, with the route drawn as a line of light.
+- **Today's Footprints** (small and medium): how far you went today and where you are, with the route drawn as a line of light. The medium one adds your steps and how many places you went to.
+
+The Lock Screen has two as well: **Today's Footprints** (today's distance, steps and where you are) and **Footprints** (your countries and cities, with a ring for how much of the world you've explored). Tapping a Today widget opens Today; Footprints and the map open the Footprints page.
 
 <p align="center">
   <img src="docs/images/widgets-en.webp" width="640" alt="The Footprint Map, Today's Footprints and Footprints widgets">

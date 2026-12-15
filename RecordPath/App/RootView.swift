@@ -58,11 +58,16 @@ struct RootView: View {
         .sheet(item: Binding(get: { parallel.justAccepted }, set: { parallel.justAccepted = $0 })) { ShareBackSheet(friend: $0) }
         // Invitation links: the invite page's address, or waytrace://join from its button.
         // waytrace://year, from the Year in Footprints event on the App Store, opens the year's story.
+        // waytrace://today and waytrace://footprints come from the Home and Lock Screen widgets.
         .onOpenURL { link in
             if AppNavigator.isYearReportLink(link) {
                 guard onboardingCompleted else { return }
                 showingSettings = false
                 navigator.showYearReport()
+            } else if let section = AppNavigator.widgetSection(link) {
+                guard onboardingCompleted else { return }
+                showingSettings = false
+                if section == .today { navigator.showToday() } else { navigator.section = section }
             } else {
                 Task { await parallel.open(invite: link) }
             }

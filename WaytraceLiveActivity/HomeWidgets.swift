@@ -17,6 +17,12 @@ private enum Night {
 
 private func word(_ key: String.LocalizationValue) -> String { String(localized: key, bundle: .appLanguage) }
 
+/// Where a tap on a widget leads: today's page, or Footprints.
+enum WidgetLink {
+    static let today = URL(string: "waytrace://today")!
+    static let footprints = URL(string: "waytrace://footprints")!
+}
+
 struct FootprintEntry: TimelineEntry {
     var date = Date()
     var snapshot: WidgetSnapshot?
@@ -91,6 +97,7 @@ struct FootprintCountsWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "footprint.counts", provider: FootprintProvider()) { entry in
             CountsView(entry: entry).containerBackground(for: .widget) { Night.sky }
+                .widgetURL(WidgetLink.footprints)
         }
         .configurationDisplayName("足迹")
         .description("去过的国家和城市，和一颗转向你足迹的地球。")
@@ -193,6 +200,7 @@ struct FootprintMapWidget: Widget {
     var body: some WidgetConfiguration {
         AppIntentConfiguration(kind: "footprint.map", intent: MapWidgetIntent.self, provider: MapProvider()) { entry in
             MapView(entry: entry).containerBackground(for: .widget) { Night.sky }
+                .widgetURL(WidgetLink.footprints)
         }
         .configurationDisplayName("足迹地图")
         .description("去过的国家亮起来，每个到过的地方一盏灯。长按可以换成中国，或只看去过的地方。")
@@ -228,8 +236,16 @@ private struct MapView: View {
                 // The figures stand on the dark at the foot of the sky, whatever land lies under them.
                 LinearGradient(colors: [Night.floor.opacity(0), Night.floor.opacity(0.9)], startPoint: UnitPoint(x: 0.5, y: 0.38), endPoint: .bottom)
                 HStack(alignment: .top, spacing: 14) {
-                    ForEach(Array(figures.prefix(3).enumerated()), id: \.offset) { _, figure in
-                        Figure(value: figure.value, label: figure.label, size: 28).frame(width: 64, alignment: .leading)
+                    ForEach(Array(figures.prefix(2).enumerated()), id: \.offset) { _, figure in
+                        Figure(value: figure.value, label: figure.label, size: 28).frame(minWidth: 52, alignment: .leading)
+                    }
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(percent(china ? snapshot.chinaShare : snapshot.worldShare))
+                            .font(.system(size: 28, weight: .light, design: .rounded))
+                            .foregroundStyle(Night.glow)
+                            .minimumScaleFactor(0.6).lineLimit(1)
+                        Text(china ? word("已探索中国") : word("已探索世界"))
+                            .font(.system(size: 11, weight: .medium)).foregroundStyle(Night.secondary).lineLimit(1)
                     }
                 }
                 .padding(.horizontal, 16).padding(.bottom, 13)
@@ -295,6 +311,7 @@ struct TodayWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "today.route", provider: FootprintProvider()) { entry in
             TodayView(entry: entry).containerBackground(for: .widget) { Night.sky }
+                .widgetURL(WidgetLink.today)
         }
         .configurationDisplayName("今天的足迹")
         .description("今天走了多远、此刻在哪，路线画成一条光。")
@@ -303,24 +320,38 @@ struct TodayWidget: Widget {
     }
 }
 
-private struct TodayView: View {
-    @Environment(\.widgetFamily) private var family
-    let entry: FootprintEntry
+/// Today's figures as the widgets word them.
+private struct TodayWords {
+    let today: WidgetSnapshot
 
-    private var today: WidgetSnapshot { entry.today ?? WidgetSnapshot() }
-    private var route: Art? { today.todayPictureDay == nil ? nil : entry.picture(.today) }
-
-    private var status: String {
+    var status: String {
         if today.isPaused { return word("记录已暂停") }
         return today.place ?? word("在路上")
     }
 
     /// "6.4" and "公里" apart, to set the number large and its unit small.
-    private var distance: (number: String, unit: String) {
+    var distance: (number: String, unit: String) {
         let text = Format.distance(today.todayDistance)
         let number = text.prefix { $0.isNumber || $0 == "." || $0 == "," }
         return (String(number), text.dropFirst(number.count).trimmingCharacters(in: .whitespaces))
     }
+
+    /// "5,600 步 · 3 个地方", leaving out what there's none of.
+    var tally: String? {
+        var parts: [String] = []
+        if today.todaySteps >= 1 { parts.append(String(localized: "\(Format.steps(today.todaySteps)) 步", bundle: .appLanguage)) }
+        if today.todayPlaces > 0 { parts.append(String(localized: "\(today.todayPlaces) 个地方", bundle: .appLanguage)) }
+        return parts.isEmpty ? nil : parts.joined(separator: " · ")
+    }
+}
+
+private struct TodayView: View {
+    @Environment(\.widgetFamily) private var family
+    let entry: FootprintEntry
+
+    private var today: WidgetSnapshot { entry.today ?? WidgetSnapshot() }
+    private var words: TodayWords { TodayWords(today: today) }
+    private var route: Art? { today.todayPictureDay == nil ? nil : entry.picture(.today) }
 
     var body: some View {
         let medium = family == .systemMedium
@@ -329,7 +360,7 @@ private struct TodayView: View {
                 // The route keeps to the part the words leave free.
                 route.scaledToFit()
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: medium ? .center : .topTrailing)
-                    .padding(medium ? EdgeInsets(top: 8, leading: 150, bottom: 8, trailing: 8)
+                    .padding(medium ? EdgeInsets(top: 14, leading: 168, bottom: 14, trailing: 14)
                                     : EdgeInsets(top: 4, leading: 46, bottom: 62, trailing: 2))
             } else if let globe = entry.picture(.globe) {
                 // No route yet today: the globe waits in the corner.
@@ -343,21 +374,136 @@ private struct TodayView: View {
                 Text(word("今天")).font(.system(size: 12, weight: .semibold)).foregroundStyle(Night.glow)
                 Spacer(minLength: 0)
                 HStack(alignment: .firstTextBaseline, spacing: 3) {
-                    Text(distance.number).font(.system(size: medium ? 44 : 36, weight: .light, design: .rounded)).foregroundStyle(.white)
-                    Text(distance.unit).font(.system(size: 13, weight: .medium)).foregroundStyle(Night.secondary)
+                    Text(words.distance.number).font(.system(size: medium ? 44 : 36, weight: .light, design: .rounded)).foregroundStyle(.white)
+                    Text(words.distance.unit).font(.system(size: 13, weight: .medium)).foregroundStyle(Night.secondary)
                 }
                 .lineLimit(1).minimumScaleFactor(0.6)
+                if medium, let tally = words.tally {
+                    Text(tally).font(.system(size: 12, weight: .medium)).monospacedDigit()
+                        .foregroundStyle(Night.tertiary).lineLimit(1).minimumScaleFactor(0.8)
+                        .padding(.bottom, 6)
+                }
                 HStack(spacing: 5) {
                     if today.isPaused {
                         Image(systemName: "pause.fill").font(.system(size: 8)).foregroundStyle(Night.secondary)
                     } else {
                         Circle().fill(Night.glow).frame(width: 5, height: 5).shadow(color: Night.glow, radius: 3)
                     }
-                    Text(status).font(.system(size: 12, weight: .medium)).foregroundStyle(Night.secondary).lineLimit(1)
+                    Text(words.status).font(.system(size: 12, weight: .medium)).foregroundStyle(Night.secondary).lineLimit(1)
                 }
             }
             .padding(.horizontal, 16).padding(.top, 14).padding(.bottom, 14)
-            .frame(maxWidth: medium ? 158 : .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .frame(maxWidth: medium ? 168 : .infinity, maxHeight: .infinity, alignment: .topLeading)
+        }
+    }
+}
+
+// MARK: Lock Screen
+
+struct TodayLockWidget: Widget {
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: "today.lock", provider: FootprintProvider()) { entry in
+            TodayLockView(entry: entry).containerBackground(.clear, for: .widget).widgetURL(WidgetLink.today)
+        }
+        .configurationDisplayName("今天的足迹")
+        .description("今天走了多远，现在在哪里。")
+        .supportedFamilies([.accessoryCircular, .accessoryRectangular, .accessoryInline])
+    }
+}
+
+private struct TodayLockView: View {
+    @Environment(\.widgetFamily) private var family
+    let entry: FootprintEntry
+
+    private var today: WidgetSnapshot { entry.today ?? WidgetSnapshot() }
+    private var words: TodayWords { TodayWords(today: today) }
+    private var symbol: String { today.isPaused ? "pause.fill" : "shoeprints.fill" }
+
+    var body: some View {
+        switch family {
+        case .accessoryCircular:
+            ZStack {
+                AccessoryWidgetBackground()
+                VStack(spacing: 0) {
+                    Image(systemName: symbol).font(.system(size: 12, weight: .semibold)).widgetAccentable()
+                    Text(words.distance.number)
+                        .font(.system(size: 17, weight: .semibold, design: .rounded))
+                        .minimumScaleFactor(0.5).lineLimit(1)
+                    Text(words.distance.unit).font(.system(size: 9, weight: .medium)).foregroundStyle(.secondary)
+                }
+                .padding(.horizontal, 4)
+            }
+        case .accessoryRectangular:
+            VStack(alignment: .leading, spacing: 0) {
+                HStack(alignment: .firstTextBaseline, spacing: 3) {
+                    Text(words.distance.number).font(.system(size: 24, weight: .semibold, design: .rounded)).widgetAccentable()
+                    Text(words.distance.unit).font(.system(size: 12, weight: .medium))
+                    if today.todaySteps >= 1 {
+                        Text(verbatim: "· " + String(localized: "\(Format.steps(today.todaySteps)) 步", bundle: .appLanguage))
+                            .font(.system(size: 12, weight: .medium)).foregroundStyle(.secondary)
+                    }
+                }
+                .lineLimit(1).minimumScaleFactor(0.7)
+                Label(words.status, systemImage: today.isPaused ? "pause.fill" : "mappin")
+                    .font(.system(size: 13, weight: .medium)).lineLimit(1)
+                    .foregroundStyle(.secondary)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        default:
+            Label("\(Format.distance(today.todayDistance)) · \(words.status)", systemImage: symbol)
+        }
+    }
+}
+
+struct FootprintLockWidget: Widget {
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: "footprint.lock", provider: FootprintProvider()) { entry in
+            FootprintLockView(entry: entry).containerBackground(.clear, for: .widget).widgetURL(WidgetLink.footprints)
+        }
+        .configurationDisplayName("足迹")
+        .description("去过多少国家和城市，探索了世界的多少。")
+        .supportedFamilies([.accessoryCircular, .accessoryRectangular])
+    }
+}
+
+private struct FootprintLockView: View {
+    @Environment(\.widgetFamily) private var family
+    let entry: FootprintEntry
+
+    private var snapshot: WidgetSnapshot { entry.snapshot ?? WidgetSnapshot() }
+
+    var body: some View {
+        if family == .accessoryCircular {
+            // The share of the world explored goes round the ring; the countries sit inside.
+            Gauge(value: snapshot.worldShare) {
+                Image(systemName: "globe.asia.australia.fill")
+            } currentValueLabel: {
+                VStack(spacing: 0) {
+                    Image(systemName: "globe.asia.australia.fill").font(.system(size: 10, weight: .semibold))
+                    Text(snapshot.countries, format: .number).font(.system(size: 17, weight: .semibold, design: .rounded))
+                        .minimumScaleFactor(0.6).lineLimit(1)
+                }
+            }
+            .gaugeStyle(.accessoryCircularCapacity)
+            .widgetAccentable()
+        } else {
+            VStack(alignment: .leading, spacing: 0) {
+                HStack(alignment: .firstTextBaseline, spacing: 10) {
+                    count(snapshot.countries, word("国家和地区"))
+                    count(snapshot.cities, word("城市"))
+                }
+                .lineLimit(1).minimumScaleFactor(0.7)
+                Text(verbatim: "\(word("已探索世界")) \(percent(snapshot.worldShare))")
+                    .font(.system(size: 13, weight: .medium)).foregroundStyle(.secondary).lineLimit(1)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    private func count(_ value: Int, _ label: String) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 3) {
+            Text(value, format: .number).font(.system(size: 24, weight: .semibold, design: .rounded)).widgetAccentable()
+            Text(label).font(.system(size: 12, weight: .medium))
         }
     }
 }

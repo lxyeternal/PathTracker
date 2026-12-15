@@ -11,6 +11,12 @@ What changed in each version of Waytrace: what's new, what was adjusted and what
 **New**
 
 - Add a Route: put in a stretch that wasn't recorded. Where two places on the timeline have no route between them, "Add a Route" appears with the start, end and times filled in from those places; the plus beside the Timeline heading starts one from scratch. Set an end by tapping the map, picking a place from that day or searching. Walking, cycling and driving follow the roads; other ways, or when no route is found, are a straight line. You're told when the times don't fit the way of travel, or when something was already recorded then. Added routes are dashed on the map and count toward the day's and the trip's distance, but not toward Every Road.
+- Lock Screen widgets: Today's Footprints shows today's distance, steps and where you are; Footprints shows your countries and cities, with a ring for how much of the world you've explored.
+
+**Changed**
+
+- The medium Today's Footprints widget adds your steps and how many places you went to; the medium Footprint Map adds how much you've explored.
+- Tapping a widget opens the page it's about: Today's widgets open Today, and Footprints and the map open the Footprints page.
 
 ## 1.1.6 · 2026-12-15
 

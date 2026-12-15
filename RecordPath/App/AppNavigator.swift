@@ -65,6 +65,16 @@ final class AppNavigator {
         url.scheme?.lowercased() == "waytrace" && url.host()?.lowercased() == "year"
     }
 
+    /// `waytrace://today` or `waytrace://footprints`, from a tap on a widget.
+    nonisolated static func widgetSection(_ url: URL) -> Section? {
+        guard url.scheme?.lowercased() == "waytrace" else { return nil }
+        switch url.host()?.lowercased() {
+        case "today": return .today
+        case "footprints": return .world
+        default: return nil
+        }
+    }
+
     func show(day date: Date) {
         if section != .today {
             origin = section
@@ -74,6 +84,15 @@ final class AppNavigator {
             day = Calendar.current.startOfDay(for: min(date, Date()))
             section = .today
         }
+        jumpCount += 1
+    }
+
+    /// Today, from a widget: a fresh start, with no page to go back to.
+    func showToday() {
+        origin = nil
+        dayBeforeJump = nil
+        day = Calendar.current.startOfDay(for: Date())
+        section = .today
         jumpCount += 1
     }
 
