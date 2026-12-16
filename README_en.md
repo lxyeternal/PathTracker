@@ -279,7 +279,7 @@ From 1.1.0 there are three, updated when Waytrace is opened:
 The Lock Screen has two as well: **Today's Footprints** (today's distance, steps and where you are) and **Footprints** (your countries and cities, with a ring for how much of the world you've explored). Tapping a Today widget opens Today; Footprints and the map open the Footprints page.
 
 <p align="center">
-  <img src="docs/images/widgets-en.webp" width="640" alt="The Footprint Map, Today's Footprints and Footprints widgets">
+  <img src="docs/images/widgets-en.webp" width="640" alt="The Footprint Map, Today's Footprints and Footprints widgets, with the Lock Screen widgets">
 </p>
 
 ---
