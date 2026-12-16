@@ -66,16 +66,14 @@
 关于耗电：后台持续使用定位会增加耗电，漫迹会在你静止时自动降低定位频率，你也可以在设置里随时暂停记录或选择省电模式。
 
 ### 此版本的新增内容 What's New（4000）
-调整
-• 今天页顶部重新排版：日期居中，回放按钮在地图右下角，距离旁边列出步数和到访次数。
-• 照片改回可以左右滑的一排，时间线和旅程页都一样，不用点进去一张张翻。
-• 旅程页每个地点右边写着停留了多久，过夜的写“过夜”；“此生必去”的地方标上金色标签，同一个条目一段旅程只标一次。
-• 城市名统一去掉“市”字。
+新增
+• 补一段路：没记到的路可以手动补上。时间线上两个地点之间没有路线时点“补一段路”，起终点和时间自动填好；步行、骑行、开车会沿着道路画出来，里程算进当天和旅程。
+• 锁屏小组件：今天走了多远、走了多少步、此刻在哪；去过的国家和城市，外圈是已探索世界的比例。
 
-修复
-• 结束旅程后，“开始旅程”和“结束旅程”两张卡不再来回出现，也不会重复建出同一段旅程。
-• 离岸很远的海上航程（比如坐快艇出海上岛）不再被认成乘车，最近两周的记录会重新检查。
-• 过了午夜才到家的那段路，前一天以到家收尾，第二天从家开始，两天能接上。
+调整
+• 中号“今天的足迹”小组件加上步数和去了几个地方，中号足迹地图加上已探索的比例；点小组件直接打开对应的页面。
+• 国家页：国旗放到国名旁边，地图打开时完整显示整个国家。
+• 国家名称统一：中国写作“中国”，台湾写作“中国台湾”，香港、澳门不变。
 
 ---
 
@@ -131,16 +129,14 @@ Waytrace has no server of its own. Your tracks, places, trips and photos stay on
 About battery: continued use of location in the background can decrease battery life. Waytrace lowers the location rate when you're still, and you can pause recording or choose a power-saving mode at any time.
 
 ### What's New (4000)
-Changed
-• The Today page's top is laid out anew: the date in the middle, replay on the map's corner, and your steps and visits beside the distance.
-• Photos are back in a row you swipe sideways, on the timeline and on a trip's page alike, so you no longer open them one by one.
-• On a trip's page each place says how long you stayed, or “Overnight”; places worth a lifetime carry the gold tag, once per entry on a trip.
-• City names in Chinese and Japanese drop a trailing 市.
+New
+• Add a Route: put in a stretch that wasn't recorded. Where two places on the timeline have no route between them, tap Add a Route and the start, end and times are filled in; walking, cycling and driving follow the roads, and the distance counts toward the day and the trip.
+• Lock Screen widgets: today's distance, steps and where you are; your countries and cities, with a ring for how much of the world you've explored.
 
-Fixed
-• After a trip ends, the Start Trip and End Trip cards no longer take turns, and no longer create the same trip again.
-• A long way out at sea, like a speedboat to an island, is no longer saved as a drive; the last two weeks are checked again.
-• A journey that reaches home after midnight now ends its day at home, and the next day starts from there.
+Changed
+• The medium Today's Footprints widget adds steps and places, and the medium Footprint Map adds how much you've explored; tapping a widget opens the page it's about.
+• Country pages: the flag sits beside the name, and the map opens on the whole country.
+• Country names are the same everywhere: China is "China", Taiwan is "Taiwan, China", and Hong Kong and Macao are as before.
 
 ---
 
@@ -196,16 +192,14 @@ Fixed
 關於耗電：在背景持續使用定位會增加耗電，漫跡會在你靜止時自動降低定位頻率，你也可以在設定裡隨時暫停記錄或選擇省電模式。
 
 ### 此版本的新增內容 What's New（4000）
-調整
-• 今天頁頂部重新排版：日期置中，回放按鈕在地圖右下角，距離旁邊列出步數和到訪次數。
-• 照片改回可以左右滑的一排，時間線和旅程頁都一樣，不用點進去一張張翻。
-• 旅程頁每個地點右邊寫著停留了多久，過夜的寫「過夜」；「此生必去」的地方標上金色標籤，同一個條目一段旅程只標一次。
-• 城市名統一去掉「市」字。
+新增
+• 補一段路：沒記到的路可以手動補上。時間線上兩個地點之間沒有路線時點「補一段路」，起終點和時間自動填好；步行、騎行、開車會沿著道路畫出來，里程算進當天和旅程。
+• 鎖定畫面小工具：今天走了多遠、走了多少步、此刻在哪；去過的國家和城市，外圈是已探索世界的比例。
 
-修復
-• 結束旅程後，「開始旅程」和「結束旅程」兩張卡不再來回出現，也不會重複建出同一段旅程。
-• 離岸很遠的海上航程（比如坐快艇出海上島）不再被認成乘車，最近兩週的紀錄會重新檢查。
-• 過了午夜才到家的那段路，前一天以到家收尾，第二天從家開始，兩天能接上。
+調整
+• 中型「今天的足跡」小工具加上步數和去了幾個地方，中型足跡地圖加上已探索的比例；點小工具直接打開對應的頁面。
+• 國家頁：國旗放到國名旁邊，地圖打開時完整顯示整個國家。
+• 國家名稱統一：中國寫作「中國」，台灣寫作「中國台灣」，香港、澳門不變。
 
 ---
 
@@ -261,16 +255,14 @@ Waytraceは独自のサーバを持ちません。ルート、場所、旅、写
 バッテリーについて：バックグラウンドで位置情報を使い続けると、バッテリーの消費が増えることがあります。Waytraceは止まっているときに位置情報の更新頻度を自動で下げます。設定からいつでも記録を一時停止したり、省電力モードを選んだりできます。
 
 ### 新機能 What's New（4000）
-変更
-• 「今日」画面の上部を新しいレイアウトに。日付を中央に、再生ボタンは地図の右下に、距離の横に歩数と訪問回数を表示します。
-• 写真は横にスワイプできる一列に戻りました。タイムラインでも旅のページでも、1枚ずつ開く必要はありません。
-• 旅のページでは、各場所の右に滞在時間、泊まった場所には「宿泊」と表示。一生に一度は行きたい場所には金色のタグを、旅ごとに1項目1回だけ付けます。
-• 中国語と日本語の都市名から末尾の「市」を省きました。
+新機能
+• ルートを追加：記録されなかった区間を手で追加できます。タイムラインで2つの場所の間にルートがないときは「ルートを追加」をタップすると、出発地・到着地と時刻が入力済みに。徒歩・自転車・車は道路に沿って描かれ、距離はその日と旅に加算されます。
+• ロック画面ウィジェット：今日の距離と歩数、いまいる場所。訪れた国と都市の数と、世界をどれだけ探索したかを示すリング。
 
-修正
-• 旅を終えた後、「旅を開始」と「旅を終了」のカードが交互に出続け、同じ旅が重複して作られる問題を修正しました。
-• 沖合を長く進む船（スピードボートで島へ渡るなど）が車として記録される問題を修正。直近2週間の記録も見直します。
-• 深夜0時を過ぎて帰宅した移動は、出発した日の最後が自宅になり、翌日も自宅から始まります。
+変更
+• 中サイズの「今日の足あと」ウィジェットに歩数と訪れた場所の数を、中サイズの足あとマップに探索した割合を追加。ウィジェットをタップすると、その内容のページが開きます。
+• 国のページ：国旗を国名の横に置き、地図は国全体が収まるように開きます。
+• 国名の表記を統一：中国は「中国」、台湾は「中国台湾」、香港・マカオはこれまでどおりです。
 
 ---
 
