@@ -45,6 +45,28 @@
         }
       }
     },
+    "重新提示补路": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Offer to Add a Route Again"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ルート追加を再表示"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重新提示補路"
+          }
+        }
+      }
+    },
     "中国护照": {
       "localizations": {
         "en": {

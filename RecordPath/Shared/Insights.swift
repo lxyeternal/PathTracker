@@ -91,6 +91,10 @@ enum DismissedGaps {
         let kept = stored.split(separator: "\n").map(String.init).filter { $0 != id }
         return (kept.suffix(299) + [id]).joined(separator: "\n")
     }
+
+    static func removing(_ id: String, from stored: String) -> String {
+        stored.split(separator: "\n").map(String.init).filter { $0 != id }.joined(separator: "\n")
+    }
 }
 
 enum Timeline {

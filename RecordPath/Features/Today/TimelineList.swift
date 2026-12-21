@@ -13,11 +13,14 @@ struct TimelineList: View {
     /// Where the record breaks off and picks up again some way on: put in the way by hand.
     /// Worked out once by the page, which leaves out the ones the person said need nothing.
     var gaps: [RouteGap] = []
+    /// Breaks the person let be: a quiet dotted line, which can be asked to offer the way again.
+    var letBe: Set<String> = []
     /// What came just before the day's first entry, the day before: a break across midnight.
     var before: TimelineEntry?
     var onFillGap: ((RouteGap) -> Void)?
     /// Nothing to put in there: the phone was off, or the way doesn't matter.
     var onDismissGap: ((RouteGap) -> Void)?
+    var onRestoreGap: ((String) -> Void)?
     /// Each entry's top and bottom in the named space, so the page can tell which is being read.
     var space: String?
     var onFrame: (String, ClosedRange<CGFloat>) -> Void = { _, _ in }
@@ -59,15 +62,19 @@ struct TimelineList: View {
         }
         .animation(Theme.quick, value: entries.map(\.id))
         .animation(Theme.quick, value: gaps.map(\.id))
+        .animation(Theme.quick, value: letBe)
     }
 
     /// Between two entries: the break to fill, if there is one; two places side by side are
     /// joined by a dotted line either way.
     @ViewBuilder
     private func connector(after earlier: TimelineEntry, before later: TimelineEntry, found: [String: RouteGap]) -> some View {
-        if let gap = found[Timeline.gapID(after: earlier, before: later)] {
+        let id = Timeline.gapID(after: earlier, before: later)
+        if let gap = found[id] {
             GapConnector(onFill: onFillGap.map { fill in { fill(gap) } },
                          onDismiss: onDismissGap.map { dismiss in { dismiss(gap) } })
+        } else if letBe.contains(id) {
+            GapConnector(onFill: nil, onRestore: onRestoreGap.map { restore in { restore(id) } })
         } else if case .stay = earlier, case .stay = later {
             GapConnector(onFill: nil)
         }
@@ -423,6 +430,8 @@ private struct MoveRow: View {
 private struct GapConnector: View {
     var onFill: (() -> Void)?
     var onDismiss: (() -> Void)?
+    /// Let be earlier: offer the way again.
+    var onRestore: (() -> Void)?
 
     var body: some View {
         if let onFill {
@@ -448,6 +457,20 @@ private struct GapConnector: View {
             .accessibilityActions {
                 if let onDismiss { Button("不用补", action: onDismiss) }
             }
+        } else if let onRestore {
+            // The same quiet line, a little taller so a long press finds it.
+            HStack(spacing: 0) {
+                RailLine(dashed: true)
+                Spacer()
+            }
+            .frame(height: 22)
+            .contentShape(.rect)
+            .contextMenu {
+                Button("重新提示补路", systemImage: "arrow.uturn.backward", action: onRestore)
+            }
+            .accessibilityElement()
+            .accessibilityLabel("不用补")
+            .accessibilityActions { Button("重新提示补路", action: onRestore) }
         } else {
             HStack(spacing: 0) {
                 RailLine(dashed: true)

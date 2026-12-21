@@ -216,8 +216,13 @@ struct DayContentView: View {
     private var entries: [TimelineEntry] { timeline.entries }
     /// The day's breaks to fill, the one from the day before included, less those let be.
     private func gaps(in timeline: DayTimeline) -> [RouteGap] {
+        allGaps(in: timeline).open
+    }
+    /// The day's breaks, those to fill and those the person let be.
+    private func allGaps(in timeline: DayTimeline) -> (open: [RouteGap], letBe: [RouteGap]) {
         let dismissed = DismissedGaps.ids(in: dismissedGaps)
-        return Timeline.gaps(in: timeline.entries, after: timeline.before).filter { !dismissed.contains($0.id) }
+        let all = Timeline.gaps(in: timeline.entries, after: timeline.before)
+        return (all.filter { !dismissed.contains($0.id) }, all.filter { dismissed.contains($0.id) })
     }
     /// The tracks drawn for the day: its journeys, all of a journey that went on past midnight.
     private var chunks: [TrackChunk] { timeline.chunks }
@@ -235,6 +240,7 @@ struct DayContentView: View {
     var body: some View {
         let timeline = timeline
         let entries = timeline.entries
+        let gaps = allGaps(in: timeline)
         ScrollView {
             VStack(spacing: 0) {
                 PinnedHero(scroll: scroll, height: Self.heroHeight, collapsed: Self.heroCollapsed) { progress in
@@ -259,9 +265,10 @@ struct DayContentView: View {
                         timelineHeader
                         TimelineList(entries: newestFirst ? entries.reversed() : entries, day: day, newestFirst: newestFirst,
                                      onSelect: { selectedStay = $0 }, onSelectMove: { selectedMove = $0 },
-                                     gaps: gaps(in: timeline), before: timeline.before,
+                                     gaps: gaps.open, letBe: Set(gaps.letBe.map(\.id)), before: timeline.before,
                                      onFillGap: { addingRoute = $0 },
                                      onDismissGap: { gap in withAnimation(Theme.quick) { dismissedGaps = DismissedGaps.adding(gap.id, to: dismissedGaps) } },
+                                     onRestoreGap: { id in withAnimation(Theme.quick) { dismissedGaps = DismissedGaps.removing(id, from: dismissedGaps) } },
                                      space: Self.space, onFrame: { scroll.frames[$0] = $1 })
                             .id(photoAccess)
                         if let summary = eveningSummary(entries) { summaryLine(summary) }

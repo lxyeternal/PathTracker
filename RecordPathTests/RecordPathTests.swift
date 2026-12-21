@@ -326,6 +326,10 @@ struct TimelineTests {
         for index in 0..<400 { stored = DismissedGaps.adding("gap\(index)", to: stored) }
         #expect(DismissedGaps.ids(in: stored).count == 300)
         #expect(DismissedGaps.ids(in: stored).contains("gap399"))
+        // Asked to offer it again, it is gone from the list and nothing else is.
+        stored = DismissedGaps.removing("gap399", from: stored)
+        #expect(!DismissedGaps.ids(in: stored).contains("gap399"))
+        #expect(DismissedGaps.ids(in: stored).count == 299)
     }
 }
 
