@@ -23,6 +23,15 @@ struct AddRouteSheet: View {
         init(_ stay: Stay) {
             self.init(coordinate: stay.coordinate, name: stay.displayName)
         }
+
+        init(_ end: RouteGap.End) {
+            self.init(coordinate: end.coordinate, name: end.name ?? String(localized: "地图上的位置", bundle: .appLanguage))
+        }
+
+        func isSpot(of other: RouteGap.End?) -> Bool {
+            guard let other else { return false }
+            return coordinate.latitude == other.coordinate.latitude && coordinate.longitude == other.coordinate.longitude
+        }
     }
 
     enum Side { case start, end }
@@ -30,6 +39,8 @@ struct AddRouteSheet: View {
     /// The places of the day, to pick an end from.
     let places: [Stay]
     var onAdd: () -> Void = {}
+    /// The break the sheet was opened for: its ends, and the places either side.
+    private let gap: RouteGap
 
     @Environment(\.modelContext) private var context
     @Environment(\.dismiss) private var dismiss
@@ -42,6 +53,9 @@ struct AddRouteSheet: View {
     @State private var arrival: Date
     /// Once the arrival is known (the next place's, or set by hand) the way no longer moves it.
     @State private var arrivalFixed: Bool
+    /// False when the place before was left only as the next was reached (GPS woke on the way):
+    /// the way then sets off as long before the arrival as it takes, and that stay ends there.
+    @State private var departureFixed: Bool
     @State private var path: DrawnRoute.Path?
     @State private var routing = false
     @State private var camera: MapCameraPosition = .automatic
@@ -49,21 +63,43 @@ struct AddRouteSheet: View {
     @State private var searching = false
     @State private var completer = WishPlaceSearch.Completer()
 
-    init(from: Stay?, to: Stay?, day: Date, places: [Stay], onAdd: @escaping () -> Void = {}) {
+    init(gap: RouteGap, day: Date, places: [Stay], onAdd: @escaping () -> Void = {}) {
         self.places = places
         self.onAdd = onAdd
-        let start = from.map(End.init)
-        let end = to.map(End.init)
+        self.gap = gap
+        let start = gap.from.map(End.init)
+        let end = gap.to.map(End.init)
         _start = State(initialValue: start)
         _end = State(initialValue: end)
         _side = State(initialValue: start == nil ? .start : .end)
-        let leave = from?.departure ?? to.map { $0.arrival.addingTimeInterval(-1_800) }
+        var leave = gap.from?.at ?? gap.to.map { $0.at.addingTimeInterval(-1_800) }
             ?? (Calendar.current.isDateInToday(day) ? Date().addingTimeInterval(-3_600) : day.addingTimeInterval(12 * 3_600))
+        var arrive = gap.to?.at ?? leave.addingTimeInterval(1_800)
+        var arrivalFixed = gap.to != nil
+        var departureFixed = true
+        // No time between the two ends: the record picked up only once there. A place before
+        // gives up the minutes the way took; after a journey, the way runs on from it instead.
+        if let from = gap.from, gap.to != nil, arrive.timeIntervalSince(leave) < 60 {
+            if let stay = from.stay {
+                leave = Self.departure(arriving: arrive, travel: 60, earliest: stay.arrival)
+                departureFixed = false
+            } else {
+                arrive = leave.addingTimeInterval(60)
+                arrivalFixed = false
+            }
+        }
         _departure = State(initialValue: leave)
-        _arrival = State(initialValue: to?.arrival ?? leave.addingTimeInterval(1_800))
-        _arrivalFixed = State(initialValue: to != nil)
+        _arrival = State(initialValue: arrive)
+        _arrivalFixed = State(initialValue: arrivalFixed)
+        _departureFixed = State(initialValue: departureFixed)
         let apart = start.flatMap { a in end.map { b in Self.distance(a.coordinate, b.coordinate) } } ?? 0
-        _mode = State(initialValue: Self.likelyMode(distance: apart, seconds: (to?.arrival ?? leave).timeIntervalSince(leave)))
+        let seconds = arrivalFixed && departureFixed ? arrive.timeIntervalSince(leave) : 0
+        // On the way between two parts of a walk, it was most likely a walk too.
+        if let suggested = gap.suggestedMode, seconds <= 0 || !DrawnRoute.isTooFast(distance: apart, seconds: seconds, mode: suggested) {
+            _mode = State(initialValue: suggested)
+        } else {
+            _mode = State(initialValue: Self.likelyMode(distance: apart, seconds: seconds))
+        }
     }
 
     /// A first guess from how far and how fast; one tap to change.
@@ -73,6 +109,12 @@ struct AddRouteSheet: View {
         if distance < 2_500 && kmh < 8 { return .walking }
         if kmh > 0 && kmh < 18 && distance < 15_000 { return .cycling }
         return .automotive
+    }
+
+    /// When to set off so a way that takes `travel` arrives on time, but not before the place
+    /// it leaves from was reached.
+    static func departure(arriving: Date, travel: TimeInterval, earliest: Date) -> Date {
+        max(arriving.addingTimeInterval(-max(60, travel)), earliest.addingTimeInterval(60))
     }
 
     private static func distance(_ a: CLLocationCoordinate2D, _ b: CLLocationCoordinate2D) -> Double {
@@ -120,6 +162,11 @@ struct AddRouteSheet: View {
         }
         .presentationDetents([.large])
         .task(id: RouteKey(start: start, end: end, mode: mode)) { await route() }
+        // A journey's end has no place name: say what's there.
+        .task {
+            if let from = gap.from, from.name == nil { await name(.start, at: from.coordinate) }
+            if let to = gap.to, to.name == nil { await name(.end, at: to.coordinate) }
+        }
         // Leaving later moves an arrival the way only reckoned along with it.
         .onChange(of: departure) { old, new in
             if !arrivalFixed { arrival = arrival.addingTimeInterval(new.timeIntervalSince(old)) }
@@ -206,7 +253,10 @@ struct AddRouteSheet: View {
             VStack(spacing: 0) {
                 modeRow
                 Divider().padding(.leading, 52)
-                timeRow("出发", symbol: "clock", selection: $departure)
+                timeRow("出发", symbol: "clock", selection: Binding(get: { departure }, set: { picked in
+                    departure = picked
+                    departureFixed = true
+                }))
                 Divider().padding(.leading, 52)
                 timeRow("到达", symbol: "flag.checkered", selection: Binding(get: { arrival }, set: { picked in
                     // Only the time is picked: an arrival earlier than the departure is the next morning.
@@ -394,16 +444,19 @@ struct AddRouteSheet: View {
         guard !Task.isCancelled else { return }
         routing = false
         path = found
-        if !arrivalFixed {
-            let typical: Double = switch mode {
-            case .walking: 1.3
-            case .running: 2.8
-            case .cycling: 4.5
-            case .flying: 220
-            case .train: 40
-            default: 12
-            }
-            arrival = departure.addingTimeInterval(max(60, (found.expected ?? found.distance / typical).rounded()))
+        let typical: Double = switch mode {
+        case .walking: 1.3
+        case .running: 2.8
+        case .cycling: 4.5
+        case .flying: 220
+        case .train: 40
+        default: 12
+        }
+        let travel = max(60, (found.expected ?? found.distance / typical).rounded())
+        if !departureFixed, let stay = gap.from?.stay {
+            departure = Self.departure(arriving: arrival, travel: travel, earliest: stay.arrival)
+        } else if !arrivalFixed {
+            arrival = departure.addingTimeInterval(travel)
         }
         frame()
     }
@@ -422,6 +475,15 @@ struct AddRouteSheet: View {
 
     private func add() {
         guard let path, canAdd else { return }
+        // Setting off before the place's stay was over: it was left then. Arriving after the
+        // next place's stay began: it began then. Either way the way sits between the two.
+        if let stay = gap.from?.stay, start?.isSpot(of: gap.from) == true, let left = stay.departure, departure < left {
+            stay.departure = max(departure, stay.arrival)
+        }
+        if let stay = gap.to?.stay, end?.isSpot(of: gap.to) == true, arrival > stay.arrival {
+            let latest = stay.departure.map { $0.addingTimeInterval(-60) } ?? arrival
+            if latest > stay.arrival { stay.arrival = min(arrival, latest) }
+        }
         DrawnRoute.add(path, start: departure, end: arrival, mode: mode, in: context)
         UINotificationFeedbackGenerator().notificationOccurred(.success)
         dismiss()

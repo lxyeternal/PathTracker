@@ -10,8 +10,8 @@ struct TimelineList: View {
     var newestFirst = false
     var onSelect: (Stay) -> Void
     var onSelectMove: (MoveSelection) -> Void = { _ in }
-    /// Between two places with nothing recorded: put in the way by hand, from the first to the second.
-    var onFillGap: ((Stay, Stay) -> Void)?
+    /// Where the record breaks off and picks up again some way on: put in the way by hand.
+    var onFillGap: ((RouteGap) -> Void)?
     /// Each entry's top and bottom in the named space, so the page can tell which is being read.
     var space: String?
     var onFrame: (String, ClosedRange<CGFloat>) -> Void = { _, _ in }
@@ -19,16 +19,18 @@ struct TimelineList: View {
     var body: some View {
         VStack(spacing: 0) {
             ForEach(Array(entries.enumerated()), id: \.element.id) { index, entry in
+                if index > 0 {
+                    // Earlier and later, whichever way round the page reads.
+                    let earlier = newestFirst ? entry : entries[index - 1]
+                    let later = newestFirst ? entries[index - 1] : entry
+                    if let gap = Timeline.gap(after: earlier, before: later) {
+                        GapConnector(onFill: onFillGap.map { fill in { fill(gap) } })
+                    } else if case .stay = earlier, case .stay = later {
+                        GapConnector(onFill: nil)
+                    }
+                }
                 switch entry {
                 case .stay(let stay, let rest):
-                    if index > 0, case .stay(let other, let otherRest) = entries[index - 1] {
-                        // Earlier and later, whichever way round the page reads.
-                        let earlier = newestFirst ? stay : (otherRest.last ?? other)
-                        let later = newestFirst ? other : stay
-                        GapConnector(onFill: onFillGap.flatMap { fill in
-                            earlier.location.distance(from: later.location) > 150 ? { fill(earlier, later) } : nil
-                        })
-                    }
                     // Not a Button: the photos inside the card take their own taps.
                     StayRow(stay: stay, rest: rest, showsCity: stay.city != neighbourStay(before: index)?.city,
                             day: day, isFirst: index == 0, isLast: index == entries.count - 1)

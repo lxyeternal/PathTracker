@@ -250,7 +250,7 @@ struct DayContentView: View {
                         timelineHeader
                         TimelineList(entries: newestFirst ? entries.reversed() : entries, day: day, newestFirst: newestFirst,
                                      onSelect: { selectedStay = $0 }, onSelectMove: { selectedMove = $0 },
-                                     onFillGap: { addingRoute = RouteGap(from: $0, to: $1) },
+                                     onFillGap: { addingRoute = $0 },
                                      space: Self.space, onFrame: { scroll.frames[$0] = $1 })
                             .id(photoAccess)
                         if let summary = eveningSummary(entries) { summaryLine(summary) }
@@ -296,7 +296,7 @@ struct DayContentView: View {
             MoveDetailView(move: selection.move, from: selection.from, to: selection.to)
         }
         .sheet(item: $addingRoute) { gap in
-            AddRouteSheet(from: gap.from, to: gap.to, day: day, places: stays)
+            AddRouteSheet(gap: gap, day: day, places: stays)
         }
         .fullScreenCover(isPresented: $showingFullMap) {
             DayMapScreen(title: Format.dayTitle(day), chunks: chunks, stays: stays,
@@ -517,7 +517,8 @@ struct DayContentView: View {
             Text("时间线").font(.title3.bold())
             Spacer()
             Button {
-                addingRoute = RouteGap(from: nil, to: nil)
+                // The latest break of the day, ready to fill; from nothing when there is none.
+                addingRoute = Timeline.gaps(in: entries).last ?? .open
             } label: {
                 Image(systemName: "plus")
                     .font(.subheadline.weight(.medium))
@@ -672,11 +673,4 @@ extension View {
     func keepsDaySwipe() -> some View {
         simultaneousGesture(DragGesture(minimumDistance: 5).onChanged { _ in DaySwipe.hold() })
     }
-}
-
-/// The places either side of a way to be put in by hand; either may be open.
-struct RouteGap: Identifiable {
-    let id = UUID()
-    let from: Stay?
-    let to: Stay?
 }

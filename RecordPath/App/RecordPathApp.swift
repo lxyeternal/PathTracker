@@ -122,6 +122,8 @@ final class AppServices {
         if ProcessInfo.processInfo.arguments.contains("-reunionSample") { DemoData.reunion(in: container.mainContext) }
         // Launched with -metroSample: yesterday morning has a ride on Singapore's MRT to lay on its line.
         if ProcessInfo.processInfo.arguments.contains("-metroSample") { DemoData.singaporeMetro(in: container.mainContext) }
+        // Launched with -gapSample: yesterday's record breaks twice, to put the ways in by hand.
+        if ProcessInfo.processInfo.arguments.contains("-gapSample") { DemoData.recordingGaps(in: container.mainContext) }
         // Launched with -tripPromptSample start, moveOn or end: today set up for that trip card.
         if let flag = ProcessInfo.processInfo.arguments.firstIndex(of: "-tripPromptSample"), flag + 1 < ProcessInfo.processInfo.arguments.count {
             DemoData.tripPrompt(ProcessInfo.processInfo.arguments[flag + 1], in: container.mainContext)

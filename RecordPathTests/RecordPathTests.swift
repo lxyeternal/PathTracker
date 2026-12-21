@@ -224,6 +224,73 @@ struct TimelineTests {
         context.insert(stroll)
         #expect(Timeline.entries(stays: later, chunks: [stroll]).count == 3)
     }
+
+    /// A walk north that breaks off for ten minutes and picks up 800 m on.
+    private func brokenWalk() -> (before: TrackChunk, after: TrackChunk) {
+        let before = (0...40).map { point(31.2 + Double($0) * 0.0001, 121.4, Double($0) * 10) }
+        let after = (0...40).map { point(31.2112 + Double($0) * 0.0001, 121.4, 1_000 + Double($0) * 10) }
+        return (TrackChunk(points: before, mode: .walking, tripID: nil), TrackChunk(points: after, mode: .walking, tripID: nil))
+    }
+
+    @Test func aBreakOnTheWayShowsAsTwoPartsWithTheGapBetween() throws {
+        let context = ModelContext(PersistenceController.makeContainer(inMemory: true))
+        let (before, after) = brokenWalk()
+        [before, after].forEach(context.insert)
+
+        let entries = Timeline.entries(stays: [], chunks: [before, after])
+        #expect(entries.count == 2)
+        let gaps = Timeline.gaps(in: entries)
+        #expect(gaps.count == 1)
+        let gap = try #require(gaps.first)
+        #expect(gap.from?.at == before.endDate)
+        #expect(gap.to?.at == after.startDate)
+        #expect(gap.from?.stay == nil && gap.from?.name == nil)
+        // Walking either side: the way between was most likely walked too.
+        #expect(gap.suggestedMode == .walking)
+    }
+
+    @Test func aFilledBreakJoinsTheWalkEitherSideButNotAnotherWay() throws {
+        let context = ModelContext(PersistenceController.makeContainer(inMemory: true))
+        let (before, after) = brokenWalk()
+        let gap = try #require(Timeline.gaps(in: Timeline.entries(stays: [], chunks: [before, after])).first)
+        let path = DrawnRoute.straight(from: try #require(gap.from).coordinate, to: try #require(gap.to).coordinate)
+        let walked = TrackChunk(points: DrawnRoute.points(along: path, start: before.endDate, end: after.startDate), mode: .walking, tripID: nil)
+        [before, after, walked].forEach(context.insert)
+
+        let joined = Timeline.entries(stays: [], chunks: [before, after, walked])
+        try #require(joined.count == 1)
+        guard case .move(let move) = joined.first else { Issue.record("Expected one move"); return }
+        #expect(move.chunks.count == 3)
+        #expect(!move.isDrawn)
+        #expect(Timeline.gaps(in: joined).isEmpty)
+
+        // Put in as a ride, it stays a line of its own between the two walks.
+        let rode = TrackChunk(points: DrawnRoute.points(along: path, start: before.endDate, end: after.startDate), mode: .cycling, tripID: nil)
+        context.insert(rode)
+        let apart = Timeline.entries(stays: [], chunks: [before, after, rode])
+        try #require(apart.count == 3)
+        guard case .move(let middle) = apart[1] else { Issue.record("Expected the ride in the middle"); return }
+        #expect(middle.isDrawn && middle.mode == .cycling)
+    }
+
+    @Test func aJourneyThatStopsShortOfAPlaceLeavesAGap() throws {
+        let context = ModelContext(PersistenceController.makeContainer(inMemory: true))
+        let (before, _) = brokenWalk()
+        // Home is 1 km on from where the walk broke off, reached 20 minutes later.
+        let home = Stay(arrival: before.endDate.addingTimeInterval(1_200), coordinate: CLLocationCoordinate2D(latitude: 31.213, longitude: 121.4))
+        context.insert(before)
+        context.insert(home)
+        let gaps = Timeline.gaps(in: Timeline.entries(stays: [home], chunks: [before]))
+        let gap = try #require(gaps.first)
+        #expect(gap.to?.stay === home)
+        #expect(gap.to?.at == home.arrival)
+        #expect(gap.suggestedMode == .walking)
+
+        // A place that the walk ends at is no break.
+        let near = Stay(arrival: before.endDate.addingTimeInterval(60), coordinate: CLLocationCoordinate2D(latitude: 31.2041, longitude: 121.4))
+        context.insert(near)
+        #expect(Timeline.gaps(in: Timeline.entries(stays: [near], chunks: [before])).isEmpty)
+    }
 }
 
 @MainActor
@@ -1833,11 +1900,11 @@ struct TravelModeTests {
 
     @Test func aWalkThatPausedIsStillOneWalk() {
         // Out of the door, a quarter of an hour standing about, then on: one walk, not two.
-        func walk(from start: Double, seconds: Int) -> TrackChunk {
-            let points = (0..<(seconds / 5)).map { point(1.34, 103.68 + (start + Double($0) * 5) * 1.3 / 111_320, start + Double($0) * 5, speed: 1.3) }
+        func walk(from start: Double, seconds: Int, standing: Double = 0) -> TrackChunk {
+            let points = (0..<(seconds / 5)).map { point(1.34, 103.68 + (start - standing + Double($0) * 5) * 1.3 / 111_320, start + Double($0) * 5, speed: 1.3) }
             return TrackChunk(points: points, mode: .walking, tripID: nil)
         }
-        let first = walk(from: 0, seconds: 300), second = walk(from: 300 + 15 * 60, seconds: 300)
+        let first = walk(from: 0, seconds: 300), second = walk(from: 300 + 15 * 60, seconds: 300, standing: 15 * 60)
         let entries = Timeline.entries(stays: [], chunks: [second, first])
         #expect(entries.count == 1)
         guard case .move(let move) = entries.first else { Issue.record("no move"); return }
@@ -2432,6 +2499,18 @@ struct DrawnRouteTests {
         #expect(AddRouteSheet.likelyMode(distance: 800, seconds: 900) == .walking)
         #expect(AddRouteSheet.likelyMode(distance: 25_000, seconds: 1_800) == .automotive)
         #expect(AddRouteSheet.likelyMode(distance: 1_200_000, seconds: 7_200) == .flying)
+    }
+
+    @Test func aWayWithNoRoomSetsOffEarlierToArriveOnTime() {
+        let reached = start.addingTimeInterval(-12 * 3_600)
+        let arriving = start
+        // Twelve minutes on the road: leave twelve minutes before arriving.
+        #expect(AddRouteSheet.departure(arriving: arriving, travel: 720, earliest: reached) == arriving.addingTimeInterval(-720))
+        // Never less than a minute.
+        #expect(AddRouteSheet.departure(arriving: arriving, travel: 10, earliest: reached) == arriving.addingTimeInterval(-60))
+        // Never before the place it leaves from was reached.
+        let justReached = arriving.addingTimeInterval(-300)
+        #expect(AddRouteSheet.departure(arriving: arriving, travel: 3_600, earliest: justReached) == justReached.addingTimeInterval(60))
     }
 }
 

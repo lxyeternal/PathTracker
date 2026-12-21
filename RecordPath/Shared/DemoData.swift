@@ -539,6 +539,37 @@ extension DemoData {
     /// A morning in Singapore yesterday: a stop at Raffles Place, then the MRT to Bishan, which
     /// underground left only a fix at each end.
     @MainActor
+    /// Yesterday as the record breaks: the night at home ends only as the next place begins
+    /// (GPS woke on the way), and the walk on from there loses ten minutes partway.
+    static func recordingGaps(in context: ModelContext) {
+        let day = Calendar.current.date(byAdding: .day, value: -1, to: Calendar.current.startOfDay(for: Date())) ?? Date()
+        let woke = day.addingTimeInterval(11 * 3600 + 22 * 60)
+        func place(_ name: String, _ lat: Double, _ lon: Double, _ arrival: Date, _ departure: Date?) {
+            let stay = Stay(arrival: arrival, coordinate: CLLocationCoordinate2D(latitude: lat, longitude: lon))
+            stay.departure = departure
+            stay.placeName = name
+            stay.city = "Singapore"
+            stay.country = "Singapore"
+            stay.countryCode = "SG"
+            stay.tagState = .tagged
+            context.insert(stay)
+        }
+        place("Home", 1.3400, 103.7060, day.addingTimeInterval(-70 * 60), woke)
+        place("Corner Shop", 1.3437, 103.7060, woke, woke.addingTimeInterval(3 * 60))
+        func walk(from lat: Double, to end: Double, at start: Date, minutes: Double) {
+            let steps = Int(minutes * 6)
+            let points = (0...steps).map { step in
+                TrackPoint(latitude: lat + (end - lat) * Double(step) / Double(steps), longitude: 103.7062, altitude: 0, speed: 1.3,
+                           accuracy: 8, timestamp: start.addingTimeInterval(Double(step) * 10))
+            }
+            context.insert(TrackChunk(points: points, mode: .walking, tripID: nil))
+        }
+        let out = woke.addingTimeInterval(3 * 60)
+        walk(from: 1.3438, to: 1.3500, at: out, minutes: 12)
+        walk(from: 1.3560, to: 1.3610, at: out.addingTimeInterval(22 * 60), minutes: 10)
+        place("Jurong Point", 1.3611, 103.7062, out.addingTimeInterval(33 * 60), out.addingTimeInterval(2 * 3600))
+    }
+
     static func singaporeMetro(in context: ModelContext) {
         let day = Calendar.current.date(byAdding: .day, value: -1, to: Calendar.current.startOfDay(for: Date())) ?? Date()
         let raffles = CLLocationCoordinate2D(latitude: 1.28393, longitude: 103.85143)

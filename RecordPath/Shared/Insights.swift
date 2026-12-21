@@ -47,6 +47,38 @@ enum TimelineEntry: Identifiable {
     }
 }
 
+/// Where the record of a day stops and picks up again some way off: the way between is to be
+/// put in by hand. Either end may be open, when the way is put in from nothing.
+struct RouteGap: Identifiable {
+    struct End {
+        var coordinate: CLLocationCoordinate2D
+        /// The place's name; none at the end of a journey, which is named from the map.
+        var name: String?
+        var at: Date
+        /// The place this end is, whose stay gives way to the journey if it needs the time.
+        var stay: Stay?
+    }
+
+    var id: String
+    var from: End?
+    var to: End?
+    /// How the journeys either side were travelled, when the break is on the way.
+    var modeBefore: MovementMode?
+    var modeAfter: MovementMode?
+
+    static var open: RouteGap { RouteGap(id: UUID().uuidString) }
+
+    /// The way the journeys either side suggest: the same on both, or the only one there is.
+    var suggestedMode: MovementMode? {
+        switch (modeBefore, modeAfter) {
+        case let (before?, after?): before == after ? before : nil
+        case let (before?, nil): before
+        case let (nil, after?): after
+        default: nil
+        }
+    }
+}
+
 enum Timeline {
     /// Interleaves stays with the movement between them, newest last.
     static func entries(stays: [Stay], chunks: [TrackChunk]) -> [TimelineEntry] {
@@ -67,8 +99,12 @@ enum Timeline {
         // either side are still one walk, not two.
         var journey: [TrackChunk] = []
         func closeJourney() {
-            for leg in legs(of: journey) where leg.reduce(0, { $0 + $1.distance }) > 50 {
-                entries.append(.move(Move(chunks: leg)))
+            // Where recording broke off on the way, the journey shows as two, with the break
+            // between them to be filled in.
+            for piece in pieces(of: journey) {
+                for leg in legs(of: piece) where leg.reduce(0, { $0 + $1.distance }) > 50 {
+                    entries.append(.move(Move(chunks: leg)))
+                }
             }
             journey = []
         }
@@ -148,6 +184,68 @@ enum Timeline {
         return away > -60 && away < sameVisitGap && stay.location.distance(from: next.location) <= sameVisitDistance
     }
 
+    /// How far apart two places must be for the way between them to be worth putting in.
+    static let placeGap: CLLocationDistance = 150
+    /// How far a journey must stop short of a place, or of its own next part, to be a break
+    /// in the recording rather than the few steps around a door or a weak fix.
+    static let breakDistance: CLLocationDistance = 300
+
+    /// A journey cut where the record jumps: one part ends and the next picks up somewhere
+    /// else, with nothing recorded between. Parts recorded straight on share their join, so
+    /// only parts with time between them are looked at.
+    static func pieces(of chunks: [TrackChunk]) -> [[TrackChunk]] {
+        var pieces: [[TrackChunk]] = []
+        for chunk in chunks {
+            if let last = pieces.last?.last, chunk.startDate > last.endDate,
+               let end = last.points.last, let start = chunk.points.first,
+               end.location.distance(from: start.location) > breakDistance {
+                pieces.append([chunk])
+            } else if pieces.isEmpty {
+                pieces.append([chunk])
+            } else {
+                pieces[pieces.count - 1].append(chunk)
+            }
+        }
+        return pieces
+    }
+
+    /// The break between two entries in the order they happened, if the record stops at one
+    /// spot and picks up again some way off.
+    static func gap(after earlier: TimelineEntry, before later: TimelineEntry) -> RouteGap? {
+        let from: RouteGap.End, to: RouteGap.End
+        var modeBefore: MovementMode?, modeAfter: MovementMode?
+        switch earlier {
+        case .stay(let first, let rest):
+            let last = rest.last ?? first
+            guard let left = last.departure else { return nil }
+            from = RouteGap.End(coordinate: last.coordinate, name: last.displayName, at: left, stay: last)
+        case .move(let move):
+            guard let point = move.chunks.last?.points.last else { return nil }
+            from = RouteGap.End(coordinate: point.coordinate, name: nil, at: move.end, stay: nil)
+            modeBefore = move.mode
+        }
+        switch later {
+        case .stay(let first, _):
+            to = RouteGap.End(coordinate: first.coordinate, name: first.displayName, at: first.arrival, stay: first)
+        case .move(let move):
+            guard let point = move.chunks.first?.points.first else { return nil }
+            to = RouteGap.End(coordinate: point.coordinate, name: nil, at: move.start, stay: nil)
+            modeAfter = move.mode
+        }
+        let bothPlaces = from.stay != nil && to.stay != nil
+        // A place found in a photo has no time of leaving to meet a journey at.
+        if !bothPlaces, from.stay?.isRecalled == true || to.stay?.isRecalled == true { return nil }
+        let apart = CLLocation(latitude: from.coordinate.latitude, longitude: from.coordinate.longitude)
+            .distance(from: CLLocation(latitude: to.coordinate.latitude, longitude: to.coordinate.longitude))
+        guard apart > (bothPlaces ? placeGap : breakDistance) else { return nil }
+        return RouteGap(id: "\(earlier.id)>\(later.id)", from: from, to: to, modeBefore: modeBefore, modeAfter: modeAfter)
+    }
+
+    /// Every break in a day's entries, earliest first.
+    static func gaps(in entries: [TimelineEntry]) -> [RouteGap] {
+        zip(entries, entries.dropFirst()).compactMap { gap(after: $0, before: $1) }
+    }
+
     /// A journey split where the way of travelling changes (walk, bus, walk), each a move of
     /// its own. A bit too short to count (crossing a car park) stays with its neighbour.
     static func legs(of chunks: [TrackChunk]) -> [[TrackChunk]] {
@@ -162,7 +260,8 @@ enum Timeline {
         func minor(_ leg: [TrackChunk]) -> Bool {
             let distance = leg.reduce(0) { $0 + $1.distance }
             let duration = (leg.last?.endDate ?? .distantPast).timeIntervalSince(leg.first?.startDate ?? .distantPast)
-            return leg.first?.mode != .flying && (distance < 300 || duration < 120)
+            // A way put in by hand has the way the person chose: it is never folded into another.
+            return leg.first?.mode != .flying && !leg.allSatisfy(DrawnRoute.isDrawn) && (distance < 300 || duration < 120)
         }
         while legs.count > 1, let index = legs.indices.filter({ minor(legs[$0]) })
             .min(by: { legs[$0].reduce(0) { $0 + $1.distance } < legs[$1].reduce(0) { $0 + $1.distance } }) {
