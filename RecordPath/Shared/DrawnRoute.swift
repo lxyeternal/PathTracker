@@ -16,7 +16,7 @@ enum DrawnRoute {
     }
 
     static func isDrawn(_ chunk: TrackChunk) -> Bool {
-        chunk.pointCount > 1 && chunk.minLatitude != 0 && isDrawn(chunk.points)
+        chunk.pointCount > 1 && chunk.minLatitude != 0 && chunk.firstPoint?.accuracy == accuracy
     }
 
     /// The way between two GPS coordinates, in GPS coordinates; `onRoads` when Apple Maps found it.

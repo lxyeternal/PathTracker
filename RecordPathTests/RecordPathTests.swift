@@ -316,6 +316,51 @@ struct TimelineTests {
         #expect(gap.id == Timeline.gapID(after: before, before: page.entries[0]))
     }
 
+    @Test func aBreakKeepsItsKeyWhenTheWalkBeforeIsSplitAgain() throws {
+        let context = ModelContext(PersistenceController.makeContainer(inMemory: true))
+        let (before, after) = brokenWalk()
+        [before, after].forEach(context.insert)
+        let gap = try #require(Timeline.gaps(in: Timeline.entries(stays: [], chunks: [before, after])).first)
+
+        // The walk before cut in two, its second half marked a run: the rows change, the break doesn't.
+        let points = before.points
+        let first = TrackChunk(points: Array(points[...20]), mode: .walking, tripID: nil)
+        let second = TrackChunk(points: Array(points[20...]), mode: .running, tripID: nil)
+        [first, second].forEach(context.insert)
+        let again = try #require(Timeline.gaps(in: Timeline.entries(stays: [], chunks: [first, second, after])).first)
+        #expect(again.key == gap.key)
+        #expect(again.id != gap.id)
+    }
+
+    @Test func aChunksEndsAreUnpackedOnce() throws {
+        let chunk = TrackChunk(points: (0...40).map { point(31.2 + Double($0) * 0.0001, 121.4, Double($0) * 10) }, mode: .walking, tripID: nil)
+        let cache = ChunkEnds()
+        let ends = try #require(cache.ends(of: chunk))
+        for _ in 0..<50 { _ = cache.ends(of: chunk) }
+        #expect(cache.decodes == 1)
+        #expect(ends.first.latitude == 31.2 && abs(ends.last.latitude - 31.204) < 1e-9)
+        // What the timeline reads goes through the same cache.
+        #expect(chunk.firstPoint?.timestamp == ends.first.timestamp && chunk.lastPoint?.timestamp == ends.last.timestamp)
+        #expect(!DrawnRoute.isDrawn(chunk))
+    }
+
+    @Test func theDaysTimelineIsBuiltAgainOnlyWhenWhatItShowsChanges() {
+        let context = ModelContext(PersistenceController.makeContainer(inMemory: true))
+        let (before, after) = brokenWalk()
+        let home = Stay(arrival: before.startDate.addingTimeInterval(-3_600), coordinate: CLLocationCoordinate2D(latitude: 31.2, longitude: 121.4))
+        home.departure = before.startDate
+        [before, after].forEach(context.insert)
+        context.insert(home)
+        let day = Calendar.current.dayInterval(for: before.startDate)
+        let key = TimelineMemo.key(day, stays: [home], chunks: [before, after])
+        #expect(TimelineMemo.key(day, stays: [home], chunks: [before, after]) == key)
+        after.modeRaw = MovementMode.cycling.rawValue
+        #expect(TimelineMemo.key(day, stays: [home], chunks: [before, after]) != key)
+        after.modeRaw = MovementMode.walking.rawValue
+        home.departure = before.startDate.addingTimeInterval(60)
+        #expect(TimelineMemo.key(day, stays: [home], chunks: [before, after]) != key)
+    }
+
     @Test func aBreakLetBeIsRememberedByItsID() {
         var stored = ""
         stored = DismissedGaps.adding("a>b", to: stored)

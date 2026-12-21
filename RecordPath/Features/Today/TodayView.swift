@@ -210,8 +210,16 @@ struct DayContentView: View {
 
     /// The day's visits and the journeys that set off on it, whole.
     private typealias DayTimeline = (entries: [TimelineEntry], chunks: [TrackChunk], before: TimelineEntry?)
+    /// Built once for what's stored: the page reads it from many places on every redraw, and
+    /// while recording it redraws with every fix.
+    @State private var timelineMemo = TimelineMemo()
     private var timeline: DayTimeline {
-        Timeline.day(interval, stays: candidateStays, chunks: nearbyChunks)
+        let key = TimelineMemo.key(interval, stays: candidateStays, chunks: nearbyChunks)
+        if let built = timelineMemo.value, timelineMemo.key == key { return built }
+        let built = Timeline.day(interval, stays: candidateStays, chunks: nearbyChunks)
+        timelineMemo.key = key
+        timelineMemo.value = built
+        return built
     }
     private var entries: [TimelineEntry] { timeline.entries }
     /// The day's breaks to fill, the one from the day before included, less those let be.
@@ -222,7 +230,7 @@ struct DayContentView: View {
     private func allGaps(in timeline: DayTimeline) -> (open: [RouteGap], letBe: [RouteGap]) {
         let dismissed = DismissedGaps.ids(in: dismissedGaps)
         let all = Timeline.gaps(in: timeline.entries, after: timeline.before)
-        return (all.filter { !dismissed.contains($0.id) }, all.filter { dismissed.contains($0.id) })
+        return (all.filter { !dismissed.contains($0.key) }, all.filter { dismissed.contains($0.key) })
     }
     /// The tracks drawn for the day: its journeys, all of a journey that went on past midnight.
     private var chunks: [TrackChunk] { timeline.chunks }
@@ -265,10 +273,10 @@ struct DayContentView: View {
                         timelineHeader
                         TimelineList(entries: newestFirst ? entries.reversed() : entries, day: day, newestFirst: newestFirst,
                                      onSelect: { selectedStay = $0 }, onSelectMove: { selectedMove = $0 },
-                                     gaps: gaps.open, letBe: Set(gaps.letBe.map(\.id)), before: timeline.before,
+                                     gaps: gaps.open, letBe: gaps.letBe, before: timeline.before,
                                      onFillGap: { addingRoute = $0 },
-                                     onDismissGap: { gap in withAnimation(Theme.quick) { dismissedGaps = DismissedGaps.adding(gap.id, to: dismissedGaps) } },
-                                     onRestoreGap: { id in withAnimation(Theme.quick) { dismissedGaps = DismissedGaps.removing(id, from: dismissedGaps) } },
+                                     onDismissGap: { gap in withAnimation(Theme.quick) { dismissedGaps = DismissedGaps.adding(gap.key, to: dismissedGaps) } },
+                                     onRestoreGap: { gap in withAnimation(Theme.quick) { dismissedGaps = DismissedGaps.removing(gap.key, from: dismissedGaps) } },
                                      space: Self.space, onFrame: { scroll.frames[$0] = $1 })
                             .id(photoAccess)
                         if let summary = eveningSummary(entries) { summaryLine(summary) }
@@ -597,6 +605,40 @@ struct DayContentView: View {
             Text(isToday ? "带着手机出发吧，停留超过几分钟的地方会出现在这里。" : "这一天没有记录到轨迹或停留。")
         }
         .padding(.vertical, 24)
+    }
+}
+
+/// The day's timeline as last built, and what it was built from. A plain class, so keeping it
+/// up to date doesn't redraw the page.
+final class TimelineMemo {
+    var key: Int?
+    var value: (entries: [TimelineEntry], chunks: [TrackChunk], before: TimelineEntry?)?
+
+    /// Everything about the stays and tracks that the timeline is drawn from.
+    static func key(_ interval: DateInterval, stays: [Stay], chunks: [TrackChunk]) -> Int {
+        var hasher = Hasher()
+        hasher.combine(interval.start)
+        // An open stay reaches up to now: it shows on today, not on later days.
+        hasher.combine(Calendar.current.startOfDay(for: Date()))
+        for stay in stays {
+            hasher.combine(ObjectIdentifier(stay))
+            hasher.combine(stay.arrival)
+            hasher.combine(stay.departure)
+            hasher.combine(stay.latitude)
+            hasher.combine(stay.longitude)
+            hasher.combine(stay.customName)
+            hasher.combine(stay.categoryRaw)
+            hasher.combine(stay.sourceRaw)
+        }
+        for chunk in chunks {
+            hasher.combine(ObjectIdentifier(chunk))
+            hasher.combine(chunk.startDate)
+            hasher.combine(chunk.endDate)
+            hasher.combine(chunk.pointCount)
+            hasher.combine(chunk.modeRaw)
+            hasher.combine(chunk.distance)
+        }
+        return hasher.finalize()
     }
 }
 

@@ -4,6 +4,51 @@ import CoreLocation
 
 // MARK: - Day timeline
 
+/// A chunk's first and last points, read once: its points are stored packed, and the timeline
+/// asks for its ends every time the page is drawn. Kept until the chunk's points change.
+extension TrackChunk {
+    var firstPoint: TrackPoint? { ChunkEnds.shared.ends(of: self)?.first }
+    var lastPoint: TrackPoint? { ChunkEnds.shared.ends(of: self)?.last }
+}
+
+final class ChunkEnds: @unchecked Sendable {
+    static let shared = ChunkEnds()
+
+    struct Ends {
+        var count: Int
+        var start: Date
+        var end: Date
+        var first: TrackPoint
+        var last: TrackPoint
+    }
+
+    private let lock = NSLock()
+    private var cache: [ObjectIdentifier: Ends] = [:]
+    /// Reads of the packed points, for the tests.
+    private(set) var decodes = 0
+
+    func ends(of chunk: TrackChunk) -> Ends? {
+        let id = ObjectIdentifier(chunk)
+        let count = chunk.pointCount, start = chunk.startDate, end = chunk.endDate
+        lock.lock()
+        // The same object with the same span and count holds the same points.
+        if let ends = cache[id], ends.count == count, ends.start == start, ends.end == end {
+            lock.unlock()
+            return ends
+        }
+        lock.unlock()
+        let points = chunk.points
+        guard let first = points.first, let last = points.last else { return nil }
+        let ends = Ends(count: count, start: start, end: end, first: first, last: last)
+        lock.lock()
+        if cache.count > 20_000 { cache.removeAll() }
+        cache[id] = ends
+        decodes += 1
+        lock.unlock()
+        return ends
+    }
+}
+
 struct Move: Identifiable {
     let chunks: [TrackChunk]
     /// Two moves can begin at the same instant (a gap drawn from a place's departure beside a
@@ -67,6 +112,18 @@ struct RouteGap: Identifiable {
     var modeAfter: MovementMode?
 
     static var open: RouteGap { RouteGap(id: UUID().uuidString) }
+
+    /// What the break is, as it was recorded: when and where it starts and ends. Unlike `id`, it
+    /// stays the same when the journeys either side are split again or travelled another way,
+    /// and from one launch to the next, so a break let be stays let be.
+    var key: String {
+        func spot(_ end: End?) -> String {
+            guard let end else { return "-" }
+            let lat = (end.coordinate.latitude * 10_000).rounded(), lon = (end.coordinate.longitude * 10_000).rounded()
+            return "\(Int(end.at.timeIntervalSince1970))@\(Int(lat)),\(Int(lon))"
+        }
+        return "\(spot(from))>\(spot(to))"
+    }
 
     /// The way the journeys either side suggest: the same on both, or the only one there is.
     var suggestedMode: MovementMode? {
@@ -217,7 +274,7 @@ enum Timeline {
         var pieces: [[TrackChunk]] = []
         for chunk in chunks {
             if let last = pieces.last?.last, chunk.startDate > last.endDate,
-               let end = last.points.last, let start = chunk.points.first,
+               let end = last.lastPoint, let start = chunk.firstPoint,
                end.location.distance(from: start.location) > breakDistance {
                 pieces.append([chunk])
             } else if pieces.isEmpty {
@@ -240,7 +297,7 @@ enum Timeline {
             guard let left = last.departure else { return nil }
             from = RouteGap.End(coordinate: last.coordinate, name: last.displayName, at: left, stay: last)
         case .move(let move):
-            guard let point = move.chunks.last?.points.last else { return nil }
+            guard let point = move.chunks.last?.lastPoint else { return nil }
             from = RouteGap.End(coordinate: point.coordinate, name: nil, at: move.end, stay: nil)
             modeBefore = move.mode
         }
@@ -248,7 +305,7 @@ enum Timeline {
         case .stay(let first, _):
             to = RouteGap.End(coordinate: first.coordinate, name: first.displayName, at: first.arrival, stay: first)
         case .move(let move):
-            guard let point = move.chunks.first?.points.first else { return nil }
+            guard let point = move.chunks.first?.firstPoint else { return nil }
             to = RouteGap.End(coordinate: point.coordinate, name: nil, at: move.start, stay: nil)
             modeAfter = move.mode
         }

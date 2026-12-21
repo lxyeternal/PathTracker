@@ -21,6 +21,8 @@ What changed in each version of Waytrace: what's new, what was adjusted and what
 
 - When location only woke on the way out, so one place's departure and the next place's arrival were the same moment, an added route no longer lands after the next place. It now sets off as long before the arrival as the way takes, the earlier stay ends then, and the route sits between the two places.
 - Deleting an added route puts back the times it had moved on the places before and after it, so no stay is left short.
+- A break you let be no longer comes back after reopening the app, or after the route beside it is split or given another way of travel.
+- The Today page uses less battery and scrolls more smoothly: the day's timeline is worked out once and each track's ends are read once, instead of the whole day being worked out several times with every location fix while recording.
 
 ## 1.1.7 · 2026-12-16
 
