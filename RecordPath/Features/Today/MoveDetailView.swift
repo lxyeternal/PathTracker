@@ -115,12 +115,18 @@ struct MoveDetailView: View {
             }
             .confirmationDialog("删除这段轨迹？", isPresented: $confirmingDelete, titleVisibility: .visible) {
                 Button("删除", role: .destructive) {
+                    // A way put in by hand hands back the minutes it took from the places either side.
+                    DrawnRouteLoan.giveBack(for: move.chunks, in: context)
                     for chunk in move.chunks { context.delete(chunk) }
                     try? context.save()
                     dismiss()
                 }
             } message: {
-                Text("这段路线的定位记录会一起删除，无法恢复。只是出行方式不对的话，可以改出行方式，或者拆成两段。停留记录不受影响。")
+                if move.isDrawn {
+                    Text("这段路是补上的。删掉后，前后地点的时间会回到补之前的样子。")
+                } else {
+                    Text("这段路线的定位记录会一起删除，无法恢复。只是出行方式不对的话，可以改出行方式，或者拆成两段。停留记录不受影响。")
+                }
             }
             .sheet(isPresented: $splitting) {
                 SplitMoveSheet(move: move) { dismiss() }

@@ -291,6 +291,42 @@ struct TimelineTests {
         context.insert(near)
         #expect(Timeline.gaps(in: Timeline.entries(stays: [near], chunks: [before])).isEmpty)
     }
+
+    @Test func aBreakAcrossMidnightIsFoundFromTheDayBefore() throws {
+        let context = ModelContext(PersistenceController.makeContainer(inMemory: true))
+        let today = Calendar.current.dayInterval(for: Date(timeIntervalSince1970: 1_800_000_000 + 86_400))
+        // A walk the evening before that broke off; the night's place, 1 km on, reached after midnight.
+        let set = today.start.addingTimeInterval(-2 * 3_600)
+        let walk = TrackChunk(points: (0...40).map {
+            TrackPoint(latitude: 31.2 + Double($0) * 0.0001, longitude: 121.4, altitude: 10, speed: 1.4, accuracy: 5,
+                       timestamp: set.addingTimeInterval(Double($0) * 10))
+        }, mode: .walking, tripID: nil)
+        let hotel = Stay(arrival: today.start.addingTimeInterval(1_800), coordinate: CLLocationCoordinate2D(latitude: 31.213, longitude: 121.4))
+        hotel.departure = today.start.addingTimeInterval(9 * 3_600)
+        context.insert(walk)
+        context.insert(hotel)
+
+        let page = Timeline.day(today, stays: [hotel], chunks: [walk], now: today.end)
+        try #require(page.entries.count == 1)
+        let before = try #require(page.before)
+        guard case .move = before else { Issue.record("Expected the walk before the day"); return }
+        #expect(Timeline.gaps(in: page.entries).isEmpty)
+        let gap = try #require(Timeline.gaps(in: page.entries, after: page.before).first)
+        #expect(gap.to?.stay === hotel)
+        #expect(gap.id == Timeline.gapID(after: before, before: page.entries[0]))
+    }
+
+    @Test func aBreakLetBeIsRememberedByItsID() {
+        var stored = ""
+        stored = DismissedGaps.adding("a>b", to: stored)
+        stored = DismissedGaps.adding("c>d", to: stored)
+        stored = DismissedGaps.adding("a>b", to: stored)
+        #expect(DismissedGaps.ids(in: stored) == ["a>b", "c>d"])
+        #expect(stored.split(separator: "\n").count == 2)
+        for index in 0..<400 { stored = DismissedGaps.adding("gap\(index)", to: stored) }
+        #expect(DismissedGaps.ids(in: stored).count == 300)
+        #expect(DismissedGaps.ids(in: stored).contains("gap399"))
+    }
 }
 
 @MainActor
@@ -2499,6 +2535,81 @@ struct DrawnRouteTests {
         #expect(AddRouteSheet.likelyMode(distance: 800, seconds: 900) == .walking)
         #expect(AddRouteSheet.likelyMode(distance: 25_000, seconds: 1_800) == .automotive)
         #expect(AddRouteSheet.likelyMode(distance: 1_200_000, seconds: 7_200) == .flying)
+    }
+
+    @Test func aBreakWalkedToAndFromAtARidesPaceMayBeTheSubway() {
+        let walked = RouteGap(id: "x", modeBefore: .walking, modeAfter: .walking)
+        #expect(AddRouteSheet.mayBeSubway(gap: walked, guess: .automotive))
+        #expect(!AddRouteSheet.mayBeSubway(gap: walked, guess: .cycling))
+        #expect(!AddRouteSheet.mayBeSubway(gap: RouteGap(id: "x", modeBefore: .cycling, modeAfter: .walking), guess: .automotive))
+        #expect(!AddRouteSheet.mayBeSubway(gap: RouteGap.open, guess: .automotive))
+        // 8 km in 15 minutes between two walks is no walk.
+        #expect(DrawnRoute.isTooFast(distance: 8_000, seconds: 900, mode: .walking))
+        #expect(AddRouteSheet.likelyMode(distance: 8_000, seconds: 900) == .automotive)
+    }
+
+    @MainActor
+    @Test func aDeletedWayGivesThePlacesBackTheirTime() throws {
+        let context = ModelContext(PersistenceController.makeContainer(inMemory: true))
+        let defaults = try #require(UserDefaults(suiteName: "DrawnRouteTests.\(UUID())"))
+        let home = Stay(arrival: start.addingTimeInterval(-8 * 3_600), coordinate: CLLocationCoordinate2D(latitude: 30.66, longitude: 104.06))
+        home.departure = start.addingTimeInterval(600)
+        let shop = Stay(arrival: start.addingTimeInterval(600), coordinate: CLLocationCoordinate2D(latitude: 30.67, longitude: 104.06))
+        shop.departure = start.addingTimeInterval(3_600)
+        [home, shop].forEach(context.insert)
+        let lookup: (UUID) -> Stay? = { id in [home, shop].first { $0.id == id } }
+
+        // The way set off ten minutes before home was left, and reached the shop five minutes late.
+        let path = DrawnRoute.straight(from: home.coordinate, to: shop.coordinate)
+        let way = TrackChunk(points: DrawnRoute.points(along: path, start: start, end: start.addingTimeInterval(900)), mode: .walking, tripID: nil)
+        context.insert(way)
+        home.departure = way.startDate
+        shop.arrival = way.endDate
+        DrawnRouteLoan.record(start: way.startDate, end: way.endDate, taken: [
+            .init(stay: home.id, edge: .departure, was: start.addingTimeInterval(600), now: way.startDate),
+            .init(stay: shop.id, edge: .arrival, was: start.addingTimeInterval(600), now: way.endDate),
+        ], in: defaults)
+
+        // A recording deleted gives nothing back.
+        let recorded = TrackChunk(points: (0..<20).map { point(30.6 + Double($0) * 0.001, 104.0, Double($0) * 10) }, mode: .walking, tripID: nil)
+        DrawnRouteLoan.giveBack(for: [recorded], stays: lookup, in: defaults)
+        #expect(home.departure == way.startDate)
+
+        // The shop's arrival was changed by hand since: that change stays.
+        shop.arrival = start.addingTimeInterval(1_200)
+        DrawnRouteLoan.giveBack(for: [way], stays: lookup, in: defaults)
+        #expect(home.departure == start.addingTimeInterval(600))
+        #expect(shop.arrival == start.addingTimeInterval(1_200))
+        #expect(DrawnRouteLoan.records(in: defaults).isEmpty)
+    }
+
+    @MainActor
+    @Test func aSplitWayGivesBackEachEndWithItsOwnPart() throws {
+        let context = ModelContext(PersistenceController.makeContainer(inMemory: true))
+        let defaults = try #require(UserDefaults(suiteName: "DrawnRouteTests.\(UUID())"))
+        let home = Stay(arrival: start.addingTimeInterval(-8 * 3_600), coordinate: CLLocationCoordinate2D(latitude: 30.66, longitude: 104.06))
+        let shop = Stay(arrival: start.addingTimeInterval(900), coordinate: CLLocationCoordinate2D(latitude: 30.67, longitude: 104.06))
+        home.departure = start
+        [home, shop].forEach(context.insert)
+        let lookup: (UUID) -> Stay? = { id in [home, shop].first { $0.id == id } }
+        let path = DrawnRoute.straight(from: home.coordinate, to: shop.coordinate)
+        let points = DrawnRoute.points(along: path, start: start, end: start.addingTimeInterval(900))
+        DrawnRouteLoan.record(start: start, end: start.addingTimeInterval(900), taken: [
+            .init(stay: home.id, edge: .departure, was: start.addingTimeInterval(300), now: start),
+            .init(stay: shop.id, edge: .arrival, was: start.addingTimeInterval(600), now: start.addingTimeInterval(900)),
+        ], in: defaults)
+        let half = points.count / 2
+        let second = TrackChunk(points: Array(points[half...]), mode: .walking, tripID: nil)
+        let first = TrackChunk(points: Array(points[...half]), mode: .walking, tripID: nil)
+        [first, second].forEach(context.insert)
+
+        // Only the second part deleted: the shop gets its arrival back, home keeps the early start.
+        DrawnRouteLoan.giveBack(for: [second], stays: lookup, in: defaults)
+        #expect(shop.arrival == start.addingTimeInterval(600))
+        #expect(home.departure == start)
+        DrawnRouteLoan.giveBack(for: [first], stays: lookup, in: defaults)
+        #expect(home.departure == start.addingTimeInterval(300))
+        #expect(DrawnRouteLoan.records(in: defaults).isEmpty)
     }
 
     @Test func aWayWithNoRoomSetsOffEarlierToArriveOnTime() {

@@ -175,6 +175,8 @@ struct DayContentView: View {
     @Query(filter: #Predicate<Trip> { $0.endDate == nil }, sort: \Trip.startDate, order: .reverse) private var openTrips: [Trip]
     @Query private var allTrips: [Trip]
     @AppStorage("tripSuggestion.dismissed") private var tripDismissedKey = ""
+    /// Breaks the person said need nothing put in.
+    @AppStorage(DismissedGaps.key) private var dismissedGaps = ""
     /// Where the page is scrolled, read only by the map at its top so the rest isn't redrawn.
     @State private var scroll = PageScroll()
     /// The timeline entry being read, lit on the map; settles a moment after scrolling.
@@ -207,10 +209,16 @@ struct DayContentView: View {
     }
 
     /// The day's visits and the journeys that set off on it, whole.
-    private var timeline: (entries: [TimelineEntry], chunks: [TrackChunk]) {
+    private typealias DayTimeline = (entries: [TimelineEntry], chunks: [TrackChunk], before: TimelineEntry?)
+    private var timeline: DayTimeline {
         Timeline.day(interval, stays: candidateStays, chunks: nearbyChunks)
     }
     private var entries: [TimelineEntry] { timeline.entries }
+    /// The day's breaks to fill, the one from the day before included, less those let be.
+    private func gaps(in timeline: DayTimeline) -> [RouteGap] {
+        let dismissed = DismissedGaps.ids(in: dismissedGaps)
+        return Timeline.gaps(in: timeline.entries, after: timeline.before).filter { !dismissed.contains($0.id) }
+    }
     /// The tracks drawn for the day: its journeys, all of a journey that went on past midnight.
     private var chunks: [TrackChunk] { timeline.chunks }
     /// A journey counts in full on the day it set off, like its row in the timeline.
@@ -225,7 +233,8 @@ struct DayContentView: View {
     }
 
     var body: some View {
-        let entries = entries
+        let timeline = timeline
+        let entries = timeline.entries
         ScrollView {
             VStack(spacing: 0) {
                 PinnedHero(scroll: scroll, height: Self.heroHeight, collapsed: Self.heroCollapsed) { progress in
@@ -250,7 +259,9 @@ struct DayContentView: View {
                         timelineHeader
                         TimelineList(entries: newestFirst ? entries.reversed() : entries, day: day, newestFirst: newestFirst,
                                      onSelect: { selectedStay = $0 }, onSelectMove: { selectedMove = $0 },
+                                     gaps: gaps(in: timeline), before: timeline.before,
                                      onFillGap: { addingRoute = $0 },
+                                     onDismissGap: { gap in withAnimation(Theme.quick) { dismissedGaps = DismissedGaps.adding(gap.id, to: dismissedGaps) } },
                                      space: Self.space, onFrame: { scroll.frames[$0] = $1 })
                             .id(photoAccess)
                         if let summary = eveningSummary(entries) { summaryLine(summary) }
@@ -518,7 +529,7 @@ struct DayContentView: View {
             Spacer()
             Button {
                 // The latest break of the day, ready to fill; from nothing when there is none.
-                addingRoute = Timeline.gaps(in: entries).last ?? .open
+                addingRoute = gaps(in: timeline).last ?? .open
             } label: {
                 Image(systemName: "plus")
                     .font(.subheadline.weight(.medium))

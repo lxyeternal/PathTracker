@@ -79,6 +79,20 @@ struct RouteGap: Identifiable {
     }
 }
 
+/// Breaks the person let be: nothing to put in there. Kept on this phone; the newest few hundred.
+enum DismissedGaps {
+    static let key = "timeline.dismissedGaps"
+
+    static func ids(in stored: String) -> Set<String> {
+        Set(stored.split(separator: "\n").map(String.init))
+    }
+
+    static func adding(_ id: String, to stored: String) -> String {
+        let kept = stored.split(separator: "\n").map(String.init).filter { $0 != id }
+        return (kept.suffix(299) + [id]).joined(separator: "\n")
+    }
+}
+
 enum Timeline {
     /// Interleaves stays with the movement between them, newest last.
     static func entries(stays: [Stay], chunks: [TrackChunk]) -> [TimelineEntry] {
@@ -130,8 +144,9 @@ enum Timeline {
     /// that set off on it, whole, even when they arrive after midnight; with the tracks those
     /// journeys and the day's other bits of movement were drawn from. Pass what was recorded
     /// for some hours either side, so a journey over midnight can be seen whole and placed.
+    /// `before` is what came just before the day's first entry, for a break across midnight.
     static func day(_ interval: DateInterval, stays: [Stay], chunks: [TrackChunk], now: Date = Date())
-        -> (entries: [TimelineEntry], chunks: [TrackChunk]) {
+        -> (entries: [TimelineEntry], chunks: [TrackChunk], before: TimelineEntry?) {
         let all = entries(stays: stays, chunks: chunks)
         var inMoves = Set<ObjectIdentifier>(), kept = Set<ObjectIdentifier>()
         var shown = all.filter { entry in
@@ -158,7 +173,8 @@ enum Timeline {
             let id = ObjectIdentifier(chunk)
             return kept.contains(id) || (!inMoves.contains(id) && chunk.startDate >= interval.start && chunk.startDate < interval.end)
         }
-        return (shown, tracks)
+        let before = shown.first.flatMap { first in all.firstIndex { $0.id == first.id } }.flatMap { $0 > 0 ? all[$0 - 1] : nil }
+        return (shown, tracks, before)
     }
 
     /// How far either side of a day to look for a journey over midnight.
@@ -238,12 +254,19 @@ enum Timeline {
         let apart = CLLocation(latitude: from.coordinate.latitude, longitude: from.coordinate.longitude)
             .distance(from: CLLocation(latitude: to.coordinate.latitude, longitude: to.coordinate.longitude))
         guard apart > (bothPlaces ? placeGap : breakDistance) else { return nil }
-        return RouteGap(id: "\(earlier.id)>\(later.id)", from: from, to: to, modeBefore: modeBefore, modeAfter: modeAfter)
+        return RouteGap(id: gapID(after: earlier, before: later), from: from, to: to, modeBefore: modeBefore, modeAfter: modeAfter)
     }
 
-    /// Every break in a day's entries, earliest first.
-    static func gaps(in entries: [TimelineEntry]) -> [RouteGap] {
-        zip(entries, entries.dropFirst()).compactMap { gap(after: $0, before: $1) }
+    /// Every break in a day's entries, earliest first; with `before`, the one from the day
+    /// before into its first entry too.
+    static func gaps(in entries: [TimelineEntry], after before: TimelineEntry? = nil) -> [RouteGap] {
+        let all = (before.map { [$0] } ?? []) + entries
+        return zip(all, all.dropFirst()).compactMap { gap(after: $0, before: $1) }
+    }
+
+    /// The id a break between these two would have, to look it up.
+    static func gapID(after earlier: TimelineEntry, before later: TimelineEntry) -> String {
+        "\(earlier.id)>\(later.id)"
     }
 
     /// A journey split where the way of travelling changes (walk, bus, walk), each a move of

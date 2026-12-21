@@ -98,8 +98,34 @@ struct AddRouteSheet: View {
         if let suggested = gap.suggestedMode, seconds <= 0 || !DrawnRoute.isTooFast(distance: apart, seconds: seconds, mode: suggested) {
             _mode = State(initialValue: suggested)
         } else {
-            _mode = State(initialValue: Self.likelyMode(distance: apart, seconds: seconds))
+            let likely = Self.likelyMode(distance: apart, seconds: seconds)
+            _mode = State(initialValue: likely)
+            _guessed = State(initialValue: likely)
+            // On foot either side and a ride's pace between: underground, if both ends are at stations.
+            _mayBeSubway = State(initialValue: Self.mayBeSubway(gap: gap, guess: likely))
         }
+    }
+
+    /// A guess a lookup may still change, for as long as the person hasn't picked a way themselves.
+    @State private var guessed: MovementMode?
+    @State private var mayBeSubway = false
+
+    /// Walked to the break and walked on from it, and too fast between for anything but a ride:
+    /// the usual shape of a subway, where there is no signal.
+    static func mayBeSubway(gap: RouteGap, guess: MovementMode) -> Bool {
+        let onFoot: Set<MovementMode> = [.walking, .running]
+        let sides = [gap.modeBefore, gap.modeAfter].compactMap { $0 }
+        return guess == .automotive && !sides.isEmpty && sides.allSatisfy(onFoot.contains)
+    }
+
+    /// Both ends by a station: the ride between was underground.
+    private func checkStations() async {
+        guard mayBeSubway, let start, let end else { return }
+        async let left = TransitStations.isNear(CLLocation(latitude: start.coordinate.latitude, longitude: start.coordinate.longitude))
+        async let reached = TransitStations.isNear(CLLocation(latitude: end.coordinate.latitude, longitude: end.coordinate.longitude))
+        let (atStart, atEnd) = await (left, reached)
+        guard atStart, atEnd, mode == guessed else { return }
+        mode = .subway
     }
 
     /// A first guess from how far and how fast; one tap to change.
@@ -162,6 +188,7 @@ struct AddRouteSheet: View {
         }
         .presentationDetents([.large])
         .task(id: RouteKey(start: start, end: end, mode: mode)) { await route() }
+        .task { await checkStations() }
         // A journey's end has no place name: say what's there.
         .task {
             if let from = gap.from, from.name == nil { await name(.start, at: from.coordinate) }
@@ -477,14 +504,23 @@ struct AddRouteSheet: View {
         guard let path, canAdd else { return }
         // Setting off before the place's stay was over: it was left then. Arriving after the
         // next place's stay began: it began then. Either way the way sits between the two.
+        // What they gave up is noted, to go back to them if the way is deleted.
+        var taken: [DrawnRouteLoan.Taken] = []
         if let stay = gap.from?.stay, start?.isSpot(of: gap.from) == true, let left = stay.departure, departure < left {
             stay.departure = max(departure, stay.arrival)
+            taken.append(.init(stay: stay.id, edge: .departure, was: left, now: stay.departure ?? left))
         }
         if let stay = gap.to?.stay, end?.isSpot(of: gap.to) == true, arrival > stay.arrival {
             let latest = stay.departure.map { $0.addingTimeInterval(-60) } ?? arrival
-            if latest > stay.arrival { stay.arrival = min(arrival, latest) }
+            if latest > stay.arrival {
+                let was = stay.arrival
+                stay.arrival = min(arrival, latest)
+                taken.append(.init(stay: stay.id, edge: .arrival, was: was, now: stay.arrival))
+            }
         }
-        DrawnRoute.add(path, start: departure, end: arrival, mode: mode, in: context)
+        if let chunk = DrawnRoute.add(path, start: departure, end: arrival, mode: mode, in: context) {
+            DrawnRouteLoan.record(start: chunk.startDate, end: chunk.endDate, taken: taken)
+        }
         UINotificationFeedbackGenerator().notificationOccurred(.success)
         dismiss()
         onAdd()

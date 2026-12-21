@@ -1,6 +1,50 @@
 {
   "sourceLanguage": "zh-Hans",
   "strings": {
+    "不用补": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No Need"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "追加しない"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不用補"
+          }
+        }
+      }
+    },
+    "这段路是补上的。删掉后，前后地点的时间会回到补之前的样子。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You added this route by hand. Deleting it puts the times of the places before and after it back as they were."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このルートは手動で追加したものです。削除すると、前後の場所の時刻が追加前に戻ります。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "這段路是補上的。刪掉後，前後地點的時間會回到補之前的樣子。"
+          }
+        }
+      }
+    },
     "中国护照": {
       "localizations": {
         "en": {

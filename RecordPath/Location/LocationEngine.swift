@@ -146,8 +146,10 @@ final class LocationEngine {
         static let cruiseSpeed: CLLocationSpeed = 230
         static let groundTime: TimeInterval = 40 * 60
         /// A fix this far from the last one, with nothing in between for this long, means the
-        /// signal was gone on the way: underground, or iOS had stopped the app.
-        static let gapDistance: CLLocationDistance = 1_000
+        /// signal was gone on the way: underground, or iOS had stopped the app. Beyond the
+        /// timeline's own break distance with room for a rough fix, so what the timeline would
+        /// ask to be filled in is mostly filled in already.
+        static let gapDistance: CLLocationDistance = 400
         static let gapSilence: TimeInterval = 3 * 60
         /// Faster than this just before the signal went, it was a drive through a tunnel.
         static let drivingSpeed: CLLocationSpeed = 7

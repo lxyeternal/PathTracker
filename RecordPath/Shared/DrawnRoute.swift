@@ -129,3 +129,74 @@ enum DrawnRoute {
         return kmh > limit
     }
 }
+
+/// The minutes a way put in by hand took from the places either side, so deleting the way
+/// gives them back. Kept on this phone, where the way was put in and is taken out; a change
+/// made to the place since is the person's own, and stays.
+enum DrawnRouteLoan {
+    struct Taken: Codable, Equatable {
+        enum Edge: String, Codable { case departure, arrival }
+        var stay: UUID
+        var edge: Edge
+        var was: Date
+        var now: Date
+    }
+
+    /// One way's loans, tied to its first and last instants: a departure goes back with the way's
+    /// start, an arrival with its end, so they still go back once the way has been split.
+    struct Record: Codable, Equatable {
+        var start: Date
+        var end: Date
+        var taken: [Taken]
+    }
+
+    static let key = "drawnRoute.loans.v1"
+
+    static func records(in defaults: UserDefaults = .standard) -> [Record] {
+        defaults.data(forKey: key).flatMap { try? JSONDecoder().decode([Record].self, from: $0) } ?? []
+    }
+
+    private static func save(_ records: [Record], in defaults: UserDefaults) {
+        // A few hundred at most: an old way is rarely deleted, and a lost loan only leaves a place a little short.
+        defaults.set(try? JSONEncoder().encode(Array(records.suffix(300))), forKey: key)
+    }
+
+    static func record(start: Date, end: Date, taken: [Taken], in defaults: UserDefaults = .standard) {
+        guard !taken.isEmpty else { return }
+        save(records(in: defaults) + [Record(start: start, end: end, taken: taken)], in: defaults)
+    }
+
+    /// Gives the places back what the deleted ways had taken from them. Call before deleting.
+    static func giveBack(for chunks: [TrackChunk], stays: (UUID) -> Stay?, in defaults: UserDefaults = .standard) {
+        let drawn = chunks.filter(DrawnRoute.isDrawn)
+        guard !drawn.isEmpty else { return }
+        let starts = Set(drawn.map(\.startDate)), ends = Set(drawn.map(\.endDate))
+        var records = records(in: defaults)
+        for index in records.indices {
+            let start = records[index].start, end = records[index].end
+            records[index].taken.removeAll { taken in
+                let matches = taken.edge == .departure ? starts.contains(start) : ends.contains(end)
+                guard matches else { return false }
+                if let stay = stays(taken.stay) {
+                    switch taken.edge {
+                    case .departure:
+                        if let left = stay.departure, abs(left.timeIntervalSince(taken.now)) < 1 { stay.departure = taken.was }
+                    case .arrival:
+                        if abs(stay.arrival.timeIntervalSince(taken.now)) < 1 { stay.arrival = taken.was }
+                    }
+                }
+                return true
+            }
+        }
+        save(records.filter { !$0.taken.isEmpty }, in: defaults)
+    }
+
+    /// Looks the places up in the store.
+    static func giveBack(for chunks: [TrackChunk], in context: ModelContext) {
+        giveBack(for: chunks, stays: { id in
+            var descriptor = FetchDescriptor<Stay>(predicate: #Predicate { $0.id == id })
+            descriptor.fetchLimit = 1
+            return (try? context.fetch(descriptor))?.first
+        })
+    }
+}

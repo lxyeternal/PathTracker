@@ -12,10 +12,15 @@ What changed in each version of Waytrace: what's new, what was adjusted and what
 
 - Add a Route finds where recording broke off by itself: besides between two places, it now appears where a route stops well short of the next place, where the first stretch after leaving starts hundreds of metres away, and where one journey loses a stretch in the middle. The start, end and times come from either side of the break, and the way of travel follows the routes on either side. The plus beside the Timeline heading opens the day's latest break.
 - An added route joins the routes before and after it when they're the same way of travel: a walk that broke off in the middle reads as one walk once filled, with its distance and time added together, and only the added stretch is dashed on the map. Different ways of travel stay apart.
+- A break you don't want to fill can be let be: touch and hold "Add a Route" and choose "No Need", and it isn't offered again.
+- When the day before ended at one place and the next day's first record is hundreds of metres away, the next day opens with Add a Route too.
+- When an added route has walking on both sides but a pace far too fast for walking, and both ends are by stations, it starts out as the subway.
+- When location drops out while recording and comes back 400 m on (it was 1 km), the stretch is filled in from the phone's motion history by itself, so fewer breaks are left to fill by hand.
 
 **Fixed**
 
 - When location only woke on the way out, so one place's departure and the next place's arrival were the same moment, an added route no longer lands after the next place. It now sets off as long before the arrival as the way takes, the earlier stay ends then, and the route sits between the two places.
+- Deleting an added route puts back the times it had moved on the places before and after it, so no stay is left short.
 
 ## 1.1.7 · 2026-12-16
 

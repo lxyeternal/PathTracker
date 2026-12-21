@@ -11,23 +11,28 @@ struct TimelineList: View {
     var onSelect: (Stay) -> Void
     var onSelectMove: (MoveSelection) -> Void = { _ in }
     /// Where the record breaks off and picks up again some way on: put in the way by hand.
+    /// Worked out once by the page, which leaves out the ones the person said need nothing.
+    var gaps: [RouteGap] = []
+    /// What came just before the day's first entry, the day before: a break across midnight.
+    var before: TimelineEntry?
     var onFillGap: ((RouteGap) -> Void)?
+    /// Nothing to put in there: the phone was off, or the way doesn't matter.
+    var onDismissGap: ((RouteGap) -> Void)?
     /// Each entry's top and bottom in the named space, so the page can tell which is being read.
     var space: String?
     var onFrame: (String, ClosedRange<CGFloat>) -> Void = { _, _ in }
 
     var body: some View {
+        let found = Dictionary(gaps.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         VStack(spacing: 0) {
+            // A break from the day before, at the day's start: the top when it reads earliest first.
+            if !newestFirst, let before, let first = entries.first { connector(after: before, before: first, found: found) }
             ForEach(Array(entries.enumerated()), id: \.element.id) { index, entry in
                 if index > 0 {
                     // Earlier and later, whichever way round the page reads.
                     let earlier = newestFirst ? entry : entries[index - 1]
                     let later = newestFirst ? entries[index - 1] : entry
-                    if let gap = Timeline.gap(after: earlier, before: later) {
-                        GapConnector(onFill: onFillGap.map { fill in { fill(gap) } })
-                    } else if case .stay = earlier, case .stay = later {
-                        GapConnector(onFill: nil)
-                    }
+                    connector(after: earlier, before: later, found: found)
                 }
                 switch entry {
                 case .stay(let stay, let rest):
@@ -50,8 +55,22 @@ struct TimelineList: View {
                     .modifier(FrameReport(id: entry.id, space: space, report: onFrame))
                 }
             }
+            if newestFirst, let before, let first = entries.last { connector(after: before, before: first, found: found) }
         }
         .animation(Theme.quick, value: entries.map(\.id))
+        .animation(Theme.quick, value: gaps.map(\.id))
+    }
+
+    /// Between two entries: the break to fill, if there is one; two places side by side are
+    /// joined by a dotted line either way.
+    @ViewBuilder
+    private func connector(after earlier: TimelineEntry, before later: TimelineEntry, found: [String: RouteGap]) -> some View {
+        if let gap = found[Timeline.gapID(after: earlier, before: later)] {
+            GapConnector(onFill: onFillGap.map { fill in { fill(gap) } },
+                         onDismiss: onDismissGap.map { dismiss in { dismiss(gap) } })
+        } else if case .stay = earlier, case .stay = later {
+            GapConnector(onFill: nil)
+        }
     }
 
     private func neighbourStay(before index: Int) -> Stay? {
@@ -403,6 +422,7 @@ private struct MoveRow: View {
 /// are apart the way can be put in by hand.
 private struct GapConnector: View {
     var onFill: (() -> Void)?
+    var onDismiss: (() -> Void)?
 
     var body: some View {
         if let onFill {
@@ -419,6 +439,15 @@ private struct GapConnector: View {
                 .contentShape(.rect)
             }
             .buttonStyle(PressableStyle())
+            .contextMenu {
+                Button("补一段路", systemImage: "plus", action: onFill)
+                if let onDismiss {
+                    Button("不用补", systemImage: "eye.slash", action: onDismiss)
+                }
+            }
+            .accessibilityActions {
+                if let onDismiss { Button("不用补", action: onDismiss) }
+            }
         } else {
             HStack(spacing: 0) {
                 RailLine(dashed: true)
