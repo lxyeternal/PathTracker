@@ -66,14 +66,17 @@
 关于耗电：后台持续使用定位会增加耗电，漫迹会在你静止时自动降低定位频率，你也可以在设置里随时暂停记录或选择省电模式。
 
 ### 此版本的新增内容 What's New（4000）
-新增
-• 补一段路：没记到的路可以手动补上。时间线上两个地点之间没有路线时点“补一段路”，起终点和时间自动填好；步行、骑行、开车会沿着道路画出来，里程算进当天和旅程。
-• 锁屏小组件：今天走了多远、走了多少步、此刻在哪；去过的国家和城市，外圈是已探索世界的比例。
-
 调整
-• 中号“今天的足迹”小组件加上步数和去了几个地方，中号足迹地图加上已探索的比例；点小组件直接打开对应的页面。
-• 国家页：国旗放到国名旁边，地图打开时完整显示整个国家。
-• 国家名称统一：中国写作“中国”，台湾写作“中国台湾”，香港、澳门不变。
+• 补一段路会自己找到记录断开的地方：同一趟路中间断了一截、一段路停在离下一个地点还很远的地方、跨过午夜的断口，都会提示“补一段路”，起点、终点、时间和出行方式按断口两头填好；标题旁的加号直接打开最近的一处。
+• 补上的路和前后同一种出行方式的路合成一段，比如步行中间断了，补上后就是一整段步行。
+• 两头步行、中间快得不像走路，并且两头都在车站附近时，默认按地铁补。
+• 不想补的断口长按选“不用补”；留下的虚线长按可以重新提示。
+• 记录时定位断开后在 400 米外恢复，也会自动补上这一段。
+• 今天页更省电、滚动更顺。
+
+修复
+• 补的路不再排到下一个地点后面。
+• 删掉补的路时，前后地点的时间会恢复原样。
 
 ---
 
@@ -129,14 +132,17 @@ Waytrace has no server of its own. Your tracks, places, trips and photos stay on
 About battery: continued use of location in the background can decrease battery life. Waytrace lowers the location rate when you're still, and you can pause recording or choose a power-saving mode at any time.
 
 ### What's New (4000)
-New
-• Add a Route: put in a stretch that wasn't recorded. Where two places on the timeline have no route between them, tap Add a Route and the start, end and times are filled in; walking, cycling and driving follow the roads, and the distance counts toward the day and the trip.
-• Lock Screen widgets: today's distance, steps and where you are; your countries and cities, with a ring for how much of the world you've explored.
-
 Changed
-• The medium Today's Footprints widget adds steps and places, and the medium Footprint Map adds how much you've explored; tapping a widget opens the page it's about.
-• Country pages: the flag sits beside the name, and the map opens on the whole country.
-• Country names are the same everywhere: China is "China", Taiwan is "Taiwan, China", and Hong Kong and Macao are as before.
+• Add a Route finds where recording broke off: a stretch missing in the middle of a journey, a route that stops well short of the next place, or a break over midnight. The start, end, times and way of travel are filled in from either side, and the plus by the Timeline heading opens the latest one.
+• An added route joins the routes before and after it when they're the same way of travel, so a walk that broke off reads as one walk once filled.
+• With walking on both sides, a pace far too fast for walking and stations at both ends, the route starts out as the subway.
+• Touch and hold a break you don't want to fill and choose No Need; touch and hold the dotted line left behind to bring it back.
+• When location drops out while recording and comes back 400 m on, the stretch is filled in by itself.
+• The Today page uses less battery and scrolls more smoothly.
+
+Fixed
+• An added route no longer lands after the next place.
+• Deleting an added route puts back the times of the places before and after it.
 
 ---
 
@@ -192,14 +198,17 @@ Changed
 關於耗電：在背景持續使用定位會增加耗電，漫跡會在你靜止時自動降低定位頻率，你也可以在設定裡隨時暫停記錄或選擇省電模式。
 
 ### 此版本的新增內容 What's New（4000）
-新增
-• 補一段路：沒記到的路可以手動補上。時間線上兩個地點之間沒有路線時點「補一段路」，起終點和時間自動填好；步行、騎行、開車會沿著道路畫出來，里程算進當天和旅程。
-• 鎖定畫面小工具：今天走了多遠、走了多少步、此刻在哪；去過的國家和城市，外圈是已探索世界的比例。
-
 調整
-• 中型「今天的足跡」小工具加上步數和去了幾個地方，中型足跡地圖加上已探索的比例；點小工具直接打開對應的頁面。
-• 國家頁：國旗放到國名旁邊，地圖打開時完整顯示整個國家。
-• 國家名稱統一：中國寫作「中國」，台灣寫作「中國台灣」，香港、澳門不變。
+• 補一段路會自己找到記錄斷開的地方：同一趟路中間斷了一截、一段路停在離下一個地點還很遠的地方、跨過午夜的斷口，都會提示「補一段路」，起點、終點、時間和出行方式按斷口兩頭填好；標題旁的加號直接打開最近的一處。
+• 補上的路和前後同一種出行方式的路合成一段，比如步行中間斷了，補上後就是一整段步行。
+• 兩頭步行、中間快得不像走路，並且兩頭都在車站附近時，預設按地鐵補。
+• 不想補的斷口長按選「不用補」；留下的虛線長按可以重新提示。
+• 記錄時定位斷開後在 400 公尺外恢復，也會自動補上這一段。
+• 今天頁更省電、捲動更順。
+
+修復
+• 補的路不再排到下一個地點後面。
+• 刪掉補的路時，前後地點的時間會恢復原樣。
 
 ---
 
@@ -255,14 +264,17 @@ Waytraceは独自のサーバを持ちません。ルート、場所、旅、写
 バッテリーについて：バックグラウンドで位置情報を使い続けると、バッテリーの消費が増えることがあります。Waytraceは止まっているときに位置情報の更新頻度を自動で下げます。設定からいつでも記録を一時停止したり、省電力モードを選んだりできます。
 
 ### 新機能 What's New（4000）
-新機能
-• ルートを追加：記録されなかった区間を手で追加できます。タイムラインで2つの場所の間にルートがないときは「ルートを追加」をタップすると、出発地・到着地と時刻が入力済みに。徒歩・自転車・車は道路に沿って描かれ、距離はその日と旅に加算されます。
-• ロック画面ウィジェット：今日の距離と歩数、いまいる場所。訪れた国と都市の数と、世界をどれだけ探索したかを示すリング。
-
 変更
-• 中サイズの「今日の足あと」ウィジェットに歩数と訪れた場所の数を、中サイズの足あとマップに探索した割合を追加。ウィジェットをタップすると、その内容のページが開きます。
-• 国のページ：国旗を国名の横に置き、地図は国全体が収まるように開きます。
-• 国名の表記を統一：中国は「中国」、台湾は「中国台湾」、香港・マカオはこれまでどおりです。
+• 「ルートを追加」が記録の途切れた場所を自分で見つけます。移動の途中で抜けた区間、次の場所よりかなり手前で止まったルート、深夜0時をまたぐ途切れに「ルートを追加」が出て、出発地・到着地・時刻・移動手段が途切れの前後から入力されます。見出し横の＋は直近の途切れを開きます。
+• 追加したルートは、前後が同じ移動手段ならひとつにつながります。途中で途切れた徒歩も、埋めれば一続きの徒歩になります。
+• 前後が徒歩なのに歩きでは無理な速さで、両端が駅の近くなら、地下鉄として追加されます。
+• 埋めなくていい途切れは長押しで「追加しない」。残った点線を長押しすると、また表示できます。
+• 記録中に位置情報が途切れて400m先で戻ったときも、その区間を自動で補います。
+• 「今日」画面の電池の消費を抑え、スクロールも滑らかにしました。
+
+修正
+• 追加したルートが次の場所の後ろに並ぶ問題を修正しました。
+• 追加したルートを削除すると、前後の場所の時刻が元に戻ります。
 
 ---
 
