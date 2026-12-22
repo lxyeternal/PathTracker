@@ -73,6 +73,15 @@
   <h1>Changelog</h1>
   <p class="lead">What each version added, changed and fixed, newest first.</p>
 
+<section class="version" id="vnext-version"><h2><span class="v">Next version</span></h2>
+<h3 class="added">New</h3>
+<ul><li>A visit's times can be changed: tap Edit on a place's page to set when you arrived and left. The times stop at the places and routes before and after it, so they don't end up out of order. Where you still are, the arrival can be changed.</li><li>One time at a place recorded as two visits can be merged: tap "Merge with…" in Edit, and the times become one stretch with the notes and photos of both. It's offered only when both are the same place and you didn't go far in between.</li></ul>
+<h3 class="changed">Changed</h3>
+<ul><li>A short route drawn by a drifting fix during a visit no longer shows on the timeline by itself if it never got 300 m from the place. The track is kept.</li><li>Pages stay smooth with years of records and photos: words and figures come first, maps and photos follow, and what has been worked out is kept for next time. Trips, Stats, the year report, milestones and route replay gain the most.</li><li>"How you live" on the Stats page is redesigned: your everyday radius and most travelled way are drawn on a real map, the cities you lived in and stayed longest in share one card, and places you haven't been to in a while come with a photo and how long it has been.</li></ul>
+<h3 class="fixed">Fixed</h3>
+<ul><li>After visiting Footprints or Trips, several pages kept redrawing in the background and slowed the whole app.</li><li>With two home bases of equally many days, the trips found and "farthest from home" could change each time the app was opened.</li></ul>
+</section>
+
 <section class="version" id="v1-1-8"><h2><span class="v">1.1.8</span><span class="when">2026-12-21</span></h2>
 <h3 class="changed">Changed</h3>
 <ul><li>Add a Route finds where recording broke off by itself: besides between two places, it now appears where a route stops well short of the next place, where the first stretch after leaving starts hundreds of metres away, and where one journey loses a stretch in the middle. The start, end and times come from either side of the break, and the way of travel follows the routes on either side. The plus beside the Timeline heading opens the day's latest break.</li><li>An added route joins the routes before and after it when they're the same way of travel: a walk that broke off in the middle reads as one walk once filled, with its distance and time added together, and only the added stretch is dashed on the map. Different ways of travel stay apart.</li><li>A break you don't want to fill can be let be: touch and hold "Add a Route" and choose "No Need", and it isn't offered again. A short dotted line stays in its place; touch and hold it and choose "Offer to Add a Route Again" to bring it back.</li><li>When the day before ended at one place and the next day's first record is hundreds of metres away, the next day opens with Add a Route too.</li><li>When an added route has walking on both sides but a pace far too fast for walking, and both ends are by stations, it starts out as the subway.</li><li>When location drops out while recording and comes back 400 m on (it was 1 km), the stretch is filled in from the phone's motion history by itself, so fewer breaks are left to fill by hand.</li></ul>
@@ -80,14 +89,14 @@
 <ul><li>When location only woke on the way out, so one place's departure and the next place's arrival were the same moment, an added route no longer lands after the next place. It now sets off as long before the arrival as the way takes, the earlier stay ends then, and the route sits between the two places.</li><li>Deleting an added route puts back the times it had moved on the places before and after it, so no stay is left short.</li><li>A break you let be no longer comes back after reopening the app, or after the route beside it is split or given another way of travel.</li><li>The Today page uses less battery and scrolls more smoothly: the day's timeline is worked out once and each track's ends are read once, instead of the whole day being worked out several times with every location fix while recording.</li></ul>
 </section>
 
-<section class="version" id="v1-1-7"><h2><span class="v">1.1.7</span><span class="when">2026-12-16</span></h2>
+<p class="earlier">Earlier versions</p>
+
+<details class="version" id="v1-1-7"><summary><h2><span class="v">1.1.7</span><span class="when">2026-12-16</span></h2></summary>
 <h3 class="added">New</h3>
 <ul><li>Add a Route: put in a stretch that wasn't recorded. Where two places on the timeline have no route between them, "Add a Route" appears with the start, end and times filled in from those places; the plus beside the Timeline heading starts one from scratch. Set an end by tapping the map, picking a place from that day or searching. Walking, cycling and driving follow the roads; other ways, or when no route is found, are a straight line. You're told when the times don't fit the way of travel, or when something was already recorded then. Added routes are dashed on the map and count toward the day's and the trip's distance, but not toward Every Road.</li><li>Lock Screen widgets: Today's Footprints shows today's distance, steps and where you are; Footprints shows your countries and cities, with a ring for how much of the world you've explored.</li></ul>
 <h3 class="changed">Changed</h3>
 <ul><li>The medium Today's Footprints widget adds your steps and how many places you went to; the medium Footprint Map adds how much you've explored.</li><li>Tapping a widget opens the page it's about: Today's widgets open Today, and Footprints and the map open the Footprints page.</li><li>Country pages: the flag sits beside the country's name instead of on a line of its own, and the map opens on the whole country, China included, rather than just the cities you went to.</li><li>Country names are the same everywhere: China is "China" (no longer "China mainland"), Taiwan is "Taiwan, China", and Hong Kong and Macao are as before, on country pages, place details, the passport, visa-free lists, stories and the calendar.</li></ul>
-</section>
-
-<p class="earlier">Earlier versions</p>
+</details>
 
 <details class="version" id="v1-1-6"><summary><h2><span class="v">1.1.6</span><span class="when">2026-12-15</span></h2></summary>
 <h3 class="changed">Changed</h3>
