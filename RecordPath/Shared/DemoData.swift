@@ -570,6 +570,37 @@ extension DemoData {
         place("Jurong Point", 1.3611, 103.7062, out.addingTimeInterval(33 * 60), out.addingTimeInterval(2 * 3600))
     }
 
+    /// Yesterday, one evening at home recorded as two visits with a weak fix between them, the
+    /// second with words of its own, then a walk to a shop.
+    static func splitStay(in context: ModelContext) {
+        let day = Calendar.current.date(byAdding: .day, value: -1, to: Calendar.current.startOfDay(for: Date())) ?? Date()
+        func at(_ hour: Double) -> Date { day.addingTimeInterval(hour * 3600) }
+        func place(_ name: String, _ latitude: Double, _ arrival: Date, _ departure: Date, note: String? = nil) {
+            let stay = Stay(arrival: arrival, coordinate: CLLocationCoordinate2D(latitude: latitude, longitude: 103.7060))
+            stay.departure = departure
+            stay.placeName = name
+            stay.city = "Singapore"
+            stay.country = "Singapore"
+            stay.countryCode = "SG"
+            stay.tagState = .tagged
+            stay.note = note
+            context.insert(stay)
+        }
+        func walk(_ from: Double, _ to: Double, _ start: Date, _ end: Date) {
+            let points = (0...40).map { step in
+                TrackPoint(latitude: from + (to - from) * Double(step) / 40, longitude: 103.7060, altitude: 0, speed: 1, accuracy: 10,
+                           timestamp: start.addingTimeInterval(end.timeIntervalSince(start) * Double(step) / 40))
+            }
+            context.insert(TrackChunk(points: points, mode: .walking, tripID: nil))
+        }
+        place("Home", 1.3400, at(9), at(12))
+        walk(1.3400, 1.3412, at(12), at(12.1))
+        place("Home", 1.3402, at(12.25), at(15), note: "午后下了一场雨")
+        walk(1.3402, 1.3490, at(15), at(15.4))
+        place("Corner Shop", 1.3490, at(15.4), at(17))
+        try? context.save()
+    }
+
     static func singaporeMetro(in context: ModelContext) {
         let day = Calendar.current.date(byAdding: .day, value: -1, to: Calendar.current.startOfDay(for: Date())) ?? Date()
         let raffles = CLLocationCoordinate2D(latitude: 1.28393, longitude: 103.85143)

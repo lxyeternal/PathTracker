@@ -2550,6 +2550,106 @@ struct TripPromptTests {
     }
 }
 
+struct StayEditTests {
+    private let base = Date(timeIntervalSince1970: 1_800_000_000)
+
+    private func stay(_ latitude: Double, _ from: Double, _ to: Double?) -> Stay {
+        let stay = Stay(arrival: base.addingTimeInterval(from * 60), coordinate: CLLocationCoordinate2D(latitude: latitude, longitude: 103.7))
+        stay.departure = to.map { base.addingTimeInterval($0 * 60) }
+        return stay
+    }
+
+    private func walk(_ from: Double, _ to: Double, _ start: Double, _ end: Double) -> TrackChunk {
+        TrackChunk(points: (0...20).map { step in
+            let part = Double(step) / 20
+            return TrackPoint(latitude: from + (to - from) * part, longitude: 103.7, altitude: 0, speed: 1, accuracy: 10,
+                              timestamp: base.addingTimeInterval((start + (end - start) * part) * 60))
+        }, mode: .walking, tripID: nil)
+    }
+
+    private func minutes(_ date: Date?) -> Double? { date.map { ($0.timeIntervalSince(base) / 60).rounded() } }
+
+    @Test func timesStopAtThePlacesAndJourneysEitherSide() {
+        let context = ModelContext(PersistenceController.makeContainer(inMemory: true))
+        let shop = stay(1.30, 0, 60), home = stay(1.34, 100, 200), park = stay(1.38, 300, 400)
+        let out = walk(1.34, 1.38, 250, 290)
+        [shop, home, park].forEach(context.insert)
+        context.insert(out)
+        let limits = StayNeighbours(of: home, stays: [shop, home, park], chunks: [out], now: base.addingTimeInterval(1_000 * 60))
+        #expect(minutes(limits.earliest) == 60)
+        #expect(minutes(limits.latest) == 289)
+        #expect(limits.before == nil && limits.after == nil)
+
+        StayEdit.setTimes(of: home, arrival: base, departure: base.addingTimeInterval(900 * 60), within: limits)
+        #expect(minutes(home.arrival) == 60)
+        #expect(minutes(home.departure) == 289)
+        // Leaving before arriving can't be: a minute at least.
+        StayEdit.setTimes(of: home, arrival: base.addingTimeInterval(150 * 60), departure: base.addingTimeInterval(90 * 60), within: limits)
+        #expect(minutes(home.arrival) == 150)
+        #expect(minutes(home.departure) == 151)
+    }
+
+    @Test func aVisitStillGoingOnStaysOpen() {
+        let context = ModelContext(PersistenceController.makeContainer(inMemory: true))
+        let here = stay(1.34, 100, nil)
+        context.insert(here)
+        let limits = StayNeighbours(of: here, stays: [here], chunks: [], now: base.addingTimeInterval(200 * 60))
+        StayEdit.setTimes(of: here, arrival: base.addingTimeInterval(80 * 60), departure: nil, within: limits)
+        #expect(minutes(here.arrival) == 80)
+        #expect(here.departure == nil)
+    }
+
+    @Test func onlyOnePlaceWithNoJourneyAwayBetweenCanBeMerged() {
+        let context = ModelContext(PersistenceController.makeContainer(inMemory: true))
+        let first = stay(1.3400, 0, 60), second = stay(1.3402, 75, 200)
+        let drift = walk(1.3400, 1.3412, 60, 66), away = walk(1.3400, 1.3460, 60, 74)
+        [first, second].forEach(context.insert)
+        [drift, away].forEach(context.insert)
+        let now = base.addingTimeInterval(300 * 60)
+        #expect(StayNeighbours(of: first, stays: [first, second], chunks: [drift], now: now).after === second)
+        #expect(StayNeighbours(of: second, stays: [first, second], chunks: [drift], now: now).before === first)
+        #expect(StayNeighbours(of: first, stays: [first, second], chunks: [away], now: now).after == nil)
+        // Back at the same place a day later is another visit.
+        let nextDay = stay(1.3400, 60 + 13 * 60, 60 + 14 * 60)
+        context.insert(nextDay)
+        #expect(StayNeighbours(of: first, stays: [first, nextDay], chunks: [], now: now.addingTimeInterval(86_400)).after == nil)
+    }
+
+    @Test @MainActor func aMergedVisitKeepsWordsAndPhotosOfBoth() throws {
+        let context = ModelContext(PersistenceController.makeContainer(inMemory: true))
+        let first = stay(1.3400, 0, 60), second = stay(1.3402, 75, nil)
+        first.note = "早"; second.note = "晚"; second.customName = "家"; second.categoryRaw = "home"
+        [first, second].forEach(context.insert)
+        let photo = TripPhoto(imageData: Data([1]), takenAt: base, coordinate: nil)
+        context.insert(photo)
+        photo.stay = second
+        try context.save()
+
+        StayEdit.absorb(second, into: first)
+        try context.save()
+        context.delete(second)
+        try context.save()
+
+        let left = try context.fetch(FetchDescriptor<Stay>())
+        #expect(left.count == 1)
+        #expect(first.departure == nil)
+        #expect(first.note == "早\n晚")
+        #expect(first.customName == "家")
+        #expect(try context.fetchCount(FetchDescriptor<TripPhoto>()) == 1)
+        #expect(photo.stay === first)
+    }
+
+    @Test func aDriftInsideAVisitIsNoJourneyButAWalkAwayIs() {
+        let context = ModelContext(PersistenceController.makeContainer(inMemory: true))
+        let home = stay(1.3400, 0, 200)
+        let drift = walk(1.3400, 1.3412, 60, 66), away = walk(1.3400, 1.3460, 120, 134)
+        context.insert(home)
+        [drift, away].forEach(context.insert)
+        let moves = Timeline.entries(stays: [home], chunks: [drift, away]).filter { if case .move = $0 { true } else { false } }
+        #expect(moves.count == 1)
+    }
+}
+
 struct DrawnRouteTests {
     private let start = Date(timeIntervalSince1970: 1_800_000_000)
 

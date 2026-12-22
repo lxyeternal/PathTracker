@@ -6,6 +6,17 @@ What changed in each version of Waytrace: what's new, what was adjusted and what
 
 ---
 
+## Next version
+
+**New**
+
+- A visit's times can be changed: tap Edit on a place's page to set when you arrived and left. The times stop at the places and routes before and after it, so they don't end up out of order. Where you still are, the arrival can be changed.
+- One time at a place recorded as two visits can be merged: tap "Merge with…" in Edit, and the times become one stretch with the notes and photos of both. It's offered only when both are the same place and you didn't go far in between.
+
+**Changed**
+
+- A short route drawn by a drifting fix during a visit no longer shows on the timeline by itself if it never got 300 m from the place. The track is kept.
+
 ## 1.1.8 · 2026-12-21
 
 **Changed**

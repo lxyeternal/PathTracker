@@ -30,6 +30,11 @@ struct StayDetailView: View {
     /// A sight's picture: yours, else Wikipedia's. The map stays a tap away.
     @State private var picture: SightPicture?
     @State private var showsMap = false
+    @State private var arrival = Date()
+    @State private var departure = Date()
+    /// What comes before and after, worked out when editing starts.
+    @State private var neighbours: StayNeighbours?
+    @State private var merging: Stay?
 
     enum PlaceKind: String, CaseIterable, Identifiable {
         case none, home, school, work, sight, mall, restaurant, cafe, bar, park, museum, fun, gym, hotel, hospital, station
@@ -168,7 +173,12 @@ struct StayDetailView: View {
                         Button("关闭", systemImage: "xmark") { dismiss() }
                     }
                     ToolbarItem(placement: .primaryAction) {
-                        Button("编辑") { isEditing = true }
+                        Button("编辑") {
+                            load()
+                            // A place from a photo or put in by hand has no times of its own to put right.
+                            neighbours = stay.isRecalled ? nil : StayNeighbours(of: stay, in: context)
+                            isEditing = true
+                        }
                     }
                 }
             }
@@ -364,6 +374,8 @@ struct StayDetailView: View {
             Text(kindFooter)
         }
 
+        if let neighbours { times(neighbours) }
+
         CardSection {
             let hidden = zones.isHidden(stay.coordinate)
             Toggle(isOn: Binding(
@@ -384,6 +396,70 @@ struct StayDetailView: View {
         CardSection {
             Button("删除这条记录", systemImage: "trash", role: .destructive) { confirmingDelete = true }
         }
+    }
+
+    /// When you came and went, and the visits either side that are really this one.
+    private func times(_ limits: StayNeighbours) -> some View {
+        let shortest = StayNeighbours.shortest
+        let ongoing = stay.departure == nil
+        return CardSection("时间") {
+            DatePicker("到达", selection: $arrival,
+                       in: limits.earliest...max(limits.earliest, ongoing ? limits.latest : departure.addingTimeInterval(-shortest)))
+            if !ongoing {
+                DatePicker("离开", selection: $departure,
+                           in: arrival.addingTimeInterval(shortest)...max(arrival.addingTimeInterval(shortest), limits.latest))
+            }
+            ForEach([limits.before, limits.after].compactMap { $0 }) { other in
+                Button { merging = other } label: {
+                    HStack(spacing: 8) {
+                        Label("与“\(other.displayName)”合并", systemImage: "arrow.triangle.merge").lineLimit(1)
+                        Spacer(minLength: 8)
+                        Text(verbatim: timesText(other.arrival, other.departure))
+                            .font(.subheadline).foregroundStyle(Color.secondary).monospacedDigit().fixedSize()
+                    }
+                }
+                .confirmationDialog("与“\(other.displayName)”合并？", isPresented: Binding(
+                    get: { merging === other }, set: { if !$0 { merging = nil } }), titleVisibility: .visible) {
+                    Button("合并") { merge(other) }
+                } message: {
+                    Text("合并后是 \(mergedTimes(with: other))，两条的随记和照片都会留下。合并后不能再拆开。")
+                }
+            }
+        }
+        // Times read as they were at the place, as they do on the page.
+        .environment(\.timeZone, stay.localTimeZone ?? .current)
+    }
+
+    /// "20:10 – 07:52", with the day where either end isn't on the day of this visit.
+    private func timesText(_ from: Date, _ to: Date?) -> String {
+        let zone = stay.localTimeZone ?? .current
+        var calendar = Calendar.current
+        calendar.timeZone = zone
+        func text(_ date: Date) -> String {
+            let day = Date.FormatStyle(locale: appLocale, timeZone: zone).month(.defaultDigits).day()
+            return (calendar.isDate(date, inSameDayAs: stay.arrival) ? "" : date.formatted(day) + " ") + Format.time(date, in: stay.localTimeZone)
+        }
+        return text(from) + " – " + (to.map(text) ?? String(localized: "现在", bundle: .appLanguage))
+    }
+
+    private func mergedTimes(with other: Stay) -> String {
+        let end: Date? = if stay.departure != nil, let left = other.departure { max(departure, left) } else { nil }
+        return timesText(min(arrival, other.arrival), end)
+    }
+
+    private func merge(_ other: Stay) {
+        save()
+        StayEdit.absorb(other, into: stay)
+        // The photos change hands before the visit they came from goes, or they'd go with it.
+        try? context.save()
+        PlaceSummaries.shared.forget([other.persistentModelID])
+        context.delete(other)
+        try? context.save()
+        engine.reloadAfterDataChange(discardPending: false)
+        neighbours = nil
+        load()
+        lookAgain()
+        UINotificationFeedbackGenerator().notificationOccurred(.success)
     }
 
     /// The day, when you came and went, and how long you stayed, in one row straight on the page.
@@ -436,6 +512,8 @@ struct StayDetailView: View {
     private func load() {
         name = stay.customName ?? ""
         kind = Self.kind(of: stay)
+        arrival = stay.arrival
+        departure = stay.departure ?? Date()
     }
 
     private func save() {
@@ -454,6 +532,11 @@ struct StayDetailView: View {
             if kind == .sight { UserMarkedSights.add(stay) } else if previousKind == .sight { UserMarkedSights.remove(stay) }
             // Back to automatic: look the place up again for its real category.
             if case .clear = change { tagger?.enqueue() }
+        }
+        if let neighbours, arrival != stay.arrival || (stay.departure != nil && departure != stay.departure) {
+            StayEdit.setTimes(of: stay, arrival: arrival, departure: stay.departure == nil ? nil : departure, within: neighbours)
+            // The photos shown are the ones taken while there.
+            lookAgain()
         }
         try? context.save()
         isEditing = false

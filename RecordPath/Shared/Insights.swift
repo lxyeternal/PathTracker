@@ -197,6 +197,7 @@ enum Timeline {
         entries.removeAll { entry in
             guard case .move(let move) = entry else { return false }
             return within.contains { $0.contains(move.start) }
+                || stays.contains { !$0.isRecalled && $0.arrival <= move.start && ($0.departure ?? .distantFuture) >= move.end && Self.stays(move, near: $0) }
         }
         return entries.sorted { $0.start < $1.start }
     }
@@ -259,6 +260,18 @@ enum Timeline {
               let left = stay.departure else { return false }
         let away = next.arrival.timeIntervalSince(left)
         return away > -60 && away < sameVisitGap && stay.location.distance(from: next.location) <= sameVisitDistance
+    }
+
+    /// Whether a journey never left the surroundings of a place: a weak fix indoors, or a few
+    /// steps around the door. One put in by hand is always a journey.
+    static func stays(_ move: Move, near stay: Stay) -> Bool {
+        !move.isDrawn && move.chunks.allSatisfy { chunk in
+            [chunk.minLatitude, chunk.maxLatitude].allSatisfy { latitude in
+                [chunk.minLongitude, chunk.maxLongitude].allSatisfy { longitude in
+                    stay.location.distance(from: CLLocation(latitude: latitude, longitude: longitude)) <= breakDistance
+                }
+            }
+        }
     }
 
     /// How far apart two places must be for the way between them to be worth putting in.

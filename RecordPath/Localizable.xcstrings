@@ -1,6 +1,50 @@
 {
   "sourceLanguage": "zh-Hans",
   "strings": {
+    "与“%@”合并？": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Merge with “%@”?"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「%@」と統合しますか？"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "與「%@」合併？"
+          }
+        }
+      }
+    },
+    "合并后是 %@，两条的随记和照片都会留下。合并后不能再拆开。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The merged visit is %@. Notes and photos from both are kept. This can’t be undone."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "統合後は %@ になります。両方のメモと写真は残ります。統合は元に戻せません。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "合併後是 %@，兩筆的隨記和照片都會留下。合併後不能再拆開。"
+          }
+        }
+      }
+    },
     "不用补": {
       "localizations": {
         "en": {
