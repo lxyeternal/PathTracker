@@ -66,17 +66,20 @@
 关于耗电：后台持续使用定位会增加耗电，漫迹会在你静止时自动降低定位频率，你也可以在设置里随时暂停记录或选择省电模式。
 
 ### 此版本的新增内容 What's New（4000）
+新增
+• 备份与恢复：在“设置 › 数据管理”里，把轨迹、到访、旅程、照片、签证、护照样式和想去的地方存成一个文件。换手机后选这个文件就能恢复，只补上缺少的记录，现有的不会改动。
+• 到访记录可以改到达和离开的时间。
+• 同一个地方被记成了两条，可以合并成一条，随记和照片都会留下。
+
 调整
-• 补一段路会自己找到记录断开的地方：同一趟路中间断了一截、一段路停在离下一个地点还很远的地方、跨过午夜的断口，都会提示“补一段路”，起点、终点、时间和出行方式按断口两头填好；标题旁的加号直接打开最近的一处。
-• 补上的路和前后同一种出行方式的路合成一段，比如步行中间断了，补上后就是一整段步行。
-• 两头步行、中间快得不像走路，并且两头都在车站附近时，默认按地铁补。
-• 不想补的断口长按选“不用补”；留下的虚线长按可以重新提示。
-• 记录时定位断开后在 400 米外恢复，也会自动补上这一段。
-• 今天页更省电、滚动更顺。
+• 用久了、照片和记录多了以后，各个页面更流畅，旅程、统计、年度报告、里程碑和路线回放改善最明显。
+• 统计页“生活的样子”重新设计：生活半径和走得最多的路画在真实地图上，住过和待得最久的城市合成一张，好久没去的地方配上照片。
+• 停留期间定位漂移出来的短路线，不再单独出现在时间线上。
 
 修复
-• 补的路不再排到下一个地点后面。
-• 删掉补的路时，前后地点的时间会恢复原样。
+• 去过足迹或旅程页之后，后台不停重画、拖慢整个 app。
+• “找到的旅行”和“离家最远”每次打开可能不同。
+• “数据管理”里点“删除所有数据”没有反应，整理轨迹之后看不到结果。
 
 ---
 
@@ -132,17 +135,20 @@ Waytrace has no server of its own. Your tracks, places, trips and photos stay on
 About battery: continued use of location in the background can decrease battery life. Waytrace lowers the location rate when you're still, and you can pause recording or choose a power-saving mode at any time.
 
 ### What's New (4000)
+New
+• Backup and restore: in Settings › Manage Data, save your tracks, visits, trips, photos, visas, passport style and places to go in one file. On a new phone, choose the file to restore. Only missing records are added, and what you have stays as it is.
+• Change when you arrived at and left a place.
+• Merge one time at a place that was recorded as two visits, keeping the notes and photos of both.
+
 Changed
-• Add a Route finds where recording broke off: a stretch missing in the middle of a journey, a route that stops well short of the next place, or a break over midnight. The start, end, times and way of travel are filled in from either side, and the plus by the Timeline heading opens the latest one.
-• An added route joins the routes before and after it when they're the same way of travel, so a walk that broke off reads as one walk once filled.
-• With walking on both sides, a pace far too fast for walking and stations at both ends, the route starts out as the subway.
-• Touch and hold a break you don't want to fill and choose No Need; touch and hold the dotted line left behind to bring it back.
-• When location drops out while recording and comes back 400 m on, the stretch is filled in by itself.
-• The Today page uses less battery and scrolls more smoothly.
+• Pages stay smooth with years of records and photos. Trips, Stats, the year report, milestones and route replay gain the most.
+• "How you live" on the Stats page is redesigned: your everyday radius and most travelled way on a real map, the cities you lived in and stayed longest in on one card, and places you haven't been to in a while with a photo.
+• A short route drawn by drifting location during a visit no longer shows on the timeline by itself.
 
 Fixed
-• An added route no longer lands after the next place.
-• Deleting an added route puts back the times of the places before and after it.
+• After visiting Footprints or Trips, pages kept redrawing in the background and slowed the app.
+• The trips found and "farthest from home" could change each time the app was opened.
+• Delete All Data did nothing when tapped, and the result of tidying tracks never showed.
 
 ---
 
@@ -198,17 +204,20 @@ Fixed
 關於耗電：在背景持續使用定位會增加耗電，漫跡會在你靜止時自動降低定位頻率，你也可以在設定裡隨時暫停記錄或選擇省電模式。
 
 ### 此版本的新增內容 What's New（4000）
+新增
+• 備份與還原：在「設定 › 資料管理」裡，把軌跡、到訪、旅程、照片、簽證、護照樣式和想去的地方存成一個檔案。換手機後選這個檔案就能還原，只補上缺少的記錄，現有的不會改動。
+• 到訪記錄可以改到達和離開的時間。
+• 同一個地方被記成了兩條，可以合併成一條，隨記和照片都會留下。
+
 調整
-• 補一段路會自己找到記錄斷開的地方：同一趟路中間斷了一截、一段路停在離下一個地點還很遠的地方、跨過午夜的斷口，都會提示「補一段路」，起點、終點、時間和出行方式按斷口兩頭填好；標題旁的加號直接打開最近的一處。
-• 補上的路和前後同一種出行方式的路合成一段，比如步行中間斷了，補上後就是一整段步行。
-• 兩頭步行、中間快得不像走路，並且兩頭都在車站附近時，預設按地鐵補。
-• 不想補的斷口長按選「不用補」；留下的虛線長按可以重新提示。
-• 記錄時定位斷開後在 400 公尺外恢復，也會自動補上這一段。
-• 今天頁更省電、捲動更順。
+• 用久了、照片和記錄多了以後，各個頁面更流暢，旅程、統計、年度回顧、里程碑和路線重播改善最明顯。
+• 統計頁「生活的樣子」重新設計：生活半徑和走得最多的路畫在真實地圖上，住過和待得最久的城市合成一張，好久沒去的地方配上照片。
+• 停留期間定位漂移出來的短路線，不再單獨出現在時間軸上。
 
 修復
-• 補的路不再排到下一個地點後面。
-• 刪掉補的路時，前後地點的時間會恢復原樣。
+• 去過足跡或旅程頁之後，背景不停重畫、拖慢整個 app。
+• 「找到的旅行」和「離家最遠」每次打開可能不同。
+• 「資料管理」裡點「刪除所有資料」沒有反應，整理軌跡之後看不到結果。
 
 ---
 
@@ -264,17 +273,20 @@ Waytraceは独自のサーバを持ちません。ルート、場所、旅、写
 バッテリーについて：バックグラウンドで位置情報を使い続けると、バッテリーの消費が増えることがあります。Waytraceは止まっているときに位置情報の更新頻度を自動で下げます。設定からいつでも記録を一時停止したり、省電力モードを選んだりできます。
 
 ### 新機能 What's New（4000）
+新機能
+• バックアップと復元：「設定 › データ管理」で、ルート、訪問、旅、写真、ビザ、パスポートのデザイン、行きたい場所をひとつのファイルに保存できます。新しいiPhoneでは、そのファイルを選ぶだけで復元。足りない記録だけを追加し、今ある記録は変わりません。
+• 訪問の到着と出発の時刻を変更できます。
+• 同じ場所がふたつの訪問に分かれて記録されたとき、ひとつにまとめられます。メモと写真は両方とも残ります。
+
 変更
-• 「ルートを追加」が記録の途切れた場所を自分で見つけます。移動の途中で抜けた区間、次の場所よりかなり手前で止まったルート、深夜0時をまたぐ途切れに「ルートを追加」が出て、出発地・到着地・時刻・移動手段が途切れの前後から入力されます。見出し横の＋は直近の途切れを開きます。
-• 追加したルートは、前後が同じ移動手段ならひとつにつながります。途中で途切れた徒歩も、埋めれば一続きの徒歩になります。
-• 前後が徒歩なのに歩きでは無理な速さで、両端が駅の近くなら、地下鉄として追加されます。
-• 埋めなくていい途切れは長押しで「追加しない」。残った点線を長押しすると、また表示できます。
-• 記録中に位置情報が途切れて400m先で戻ったときも、その区間を自動で補います。
-• 「今日」画面の電池の消費を抑え、スクロールも滑らかにしました。
+• 記録や写真が増えても、各画面が滑らかに動きます。旅、統計、一年のレポート、マイルストーン、ルートの再生で特に改善しました。
+• 統計の「暮らしのかたち」を新しくしました。生活圏とよく通る道を実際の地図に描き、住んだ都市と長く過ごした都市を1枚にまとめ、しばらく行っていない場所には写真が付きます。
+• 滞在中の位置情報のずれでできた短いルートは、タイムラインに単独で表示されなくなりました。
 
 修正
-• 追加したルートが次の場所の後ろに並ぶ問題を修正しました。
-• 追加したルートを削除すると、前後の場所の時刻が元に戻ります。
+• 足あとや旅の画面を開いたあと、裏で描画が続いてアプリ全体が重くなる問題を修正しました。
+• 見つかった旅と「家からいちばん遠い場所」が、開くたびに変わることがある問題を修正しました。
+• 「すべてのデータを削除」をタップしても反応しない問題と、「ルートを整理」の結果が表示されない問題を修正しました。
 
 ---
 

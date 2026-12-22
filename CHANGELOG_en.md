@@ -6,12 +6,13 @@ What changed in each version of Waytrace: what's new, what was adjusted and what
 
 ---
 
-## Next version
+## 1.1.9 · 2026-12-22
 
 **New**
 
 - A visit's times can be changed: tap Edit on a place's page to set when you arrived and left. The times stop at the places and routes before and after it, so they don't end up out of order. Where you still are, the arrival can be changed.
 - One time at a place recorded as two visits can be merged: tap "Merge with…" in Edit, and the times become one stretch with the notes and photos of both. It's offered only when both are the same place and you didn't go far in between.
+- Backup and restore: tap Back Up Everything in Settings › Manage Data to save your tracks, visits, trips, photos, visas, passport style and places to go in one file, to keep in Files, AirDrop or send to yourself. On a new phone, tap Restore from Backup or open the file from Files. Only missing records are added, what you have stays as it is, and restoring twice doesn't double anything.
 
 **Changed**
 
@@ -23,6 +24,7 @@ What changed in each version of Waytrace: what's new, what was adjusted and what
 
 - After visiting Footprints or Trips, several pages kept redrawing in the background and slowed the whole app.
 - With two home bases of equally many days, the trips found and "farthest from home" could change each time the app was opened.
+- Delete All Data on the data page did nothing when tapped, and the result of tidying tracks never showed.
 
 ## 1.1.8 · 2026-12-21
 
