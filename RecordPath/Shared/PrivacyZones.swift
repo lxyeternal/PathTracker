@@ -41,6 +41,14 @@ final class PrivacyZones {
         save()
     }
 
+    /// Zones out of a backup, where there is none yet.
+    func restore(_ kept: [PrivacyZone]) {
+        let new = kept.filter { zone in !zones.contains { $0.id == zone.id } && self.zone(near: zone.location.coordinate) == nil }
+        guard !new.isEmpty else { return }
+        zones += new
+        save()
+    }
+
     func remove(_ zone: PrivacyZone) {
         zones.removeAll { $0.id == zone.id }
         save()

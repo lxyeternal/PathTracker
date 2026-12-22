@@ -708,6 +708,14 @@ final class BlindBoxStore {
 
     func ticket(id: String?) -> BlindBox.Ticket? { tickets.first { $0.id == id } }
 
+    /// Tickets out of a backup that aren't here.
+    func restore(_ kept: [BlindBox.Ticket]) {
+        let new = kept.filter { ticket in !tickets.contains { $0.id == ticket.id } }
+        guard !new.isEmpty else { return }
+        tickets += new
+        saveTickets()
+    }
+
     /// When all the data is deleted.
     func removeAll() {
         tickets = []

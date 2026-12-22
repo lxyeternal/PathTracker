@@ -143,6 +143,17 @@ final class TravelDocuments {
         persist()
     }
 
+    /// Documents out of a backup that aren't here; a passport only when there is none.
+    func restore(_ kept: [TravelDocument]) {
+        var changed = false
+        for document in kept where !all.contains(where: { $0.id == document.id }) {
+            if document.kind == .passport, passport != nil { continue }
+            all.append(document)
+            changed = true
+        }
+        if changed { persist() }
+    }
+
     private func persist() {
         guard let data = try? JSONEncoder().encode(all) else { return }
         UserDefaults.standard.set(data, forKey: Self.key)

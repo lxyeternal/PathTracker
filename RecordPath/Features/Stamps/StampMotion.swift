@@ -8,6 +8,7 @@ enum SeenStamps {
     private static let key = "stamps.seen"
     private static let store = SyncedSet(key: key)
 
+    static var all: [String] { store.stored.map(Array.init) ?? [] }
     static func contains(_ id: String) -> Bool { store.contains(id) }
     static func insert(_ id: String) { store.insert([id]) }
     static func insert(_ ids: [String]) { store.insert(ids) }

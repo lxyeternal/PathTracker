@@ -69,7 +69,11 @@ struct RootView: View {
         // waytrace://year, from the Year in Footprints event on the App Store, opens the year's story.
         // waytrace://today and waytrace://footprints come from the Home and Lock Screen widgets.
         .onOpenURL { link in
-            if AppNavigator.isYearReportLink(link) {
+            if link.isFileURL {
+                // A backup, opened from Files or sent over with AirDrop.
+                showingSettings = false
+                BackupCenter.shared.open(link)
+            } else if AppNavigator.isYearReportLink(link) {
                 guard onboardingCompleted else { return }
                 showingSettings = false
                 navigator.showYearReport()
@@ -81,6 +85,8 @@ struct RootView: View {
                 Task { await parallel.open(invite: link) }
             }
         }
+        .overlay(alignment: .top) { RestoringCapsule() }
+        .modifier(BackupAlerts(isInFront: !showingSettings))
         // The weekly notification, tapped: its week, in Stats.
         .onChange(of: jumps.week, initial: true) {
             guard let week = jumps.week, onboardingCompleted else { return }

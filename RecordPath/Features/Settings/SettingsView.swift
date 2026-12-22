@@ -93,16 +93,19 @@ struct SettingsView: View {
                 messageTitle = "导入完成"
                 importMessage = message
             }
-            .alert(messageTitle, isPresented: Binding(get: { importMessage != nil }, set: { if !$0 { importMessage = nil } })) {
-                Button("好", role: .cancel) {}
-            } message: {
-                Text(importMessage ?? "")
-            }
-            .confirmationDialog("删除所有数据？", isPresented: $confirmingDeleteAll, titleVisibility: .visible) {
-                Button("删除所有数据", role: .destructive, action: deleteEverything)
-            } message: {
-                Text("所有轨迹、地点、旅程和照片都会从这台设备和你的 iCloud 中永久删除，且无法恢复。")
-            }
+        }
+        // On the stack, not on its first page: a page further in covers that one, and what the
+        // covered page is asked to show never comes up.
+        .alert(messageTitle, isPresented: Binding(get: { importMessage != nil }, set: { if !$0 { importMessage = nil } })) {
+            Button("好", role: .cancel) {}
+        } message: {
+            Text(importMessage ?? "")
+        }
+        .modifier(BackupAlerts())
+        .confirmationDialog("删除所有数据？", isPresented: $confirmingDeleteAll, titleVisibility: .visible) {
+            Button("删除所有数据", role: .destructive, action: deleteEverything)
+        } message: {
+            Text("所有轨迹、地点、旅程和照片都会从这台设备和你的 iCloud 中永久删除，且无法恢复。")
         }
     }
 
@@ -367,6 +370,7 @@ struct SettingsView: View {
             }
             CardLinkRow {
                 CardForm(iconRows: true) { dataSection }
+                    .onChange(of: BackupCenter.shared.work == nil) { refreshCounts() }
                     .navigationTitle("数据管理")
                     .solidSheetBarWhenScrolled()
                     .navigationBarTitleDisplayMode(.inline)
@@ -378,6 +382,7 @@ struct SettingsView: View {
 
     @ViewBuilder
     private var dataSection: some View {
+        BackupSection()
         CardSection {
             ShareLink(item: AllTracksExport(container: context.container), preview: SharePreview(AppInfo.exportFileName)) {
                 Label("导出全部轨迹（GPX）", systemImage: "square.and.arrow.up")
@@ -641,6 +646,7 @@ struct SettingsView: View {
         notifier.forgetHistory()
         photoImportRun = 0
         DeletedPhotoVisits.clear()
+        RestoredRecords.forget()
         for key in ["echo.current", "echo.shownAt", "echo.seen"] { UserDefaults.standard.removeObject(forKey: key) }
         #if DEBUG
         UserDefaults.standard.removeObject(forKey: "debug.demoSteps")

@@ -563,6 +563,15 @@ enum UserMarkedSights {
         }
     }
 
+    /// For a backup, and out of one.
+    static var rows: [[Double]] { all }
+
+    static func restore(_ kept: [[Double]]) {
+        let here = all
+        let new = kept.filter { $0.count == 2 && !here.contains($0) }
+        if !new.isEmpty { all = here + new }
+    }
+
     static func contains(_ stay: Stay) -> Bool {
         all.contains { CLLocation(latitude: $0[0], longitude: $0[1]).distance(from: stay.location) <= KnownPlaces.radius }
     }

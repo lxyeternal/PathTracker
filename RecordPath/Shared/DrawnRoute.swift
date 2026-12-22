@@ -161,6 +161,13 @@ enum DrawnRouteLoan {
         defaults.set(try? JSONEncoder().encode(Array(records.suffix(300))), forKey: key)
     }
 
+    /// Loans out of a backup, before the ones made here since.
+    static func restore(_ kept: [Record], in defaults: UserDefaults = .standard) {
+        let here = records(in: defaults)
+        let new = kept.filter { !here.contains($0) }
+        if !new.isEmpty { save(new + here, in: defaults) }
+    }
+
     static func record(start: Date, end: Date, taken: [Taken], in defaults: UserDefaults = .standard) {
         guard !taken.isEmpty else { return }
         save(records(in: defaults) + [Record(start: start, end: end, taken: taken)], in: defaults)

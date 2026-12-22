@@ -242,6 +242,19 @@ enum DeletedPhotoVisits {
         NSUbiquitousKeyValueStore.default.set(rows, forKey: key)
     }
 
+    /// For a backup, and out of one.
+    static var rows: [[Double]] { stored }
+
+    static func restore(_ kept: [[Double]]) {
+        let here = stored, known = Set(here)
+        let new = kept.filter { $0.count == 4 && !known.contains($0) }
+        guard !new.isEmpty else { return }
+        // The newest are the ones kept, and what was deleted here is newer.
+        let rows = Array((new + here).suffix(limit))
+        UserDefaults.standard.set(rows, forKey: key)
+        NSUbiquitousKeyValueStore.default.set(rows, forKey: key)
+    }
+
     static func clear() {
         UserDefaults.standard.removeObject(forKey: key)
         NSUbiquitousKeyValueStore.default.removeObject(forKey: key)

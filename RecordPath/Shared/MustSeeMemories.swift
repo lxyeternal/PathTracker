@@ -13,7 +13,7 @@ final class MustSeeMemories {
     /// Bumped when a place's photos change, so views read the folder again.
     private(set) var revision = 0
 
-    static let maxPhotos = 9
+    nonisolated static let maxPhotos = 9
     private static let datesKey = "mustSee.manualDates"
 
     private init() {
@@ -30,6 +30,38 @@ final class MustSeeMemories {
         UserDefaults.standard.set(raw, forKey: Self.datesKey)
         NSUbiquitousKeyValueStore.default.set(raw, forKey: Self.datesKey)
     }
+
+    // MARK: Backup
+
+    /// Days out of a backup, for places without one.
+    func restore(dates kept: [String: Date]) {
+        for (id, date) in kept where dates[id] == nil { setDate(date, for: id) }
+    }
+
+    /// Every photo kept, with the place it belongs to.
+    nonisolated static func allPhotos() -> [(fields: Backup.MemoryFields, file: URL)] {
+        let manager = FileManager.default, root = folder("").standardizedFileURL
+        let places = (try? manager.contentsOfDirectory(at: root, includingPropertiesForKeys: nil)) ?? []
+        return places.flatMap { place in
+            ((try? manager.contentsOfDirectory(at: place, includingPropertiesForKeys: nil)) ?? [])
+                .filter { $0.pathExtension == "jpg" }
+                .map { (Backup.MemoryFields(place: place.lastPathComponent, name: $0.lastPathComponent), $0) }
+        }
+    }
+
+    /// Puts a photo out of a backup back, unless it is there or the place is full.
+    nonisolated static func restore(_ fields: Backup.MemoryFields, image: Data) -> Bool {
+        // The names come from a file, and must not lead out of the folder.
+        for name in [fields.place, fields.name] where name.isEmpty || name.contains("/") || name.hasPrefix(".") { return false }
+        guard fields.name.hasSuffix(".jpg") else { return false }
+        let folder = folder(fields.place), file = folder.appending(path: fields.name)
+        let here = (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []
+        guard here.count < maxPhotos, !here.contains(fields.name) else { return false }
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        return (try? image.write(to: file, options: .atomic)) != nil
+    }
+
+    func photosChanged() { revision += 1 }
 
     // MARK: Photos
 

@@ -10978,6 +10978,424 @@
         }
       }
     },
+    "备份全部数据": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back Up Everything"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "すべてのデータをバックアップ"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "備份全部資料"
+          }
+        }
+      }
+    },
+    "从备份恢复": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restore from Backup"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "バックアップから復元"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "從備份還原"
+          }
+        }
+      }
+    },
+    "从备份恢复？": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restore from Backup?"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "バックアップから復元しますか？"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "從備份還原？"
+          }
+        }
+      }
+    },
+    "轨迹、到访、旅程、照片、签证和护照都在一个文件里。里面有你的行踪和证件号码，请存放在只有你能看到的地方。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "One file holds your tracks, visits, trips, photos, visas and passport. It shows where you've been and your document numbers, so keep it somewhere only you can see."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ルート、訪問、旅、写真、ビザ、パスポートがひとつのファイルに入ります。行動の記録と証明書の番号が含まれるため、自分だけが見られる場所に保管してください。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "軌跡、到訪、旅程、照片、簽證和護照都在一個檔案裡。裡面有你的行蹤和證件號碼，請存放在只有你能看到的地方。"
+          }
+        }
+      }
+    },
+    "备份没有完成": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Backup Not Finished"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "バックアップを完了できませんでした"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "備份沒有完成"
+          }
+        }
+      }
+    },
+    "无法打开备份": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Can't Open Backup"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "バックアップを開けません"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法開啟備份"
+          }
+        }
+      }
+    },
+    "恢复完成": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restored"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "復元しました"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "還原完成"
+          }
+        }
+      }
+    },
+    "恢复没有完成": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restore Not Finished"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "復元を完了できませんでした"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "還原沒有完成"
+          }
+        }
+      }
+    },
+    "可以再恢复一次，已经补回的不会重复。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You can restore again. What is already back won't be doubled."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "もう一度復元できます。戻った記録が重複することはありません。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "可以再還原一次，已經補回的不會重複。"
+          }
+        }
+      }
+    },
+    "备份里的记录这台设备上都有，没有需要补回的。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Everything in the backup is already on this device."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "バックアップの記録はすべてこのデバイスにあります。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "備份裡的記錄這部裝置上都有，沒有需要補回的。"
+          }
+        }
+      }
+    },
+    "补回了 %lld 次到访、%lld 段轨迹、%lld 段旅程和 %lld 张照片。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Added back. Visits: %1$lld, tracks: %2$lld, trips: %3$lld, photos: %4$lld."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "訪問%1$lld件、ルート%2$lld本、旅%3$lld件、写真%4$lld枚を戻しました。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "補回了 %1$lld 次到訪、%2$lld 段軌跡、%3$lld 段旅程和 %4$lld 張照片。"
+          }
+        }
+      }
+    },
+    "备份于 %@，有 %lld 次到访、%lld 段轨迹、%lld 段旅程和 %lld 张照片。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Backed up %1$@. Visits: %2$lld, tracks: %3$lld, trips: %4$lld, photos: %5$lld."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@のバックアップ。訪問%2$lld件、ルート%3$lld本、旅%4$lld件、写真%5$lld枚。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "備份於 %1$@，有 %2$lld 次到訪、%3$lld 段軌跡、%4$lld 段旅程和 %5$lld 張照片。"
+          }
+        }
+      }
+    },
+    "只补上缺少的记录，现有的不会改动。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only missing records are added. What you have now stays as it is."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "足りない記録だけを追加します。今ある記録は変わりません。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只補上缺少的記錄，現有的不會更動。"
+          }
+        }
+      }
+    },
+    "正在打开备份…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opening backup…"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "バックアップを開いています…"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在開啟備份…"
+          }
+        }
+      }
+    },
+    "正在恢复… %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restoring… %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "復元しています… %@"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在還原… %@"
+          }
+        }
+      }
+    },
+    "这不是漫迹的备份文件。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This isn't a Waytrace backup."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Waytraceのバックアップではありません。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "這不是漫跡的備份檔案。"
+          }
+        }
+      }
+    },
+    "备份文件不完整或已损坏，没有恢复任何内容。请重新传一次这个文件，或换一份备份。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The backup is incomplete or damaged, and nothing was restored. Send the file over again, or use another backup."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "バックアップが不完全か破損しているため、何も復元していません。ファイルをもう一度送るか、別のバックアップを使ってください。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "備份檔案不完整或已損壞，沒有還原任何內容。請重新傳一次這個檔案，或換一份備份。"
+          }
+        }
+      }
+    },
+    "这份备份来自更新版本的漫迹。请先更新漫迹，再恢复。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This backup is from a newer version of Waytrace. Update Waytrace first, then restore."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新しいバージョンのWaytraceで作られたバックアップです。先にWaytraceをアップデートしてから復元してください。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "這份備份來自較新版本的漫跡。請先更新漫跡，再還原。"
+          }
+        }
+      }
+    },
+    "开始恢复": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restore"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "復元"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "開始還原"
+          }
+        }
+      }
+    },
     "导出全部轨迹（GPX）": {
       "localizations": {
         "en": {

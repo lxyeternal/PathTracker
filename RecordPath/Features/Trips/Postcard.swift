@@ -1104,14 +1104,30 @@ enum PostcardMail {
         if let seconds { deliver = Date().addingTimeInterval(seconds) }
         let card = Postcard(tripID: trip.id, sent: Date(), deliver: deliver, message: message, design: design)
         save(all.filter { $0.tripID != trip.id } + [card])
+        await announce(card, tripTitle: trip.title)
+        return card
+    }
 
+    /// Cards out of a backup, for trips that have none here. One whose day has passed is
+    /// delivered the next time the app is in front, like any other.
+    static func restore(_ kept: [Postcard], tripIDs: [UUID: UUID], title: (UUID) -> String?) async {
+        for var card in kept {
+            if let trip = tripIDs[card.tripID] {
+                card = Postcard(id: card.id, tripID: trip, sent: card.sent, deliver: card.deliver, message: card.message, delivered: card.delivered, design: card.design)
+            }
+            guard !all.contains(where: { $0.id == card.id || $0.tripID == card.tripID }), let title = title(card.tripID) else { continue }
+            save(all + [card])
+            if !card.delivered, card.deliver > Date() { await announce(card, tripTitle: title) }
+        }
+    }
+
+    private static func announce(_ card: Postcard, tripTitle: String) async {
         let content = UNMutableNotificationContent()
         content.title = String(localized: "一年前的你寄来一张明信片", bundle: .appLanguage)
-        content.body = String(localized: "来自“\(trip.title)”。", bundle: .appLanguage)
+        content.body = String(localized: "来自“\(tripTitle)”。", bundle: .appLanguage)
         content.sound = .default
-        let trigger = UNTimeIntervalNotificationTrigger(timeInterval: max(deliver.timeIntervalSinceNow, 5), repeats: false)
+        let trigger = UNTimeIntervalNotificationTrigger(timeInterval: max(card.deliver.timeIntervalSinceNow, 5), repeats: false)
         try? await UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: "postcard.\(card.id)", content: content, trigger: trigger))
-        return card
     }
 
     /// Takes back a card not yet delivered, with its notification, when its trip is deleted.

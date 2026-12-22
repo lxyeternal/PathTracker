@@ -89,6 +89,28 @@ final class AccountManager {
         }
     }
 
+    // MARK: Backup
+
+    /// The profile as a backup keeps it: without the link to the Apple Account.
+    var backupProfile: Profile {
+        var kept = profile
+        kept.userID = nil
+        return kept
+    }
+
+    var avatarData: Data? { cloud.data(forKey: avatarKey) ?? UserDefaults.standard.data(forKey: avatarKey) }
+
+    /// Fills in what is empty here from a backup.
+    func restore(_ kept: Profile, avatar data: Data?) {
+        let before = profile
+        profile.displayName = profile.displayName ?? kept.displayName
+        profile.email = profile.email ?? kept.email
+        profile.bio = profile.bio ?? kept.bio
+        profile.joinedAt = min(profile.joinedAt, kept.joinedAt)
+        if profile != before { saveProfile() }
+        if avatar == nil, let data { setAvatar(from: data) }
+    }
+
     // MARK: Sign in with Apple
 
     func configure(_ request: ASAuthorizationAppleIDRequest) {

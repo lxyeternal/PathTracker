@@ -37,6 +37,17 @@ final class MustSeeProgress {
 
     func setManual(_ id: String, _ on: Bool) {
         if on { manual.insert(id) } else { manual.remove(id) }
+        saveManual()
+    }
+
+    /// Places out of a backup, on top of the ones lit here.
+    func restore(manual kept: [String]) {
+        guard !manual.isSuperset(of: kept) else { return }
+        manual.formUnion(kept)
+        saveManual()
+    }
+
+    private func saveManual() {
         let text = manual.sorted().joined(separator: ",")
         UserDefaults.standard.set(text, forKey: Self.manualKey)
         NSUbiquitousKeyValueStore.default.set(text, forKey: Self.manualKey)

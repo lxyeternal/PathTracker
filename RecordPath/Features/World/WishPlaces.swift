@@ -95,6 +95,15 @@ final class WishPlaces {
         save()
     }
 
+    /// Places out of a backup that aren't here.
+    func restore(_ kept: [WishPlace]) {
+        let new = kept.filter { place in !all.contains { $0.id == place.id } }
+        guard !new.isEmpty else { return }
+        all += new
+        computedFor = -1
+        save()
+    }
+
     /// When all the data is deleted.
     func removeAll() {
         all = []
