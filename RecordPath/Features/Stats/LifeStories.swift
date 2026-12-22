@@ -20,6 +20,8 @@ struct LifeStories: Sendable {
         var city: String?
         /// From a photo or put in by hand: somewhere been, but nothing about the way there.
         var recalled = false
+        /// The stay it was read from, for a picture of the place.
+        var id: PersistentIdentifier?
 
         var location: CLLocation { CLLocation(latitude: latitude, longitude: longitude) }
     }
@@ -41,6 +43,8 @@ struct LifeStories: Sendable {
         var current: Reach
         var previous: Reach?
         var points: [Point]
+        /// The middle of it all, latitude and longitude as recorded; what the map is centred on.
+        var home: SIMD2<Double>?
     }
 
     struct CityDays: Sendable, Equatable {
@@ -52,7 +56,7 @@ struct LifeStories: Sendable {
         var from: String
         var to: String
         var times: Int
-        /// The latest of these journeys as recorded, in map coordinates; empty when none was.
+        /// The latest of these journeys that was recorded, in map coordinates; empty when none was.
         var path: [SIMD2<Float>]
         /// The two places, for a straight line when no journey between them was recorded.
         var ends: [SIMD2<Float>]
@@ -66,6 +70,10 @@ struct LifeStories: Sendable {
         /// Days with a visit.
         var visits: Int
         var last: Date
+        var latitude = 0.0
+        var longitude = 0.0
+        /// The last stay there.
+        var stay: PersistentIdentifier?
     }
 
     struct Year: Sendable, Equatable {
@@ -115,7 +123,7 @@ struct LifeStories: Sendable {
         // Only recorded days: a year known from photos alone has no everyday to measure.
         let recorded = visits.filter { !$0.recalled }
         let byYear = Dictionary(grouping: recorded) { calendar.component(.year, from: $0.arrival) }
-        func reach(_ year: Int) -> (reach: Radius.Reach, points: [Radius.Point])? {
+        func reach(_ year: Int) -> (reach: Radius.Reach, points: [Radius.Point], home: CLLocation)? {
             guard let inYear = byYear[year], let home = home(of: inYear) else { return nil }
             var farthest: [Date: (meters: Double, visit: Visit)] = [:]
             for visit in inYear {
@@ -131,12 +139,13 @@ struct LifeStories: Sendable {
                 guard let entry = farthest[day], entry.meters > 0 else { return nil }
                 return Radius.Point(bearing: bearing(from: home.coordinate, to: entry.visit.location.coordinate), meters: entry.meters)
             }
-            return (Radius.Reach(year: year, meters: sorted[index], days: farthest.count), points)
+            return (Radius.Reach(year: year, meters: sorted[index], days: farthest.count), points, home)
         }
         // The latest year with enough days: in early January, last year still speaks.
         for year in byYear.keys.sorted(by: >) {
             guard let current = reach(year) else { continue }
-            return Radius(current: current.reach, previous: reach(year - 1)?.reach, points: current.points)
+            return Radius(current: current.reach, previous: reach(year - 1)?.reach, points: current.points,
+                          home: SIMD2(current.home.coordinate.latitude, current.home.coordinate.longitude))
         }
         return nil
     }
@@ -149,7 +158,8 @@ struct LifeStories: Sendable {
             let duration = min(max(visit.departure.timeIntervalSince(visit.arrival), 0), 3 * 86_400)
             time[key] = ((time[key]?.0 ?? 0) + duration, time[key]?.1 ?? visit)
         }
-        return time.values.max { $0.0 < $1.0 }?.1.location
+        // As long in two places: always the same one of them.
+        return time.max { ($0.value.0, $0.key) < ($1.value.0, $1.key) }?.value.1.location
     }
 
     static func bearing(from a: CLLocationCoordinate2D, to b: CLLocationCoordinate2D) -> Double {
@@ -244,15 +254,13 @@ struct LifeStories: Sendable {
         let (places, trips) = journeys(visits)
         guard let best = topPair(trips) else { return nil }
         let (a, b) = (places[best.a], places[best.b])
-        let latest = trips.last { $0.a == best.a && $0.b == best.b }
+        let both = trips.filter { $0.a == best.a && $0.b == best.b }
         var path: [SIMD2<Float>] = []
-        if let latest {
-            for line in lines where line.mode != .flying && line.start >= latest.left.addingTimeInterval(-60) && line.start < latest.arrived {
-                path += line.levels.first ?? []
-            }
+        for trip in both.reversed().prefix(20) where path.count < 2 {
+            path = lines.filter { $0.mode != .flying && $0.start >= trip.left.addingTimeInterval(-60) && $0.start < trip.arrived }
+                .flatMap { $0.levels.first ?? [] }
         }
         // The place left from most often comes first.
-        let both = trips.filter { $0.a == best.a && $0.b == best.b }
         let (first, second) = both.count(where: \.forward) * 2 >= both.count ? (a, b) : (b, a)
         let ends = [first, second].map { SIMD2(Float($0.latitude), Float($0.longitude)) }
         return Route(from: first.name, to: second.name, times: best.times, path: path, ends: ends,
@@ -288,7 +296,9 @@ struct LifeStories: Sendable {
             let since = calendar.dateComponents([.day], from: last, to: calendar.startOfDay(for: now)).day ?? 0
             let usual = Double(span) / Double(days.count - 1)
             guard span >= 21, since >= lapsedDays, Double(since) >= usual * 4 else { return nil }
-            return Lapsed(name: place.name, city: place.city, visits: days.count, last: place.visits.map(\.arrival).max() ?? last)
+            let latest = place.visits.max { $0.arrival < $1.arrival }
+            return Lapsed(name: place.name, city: place.city, visits: days.count, last: latest?.arrival ?? last,
+                          latitude: place.latitude, longitude: place.longitude, stay: latest?.id)
         }
         return Array(found.sorted { $0.visits != $1.visits ? $0.visits > $1.visits : $0.last > $1.last }.prefix(3))
     }
@@ -344,7 +354,8 @@ final class LifeStoriesCache {
         return stays.map { stay in
             LifeStories.Visit(arrival: stay.arrival, departure: stay.departure ?? Date(), latitude: stay.latitude,
                               longitude: stay.longitude, place: stay.customName ?? stay.placeName,
-                              city: CityNames.key(stay).flatMap { names[$0] } ?? stay.city, recalled: stay.isRecalled)
+                              city: CityNames.key(stay).flatMap { names[$0] } ?? stay.city, recalled: stay.isRecalled,
+                              id: stay.persistentModelID)
         }
     }
 }

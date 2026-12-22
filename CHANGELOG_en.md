@@ -16,6 +16,13 @@ What changed in each version of Waytrace: what's new, what was adjusted and what
 **Changed**
 
 - A short route drawn by a drifting fix during a visit no longer shows on the timeline by itself if it never got 300 m from the place. The track is kept.
+- Pages stay smooth with years of records and photos: words and figures come first, maps and photos follow, and what has been worked out is kept for next time. Trips, Stats, the year report, milestones and route replay gain the most.
+- "How you live" on the Stats page is redesigned: your everyday radius and most travelled way are drawn on a real map, the cities you lived in and stayed longest in share one card, and places you haven't been to in a while come with a photo and how long it has been.
+
+**Fixed**
+
+- After visiting Footprints or Trips, several pages kept redrawing in the background and slowed the whole app.
+- With two home bases of equally many days, the trips found and "farthest from home" could change each time the app was opened.
 
 ## 1.1.8 · 2026-12-21
 

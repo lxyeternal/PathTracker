@@ -125,6 +125,32 @@ struct LifeStoriesTests {
         #expect(route.path == [SIMD2(31.2, 121.5), SIMD2(31.21, 121.46)])
     }
 
+    @Test func routeLooksBackForAJourneyThatWasRecorded() {
+        var visits: [LifeStories.Visit] = []
+        for i in 0..<3 { visits += day(date(2026, 6, 1 + i), out: 4) }
+        // Only the first day's way out was recorded.
+        let line = AtlasLine(mode: .walking, start: date(2026, 6, 1, hour: 8.1), distance: 4000,
+                             levels: [[SIMD2(31.2, 121.5), SIMD2(31.21, 121.46)], [], []])
+        #expect(LifeStories.route(visits, lines: [line])?.path == [SIMD2(31.2, 121.5), SIMD2(31.21, 121.46)])
+    }
+
+    @MainActor
+    @Test func theRingAndTheWayShareAMapOnlyWhenBothCanBeReadOnIt() {
+        func radius(_ km: Double) -> LifeStories.Radius {
+            .init(current: .init(year: 2026, meters: km * 1000, days: 90), previous: nil, points: [], home: SIMD2(home.latitude, home.longitude))
+        }
+        func route(_ from: Double, _ to: Double) -> LifeStories.Route {
+            .init(from: "A", to: "B", times: 9, path: [], ends: [east(from), east(to)].map { SIMD2(Float($0.0), Float($0.1)) },
+                  span: abs(to - from) * 1000)
+        }
+        #expect(EverydayMap.shareOneMap(radius(10), route(0, 8)))
+        // A few streets in a ring across the city, and a way in another city.
+        #expect(!EverydayMap.shareOneMap(radius(10), route(0, 0.5)))
+        #expect(!EverydayMap.shareOneMap(radius(10), route(150, 158)))
+        #expect(!EverydayMap.shareOneMap(nil, route(0, 8)))
+        #expect(!EverydayMap.shareOneMap(radius(10), nil))
+    }
+
     @Test func routeNeedsThreeJourneysAndIgnoresGapsAndRecalledVisits() {
         var visits = day(date(2026, 6, 1), out: 4)
         // A journey after a hole of a day in the record.
@@ -193,6 +219,15 @@ struct LifeStoriesTests {
 /// The stories of everyday life rendered to images in each language; does nothing unless asked.
 @MainActor
 struct LifeStoriesPreviewTests {
+    @Test func theWayOnAMapOfItsOwn() async throws {
+        guard let folder = ProcessInfo.processInfo.environment["DESIGN_PREVIEW_DIR"] else { return }
+        let route = LifeStories.Route(from: "复旦大学邯郸校区", to: "Manner Coffee", times: 37,
+                                      path: [SIMD2(31.2980, 121.5015), SIMD2(31.3001, 121.5020), SIMD2(31.2998, 121.5060), SIMD2(31.2975, 121.5110)],
+                                      ends: [SIMD2(31.3000, 121.4970), SIMD2(31.2995, 121.5065)], span: 900)
+        let map = try #require(await EverydayMap.draw(nil, route, size: CGSize(width: 370, height: 200)))
+        try #require(map.image.pngData()).write(to: URL(fileURLWithPath: folder).appending(path: "life-way.png"))
+    }
+
     @Test func sectionInEveryLanguage() throws {
         guard let folder = ProcessInfo.processInfo.environment["DESIGN_PREVIEW_DIR"] else { return }
         var stories = LifeStories(visits: [])
