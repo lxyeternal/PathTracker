@@ -60,16 +60,19 @@ enum MustSee {
     /// places don't tag single visits, and city-sized ones only tag sights, not every hotel and
     /// café in town.
     static func place(for stay: Stay) -> MustSeePlace? {
-        let location = stay.location
-        return (china + world)
-            .filter { place in
-                guard place.countryCode == nil, place.radius <= 3 || stay.isLandmark else { return false }
-                let span = place.radius / 111 + 0.01
-                return abs(place.latitude - stay.latitude) <= span && abs(place.longitude - stay.longitude) <= span * 3
+        // Read once: reading a place from the store is slow, and there are two hundred to compare with.
+        let latitude = stay.latitude, longitude = stay.longitude, isLandmark = stay.isLandmark
+        let location = CLLocation(latitude: latitude, longitude: longitude)
+        var nearest: (place: MustSeePlace, distance: CLLocationDistance)?
+        for list in [china, world] {
+            for index in list.indices where list[index].countryCode == nil && (list[index].radius <= 3 || isLandmark) {
+                let span = list[index].radius / 111 + 0.01
+                guard abs(list[index].latitude - latitude) <= span, abs(list[index].longitude - longitude) <= span * 3 else { continue }
+                let distance = location.distance(from: CLLocation(latitude: list[index].latitude, longitude: list[index].longitude))
+                if distance <= list[index].radius * 1000, distance < nearest?.distance ?? .infinity { nearest = (list[index], distance) }
             }
-            .map { ($0, location.distance(from: CLLocation(latitude: $0.latitude, longitude: $0.longitude))) }
-            .filter { $0.1 <= $0.0.radius * 1000 }
-            .min { $0.1 < $1.1 }?.0
+        }
+        return nearest?.place
     }
 
     /// When each place was first visited.

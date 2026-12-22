@@ -336,4 +336,17 @@ struct Reunion: Equatable {
         guard stay.arrival.timeIntervalSince(left) >= minimumGap else { return nil }
         return Reunion(lastVisit: last.arrival, firstVisit: first.arrival, visits: near.count + 1)
     }
+
+    /// The same among every other named place.
+    static func find(_ stay: Stay, among marks: [PlaceDigest]) -> Reunion? {
+        guard !stay.isRecalled else { return nil }
+        let id = stay.id, arrival = stay.arrival, latitude = stay.latitude, location = stay.location
+        let near = marks.filter {
+            $0.arrival < arrival && abs($0.latitude - latitude) < 0.003 && $0.isTagged && $0.uuid != id
+                && $0.location.distance(from: location) < 150
+        }
+        guard let last = near.max(by: { $0.arrival < $1.arrival }), let first = near.min(by: { $0.arrival < $1.arrival }) else { return nil }
+        guard arrival.timeIntervalSince(last.departure ?? last.arrival) >= minimumGap else { return nil }
+        return Reunion(lastVisit: last.arrival, firstVisit: first.arrival, visits: near.count + 1)
+    }
 }

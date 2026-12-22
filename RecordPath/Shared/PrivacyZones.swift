@@ -52,7 +52,7 @@ final class PrivacyZones {
     }
 
     /// Pure variant for exports that already have a snapshot of the configured zones.
-    static func visibleSegments(of points: [TrackPoint], excluding zones: [PrivacyZone]) -> [[TrackPoint]] {
+    nonisolated static func visibleSegments(of points: [TrackPoint], excluding zones: [PrivacyZone]) -> [[TrackPoint]] {
         guard !zones.isEmpty else { return [points] }
         var segments: [[TrackPoint]] = [[]]
         for point in points {

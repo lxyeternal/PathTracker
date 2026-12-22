@@ -8,15 +8,16 @@ struct GPXDocument: Transferable {
     let name: String
     /// Encoded chunk blobs; decoded only when the file is actually exported.
     let blobs: [Data]
+    /// The hidden areas as they were, cut out when the file is made.
+    let zones: [PrivacyZone]
     let waypoints: [(name: String, latitude: Double, longitude: Double, time: Date)]
 
     @MainActor
     init(name: String, chunks: [TrackChunk], stays: [Stay]) {
         self.name = name
         let zones = PrivacyZones.shared
-        self.blobs = chunks.sorted { $0.startDate < $1.startDate }
-            .flatMap { zones.visibleSegments(of: $0.points) }
-            .map(TrackCodec.encode)
+        self.zones = zones.zones
+        self.blobs = chunks.map { ($0.startDate, $0.pointsData) }.sorted { $0.0 < $1.0 }.compactMap(\.1)
         self.waypoints = stays.filter { !zones.isHidden($0.coordinate) }
             .map { ($0.displayName, $0.latitude, $0.longitude, $0.arrival) }
     }
@@ -42,7 +43,7 @@ struct GPXDocument: Transferable {
             out += "  <wpt lat=\"\(point.latitude)\" lon=\"\(point.longitude)\"><time>\(iso.string(from: point.time))</time><name>\(escape(point.name))</name></wpt>\n"
         }
         out += "  <trk><name>\(escape(name))</name>\n"
-        for segment in blobs.map(TrackCodec.decode) where !segment.isEmpty {
+        for segment in blobs.lazy.flatMap({ PrivacyZones.visibleSegments(of: TrackCodec.decode($0), excluding: zones) }) where !segment.isEmpty {
             out += "    <trkseg>\n"
             for p in segment {
                 out += "      <trkpt lat=\"\(p.latitude)\" lon=\"\(p.longitude)\"><ele>\(String(format: "%.1f", p.altitude))</ele><time>\(iso.string(from: p.timestamp))</time></trkpt>\n"

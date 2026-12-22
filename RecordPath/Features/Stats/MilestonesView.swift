@@ -19,7 +19,8 @@ struct MilestonesView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 32) {
+            // Lazy: each medal is a small painting, so the kinds further down wait their turn.
+            LazyVStack(alignment: .leading, spacing: 32) {
                 hero
                 ForEach(Milestone.Kind.allCases, id: \.self) { kind in
                     section(kind)
@@ -144,8 +145,8 @@ struct MilestonesView: View {
 
     private func cell(_ item: MilestoneProgress.Status) -> some View {
         VStack(spacing: 4) {
-            MilestoneBadge(milestone: item.milestone, isReached: item.isReached,
-                           progress: item.isNext ? item.fraction : 0, size: 82)
+            MedalPicture(milestone: item.milestone, isReached: item.isReached,
+                         progress: item.isNext ? item.fraction : 0, size: 82)
                 .opacity(item.isReached || item.isNext ? 1 : 0.55)
                 .padding(.bottom, 4)
             Text(item.milestone.title)

@@ -15,12 +15,20 @@ struct PlaceAround: Hashable {
 struct PlaceVisits: Identifiable, Hashable {
     let name: String
     let visits: [Stay]
+    let latest: Stay
+    let first: Stay
+
+    init(name: String, visits: [Stay]) {
+        self.name = name
+        self.visits = visits
+        let dated = visits.map { ($0, $0.arrival) }
+        latest = dated.max { $0.1 < $1.1 }!.0
+        first = dated.min { $0.1 < $1.1 }!.0
+    }
 
     /// Its name alone isn't enough: two shops of one chain, or two spots known only by their
     /// city, share a name and are still different places.
     var id: String { "\(name)|\(latest.city ?? "")|\(first.id.uuidString)" }
-    var latest: Stay { visits.max { $0.arrival < $1.arrival }! }
-    var first: Stay { visits.min { $0.arrival < $1.arrival }! }
     var totalTime: TimeInterval { visits.reduce(0) { $0 + $1.duration } }
 
     static func == (lhs: Self, rhs: Self) -> Bool { lhs.id == rhs.id && lhs.visits.count == rhs.visits.count }
@@ -28,19 +36,23 @@ struct PlaceVisits: Identifiable, Hashable {
 
     /// All visits to the place a stay belongs to.
     static func around(_ stay: Stay, in stays: [Stay]) -> PlaceVisits {
-        let members = stays.filter { $0.location.distance(from: stay.location) <= KnownPlaces.radius }
+        let here = stay.location
+        let members = stays.filter { $0.location.distance(from: here) <= KnownPlaces.radius }
         return PlaceVisits(name: stay.displayName, visits: members.isEmpty ? [stay] : members)
     }
 
     /// Groups stays by their display name within ~150 m, newest place first.
     static func group(_ stays: [Stay]) -> [PlaceVisits] {
         var groups: [(name: String, anchor: CLLocation, members: [Stay])] = []
+        // Only places of the same name are worth measuring between.
+        var named: [String: [Int]] = [:]
         for stay in stays {
-            let name = stay.displayName
-            if let index = groups.firstIndex(where: { $0.name == name && $0.anchor.distance(from: stay.location) <= KnownPlaces.radius }) {
+            let name = stay.displayName, here = stay.location
+            if let index = named[name]?.first(where: { groups[$0].anchor.distance(from: here) <= KnownPlaces.radius }) {
                 groups[index].members.append(stay)
             } else {
-                groups.append((name, stay.location, [stay]))
+                named[name, default: []].append(groups.count)
+                groups.append((name, here, [stay]))
             }
         }
         return groups.map { PlaceVisits(name: $0.name, visits: $0.members) }
@@ -57,20 +69,37 @@ struct PlaceSearchResults: View {
         countries.filter { $0.name.localizedStandardContains(query) || $0.code.localizedStandardContains(query) }
     }
 
-    private var matchingPlaces: [PlaceVisits] {
-        PlaceVisits.group(stays.filter { stay in
-            stay.displayName.localizedStandardContains(query)
-                || (stay.city?.localizedStandardContains(query) ?? false)
-                || (stay.street?.localizedStandardContains(query) ?? false)
-                || (stay.note?.localizedStandardContains(query) ?? false)
+    /// The places found, and what for. Going through every place takes long enough to hold up
+    /// the keyboard, so it is done in the background while the last answer stays on screen.
+    @State private var found: (query: String, places: [PlaceVisits])?
+
+    private func search() async {
+        let query = query
+        // A pause between letters, not a search for each.
+        if found != nil { try? await Task.sleep(for: .milliseconds(120)) }
+        guard !Task.isCancelled else { return }
+        typealias Place = (name: String, visits: [PersistentIdentifier])
+        let told = await PlaceSummaries.shared.compute { stays -> [Place] in
+            PlaceVisits.group(stays.filter { stay in
+                stay.displayName.localizedStandardContains(query)
+                    || (stay.city?.localizedStandardContains(query) ?? false)
+                    || (stay.street?.localizedStandardContains(query) ?? false)
+                    || (stay.note?.localizedStandardContains(query) ?? false)
+            }).map { ($0.name, $0.visits.map(\.persistentModelID)) }
+        }
+        guard !Task.isCancelled else { return }
+        let own = Dictionary(stays.map { ($0.persistentModelID, $0) }, uniquingKeysWith: { first, _ in first })
+        found = (query, (told ?? []).compactMap { place in
+            let visits = place.visits.compactMap { own[$0] }
+            return visits.isEmpty ? nil : PlaceVisits(name: place.name, visits: visits)
         })
     }
 
     var body: some View {
-        let places = matchingPlaces
+        let places = found?.places ?? []
         let countries = matchingCountries
         VStack(alignment: .leading, spacing: 10) {
-            if places.isEmpty && countries.isEmpty {
+            if let found, found.query == query, places.isEmpty && countries.isEmpty {
                 ContentUnavailableView.search(text: query)
                     .padding(.top, 40)
             }
@@ -98,7 +127,7 @@ struct PlaceSearchResults: View {
             }
             if !places.isEmpty {
                 SectionHeader(title: "地点", trailing: "\(places.count)")
-                VStack(spacing: 0) {
+                LazyVStack(spacing: 0) {
                     ForEach(places) { place in
                         NavigationLink(value: place) { PlaceVisitsRow(place: place) }
                             .buttonStyle(.plain)
@@ -108,6 +137,8 @@ struct PlaceSearchResults: View {
                 .background(.background.secondary, in: .card)
             }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .task(id: query) { await search() }
     }
 }
 
@@ -166,7 +197,7 @@ struct PlaceVisitsView: View {
 
     /// After a detail sheet closes, drops the visits it deleted; with none left, leaves the page.
     private func pruneDeleted() {
-        let live = Set(PlaceSummaries.shared.stays.map(\.persistentModelID))
+        let live = Set(PlaceSummaries.shared.marks.map(\.id))
         deleted = Set(place.visits.map(\.persistentModelID).filter { !live.contains($0) })
         if deleted.count == place.visits.count { dismiss() }
     }

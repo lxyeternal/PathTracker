@@ -120,7 +120,7 @@ struct RecordedDayCalendar: View {
             }
         }
         .task(id: month) { loadRecordedDays() }
-        .task { loadRecordedMonths() }
+        .task { recordedMonths = await Self.loadRecordedMonths(in: context.container, calendar: calendar) }
         .task(id: focused) { loadGlance() }
     }
 
@@ -325,18 +325,24 @@ struct RecordedDayCalendar: View {
         recorded = days
     }
 
-    private func loadRecordedMonths() {
-        var months = Set<Date>()
-        func add(_ date: Date) {
-            if let start = calendar.dateInterval(of: .month, for: date)?.start { months.insert(start) }
-        }
-        var chunks = FetchDescriptor<TrackChunk>()
-        chunks.propertiesToFetch = [\.startDate]
-        for chunk in (try? context.fetch(chunks)) ?? [] { add(chunk.startDate) }
-        var stays = FetchDescriptor<Stay>()
-        stays.propertiesToFetch = [\.arrival]
-        for stay in (try? context.fetch(stays)) ?? [] { add(stay.arrival) }
-        recordedMonths = months
+    /// Every month with something in it, told from the whole history: worked out in the background.
+    private static func loadRecordedMonths(in container: ModelContainer, calendar: Calendar) async -> Set<Date> {
+        await Task.detached(priority: .userInitiated) {
+            let context = ModelContext(container)
+            var days = Set<Date>(), months = Set<Date>()
+            func add(_ date: Date) {
+                // Most of a day's places and tracks fall on the same day: its month is asked for once.
+                guard days.insert(calendar.startOfDay(for: date)).inserted else { return }
+                if let start = calendar.dateInterval(of: .month, for: date)?.start { months.insert(start) }
+            }
+            var chunks = FetchDescriptor<TrackChunk>()
+            chunks.propertiesToFetch = [\.startDate]
+            for chunk in (try? context.fetch(chunks)) ?? [] { add(chunk.startDate) }
+            var stays = FetchDescriptor<Stay>()
+            stays.propertiesToFetch = [\.arrival]
+            for stay in (try? context.fetch(stays)) ?? [] { add(stay.arrival) }
+            return months
+        }.value
     }
 }
 

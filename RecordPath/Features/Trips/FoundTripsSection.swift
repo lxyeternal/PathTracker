@@ -17,8 +17,9 @@ struct FoundTripsSection: View {
 
     /// Not already a trip, not turned down.
     private var offered: [TripFinder.Found] {
-        summaries.foundTrips.filter { found in
-            !dismissed.contains(found.id) && !trips.contains { $0.interval.intersects(found.interval) }
+        let dismissed = dismissed, kept = trips.map(\.interval)
+        return summaries.foundTrips.filter { found in
+            !dismissed.contains(found.id) && !kept.contains { $0.intersects(found.interval) }
         }
     }
 
@@ -118,7 +119,7 @@ private struct FoundTripCard: View {
                         GeometryReader { geo in AssetThumbnail(asset: cover, side: geo.size.width) }
                     } else {
                         TimeCover(interval: found.interval,
-                                  stays: PlaceSummaries.shared.stays.filter { found.interval.contains($0.arrival) },
+                                  stays: PlaceSummaries.shared.stays { found.interval.contains($0.arrival) },
                                   key: "found-\(found.id)")
                     }
                 }
@@ -155,7 +156,7 @@ private struct FoundTripCard: View {
         .clipShape(.tile)
         .task(id: found.id) {
             guard DayPhotos.canRead else { return }
-            cover = PlacePhotos.cover(for: "trip-" + found.id, interval: found.interval, near: found.center, within: 80_000)
+            cover = await PlacePhotos.cover(for: "trip-" + found.id, interval: found.interval, near: found.center, within: 80_000)
         }
     }
 
@@ -169,7 +170,7 @@ private struct FoundTripCard: View {
 }
 
 /// Every trip found, by year: keep or dismiss each, or keep a whole year at once.
-private struct AllFoundTrips: View {
+struct AllFoundTrips: View {
     let offered: [TripFinder.Found]
     let keep: (TripFinder.Found) -> Void
     let dismiss: (TripFinder.Found) -> Void
@@ -184,7 +185,7 @@ private struct AllFoundTrips: View {
 
     var body: some View {
         NavigationStack {
-            CardForm {
+            CardForm(isLazy: true) {
                 ForEach(byYear, id: \.year) { group in
                     CardSection {
                         ForEach(group.trips) { found in
@@ -226,6 +227,7 @@ private struct AllFoundTrips: View {
                     }
                 }
             }
+            .environment(\.cardRowsAreLazy, true)
             .navigationTitle("找到的旅行")
             .solidSheetBarWhenScrolled()
             .navigationBarTitleDisplayMode(.inline)

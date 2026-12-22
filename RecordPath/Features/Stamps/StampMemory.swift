@@ -331,7 +331,7 @@ struct StampMemoryPage: View {
     private func remember() async {
         let day = StampMemory.day(of: stamp)
         let start = day.start, end = day.end
-        let dayStays = StampMemory.stays(summaries.stays, in: day)
+        let dayStays = StampMemory.stays(summaries.stays { $0.arrival < end }, in: day)
         let places = StampMemory.places(dayStays, for: stamp)
         posted = StampMemory.postedPhoto(places, in: day) ?? StampMemory.postedPhoto(dayStays, in: day)
         let chunks = (try? context.fetch(FetchDescriptor<TrackChunk>(

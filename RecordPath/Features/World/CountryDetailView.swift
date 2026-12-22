@@ -6,8 +6,10 @@ import SwiftData
 /// every visit.
 struct CountryDetailView: View {
     let country: CountrySummary
-    @Query private var stays: [Stay]
     private var summaries = PlaceSummaries.shared
+    /// Every stay there, newest first, and the sights among them.
+    @State private var stays: [Stay] = []
+    @State private var landmarks: [Stay] = []
     @State private var stints: [CityStint] = []
     @State private var places = 0
     @State private var moved = false
@@ -17,19 +19,12 @@ struct CountryDetailView: View {
 
     init(country: CountrySummary) {
         self.country = country
-        let code = country.code
-        _stays = Query(filter: #Predicate<Stay> { $0.countryCode == code }, sort: \Stay.arrival, order: .reverse)
     }
 
     /// Most days first.
     private var cities: [CitySummary] { summaries.world.cities.filter { $0.countryCode == country.code } }
 
     private var borderStamps: [Stamp] { summaries.stamps.passport(for: country.code) }
-
-    private var landmarks: [Stay] {
-        var names = Set<String>()
-        return stays.filter { $0.isLandmark && names.insert($0.displayName).inserted }
-    }
 
     var body: some View {
         let cities = cities
@@ -67,10 +62,22 @@ struct CountryDetailView: View {
         .nightDetailPage(title: country.name)
         .navigationDestination(item: $openedPlace) { PlaceVisitsView(place: $0) }
         .navigationDestination(item: $openedCity) { CityDetailView(route: $0) }
-        .task(id: stays.count) {
-            stints = CityStint.group(stays)
-            places = Set(stays.map(\.displayName)).count
+        .task(id: summaries.revision) { await load() }
+    }
+
+    private func load() async {
+        let mine = summaries.stays { $0.countryCode == country.code }
+        stays = mine
+        let told = await summaries.compute(among: mine) { stays -> (places: Int, sights: [PersistentIdentifier]) in
+            var names = Set<String>()
+            let sights = stays.filter { $0.isLandmark && names.insert($0.displayName).inserted }.map(\.persistentModelID)
+            return (Set(stays.map(\.displayName)).count, sights)
         }
+        guard !Task.isCancelled else { return }
+        landmarks = (told?.sights ?? []).compactMap { summaries.stay($0) }
+        places = told?.places ?? 0
+        let runs = await summaries.grouped(mine).stints
+        if !Task.isCancelled { stints = runs }
     }
 
     /// The stamps this country put in the passport, on the passport's own paper.

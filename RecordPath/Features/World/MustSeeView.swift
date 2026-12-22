@@ -47,12 +47,12 @@ final class MustSeeProgress {
         found.merging(manual.map { ($0, Self.unknownDate) }) { detected, _ in detected }
     }
 
-    func update(from stays: [Stay]) async {
+    func update() async {
         let revision = PlaceSummaries.shared.revision
         guard revision != computedFor else { return }
         computedFor = revision
         // A layover at an airport isn't a visit to the city around it.
-        let visits = stays.filter { $0.category != .airport }.map { MustSee.Visit(latitude: $0.latitude, longitude: $0.longitude, arrival: $0.arrival, countryCode: $0.countryCode) }
+        let visits = PlaceSummaries.shared.marks.filter { !$0.isAirport }.map { MustSee.Visit(latitude: $0.latitude, longitude: $0.longitude, arrival: $0.arrival, countryCode: $0.countryCode) }
         let found = await Task.detached(priority: .utility) {
             MustSee.firstVisits(MustSee.china + MustSee.world, visits: visits)
         }.value
@@ -190,7 +190,7 @@ struct MustSeeView: View {
         .navigationBarTitleDisplayMode(.inline)
         .background(Color(.systemGroupedBackground))
         .task(id: summaries.revision) {
-            await progress.update(from: summaries.stays)
+            await progress.update()
             noticeNewlyLit()
         }
         .onChange(of: list) {
@@ -585,7 +585,7 @@ struct MustSeeCard: View {
                            startPoint: .topLeading, endPoint: .bottomTrailing),
             in: .card
         )
-        .task(id: summaries.revision) { await progress.update(from: summaries.stays) }
+        .task(id: summaries.revision) { await progress.update() }
     }
 
     private func tally(_ title: LocalizedStringKey, count: Int, lit: [Bool]) -> some View {

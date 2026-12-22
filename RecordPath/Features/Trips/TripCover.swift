@@ -29,6 +29,7 @@ struct TripCover: View {
             .task(id: "\(trip.id)-\(trip.endDate?.timeIntervalSince1970 ?? 0)-\(colorScheme)-\(Int(proxy.size.width))") {
                 guard (trip.photos ?? []).isEmpty else { return }
                 let image = await routeImage(size: proxy.size)
+                guard !Task.isCancelled else { return }
                 withAnimation(Theme.quick) { route = image }
                 if image == nil {
                     let start = trip.startDate, end = trip.endDate ?? Date()
@@ -41,15 +42,21 @@ struct TripCover: View {
     }
 
     private func routeImage(size: CGSize) async -> UIImage? {
-        let start = trip.startDate, end = trip.endDate ?? Date()
+        let key = "trip-\(trip.id)-\(trip.endDate?.timeIntervalSince1970 ?? 0)", dark = colorScheme == .dark
+        if let drawn = RouteImage.ready(key: key, size: size, dark: dark) { return drawn }
+        let start = trip.startDate, end = trip.endDate ?? Date(), isRecording = trip.isRecording
         let id: UUID? = trip.id
-        let chunks = trip.isRecording
-            ? (try? context.fetch(FetchDescriptor<TrackChunk>(predicate: #Predicate { $0.tripID == id }))) ?? []
-            : (try? context.fetch(FetchDescriptor<TrackChunk>(predicate: #Predicate { $0.endDate >= start && $0.startDate <= end }))) ?? []
-        let lines = chunks.filter { $0.mode != .flying }.sorted { $0.startDate < $1.startDate }
-            .map { RouteImage.Line(coordinates: $0.points.simplified(tolerance: 20).map(\.coordinate), color: $0.mode.color) }
-        return await RouteImage.render(lines, size: size, dark: colorScheme == .dark,
-                                       key: "trip-\(trip.id)-\(trip.endDate?.timeIntervalSince1970 ?? 0)")
+        let container = context.container
+        let lines = await Task.detached(priority: .userInitiated) {
+            let context = ModelContext(container)
+            let chunks = isRecording
+                ? (try? context.fetch(FetchDescriptor<TrackChunk>(predicate: #Predicate { $0.tripID == id }))) ?? []
+                : (try? context.fetch(FetchDescriptor<TrackChunk>(predicate: #Predicate { $0.endDate >= start && $0.startDate <= end }))) ?? []
+            return chunks.filter { $0.mode != .flying }.sorted { $0.startDate < $1.startDate }
+                .map { RouteImage.Line(coordinates: $0.points.simplified(tolerance: 20).map(\.coordinate), color: $0.mode.color) }
+        }.value
+        guard !Task.isCancelled else { return nil }
+        return await RouteImage.render(lines, size: size, dark: dark, key: key)
     }
 }
 
@@ -57,13 +64,16 @@ struct TripCover: View {
 /// side, else a night map with each city it touched glowing.
 struct TimeCover: View {
     let interval: DateInterval
-    let stays: [Stay]
+    /// Asked for only when there is no photo and the map has to be drawn.
+    let stays: () -> [Stay]
     let key: String
     @State private var assets: [PHAsset] = []
     @State private var map: UIImage?
     @State private var loaded = false
 
-    private static var maps: [String: UIImage] = [:]
+    init(interval: DateInterval, stays: @autoclosure @escaping () -> [Stay], key: String) {
+        (self.interval, self.stays, self.key) = (interval, stays, key)
+    }
 
     var body: some View {
         GeometryReader { proxy in
@@ -92,19 +102,17 @@ struct TimeCover: View {
                 guard !loaded else { return }
                 loaded = true
                 let interval = interval
-                let found = DayPhotos.canRead
-                    ? await Task.detached(priority: .userInitiated) { DayPhotos.assets(in: interval) }.value : []
-                if !found.isEmpty {
-                    // Favourites first, then spread over the trip.
-                    let favourites = found.filter(\.isFavorite)
-                    let pool = favourites.count >= 3 ? favourites : found
-                    let step = max(1, pool.count / 3)
-                    assets = stride(from: 0, to: pool.count, by: step).prefix(3).map { pool[$0] }
+                let found = await TripCards.photos(in: interval)
+                if !found.picked.isEmpty {
+                    assets = found.picked
                     return
                 }
-                if let cached = Self.maps[key] { map = cached; return }
-                let image = await YearCover.render(cities: CityGlow.glows(for: stays), routes: [], size: proxy.size)
-                if let image { Self.maps[key] = image }
+                let glows = CityGlow.glows(for: stays()), size = proxy.size
+                let places = glows.map { "\($0.name),\($0.days),\($0.center.latitude),\($0.center.longitude)" }.joined(separator: ";")
+                let picture = "night-\(key)-\(Int(size.width))x\(Int(size.height))-\(appLocale.identifier)-\(places)"
+                let image = await PictureStore.picture(picture) {
+                    await YearCover.render(cities: glows, routes: [], size: size).map { MapBackdrop(image: $0, lines: [], pins: []) }
+                }?.image
                 withAnimation(Theme.quick) { map = image }
             }
         }

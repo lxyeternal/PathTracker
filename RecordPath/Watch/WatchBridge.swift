@@ -89,9 +89,9 @@ final class WatchBridge: NSObject {
         let chunks = (try? context.fetch(FetchDescriptor<TrackChunk>(
             predicate: #Predicate { $0.startDate < end && $0.endDate > start },
             sortBy: [SortDescriptor(\.startDate)]))) ?? []
-        // Optional comparisons don't translate to a store query, so the departure check runs here.
+        // Nearly the whole history began before tonight: only what reaches into today is asked for.
         let stays = ((try? context.fetch(FetchDescriptor<Stay>(
-            predicate: #Predicate { $0.arrival < end },
+            predicate: #Predicate { $0.arrival < end && ($0.departure ?? end) > start },
             sortBy: [SortDescriptor(\.arrival)]))) ?? [])
             .filter { ($0.departure ?? .distantFuture) > start }
 

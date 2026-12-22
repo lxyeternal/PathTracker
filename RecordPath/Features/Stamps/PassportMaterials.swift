@@ -17,10 +17,13 @@ struct LeatherGrain: View {
             .accessibilityHidden(true)
     }
 
-    @MainActor private static let tile = makeTile(side: 120, cell: 2.6)
-    @MainActor private static let smallTile = makeTile(side: 60, cell: 1.3)
+    nonisolated private static let tile = makeTile(side: 120, cell: 2.6)
+    nonisolated private static let smallTile = makeTile(side: 60, cell: 1.3)
 
-    private static func makeTile(side: CGFloat, cell: CGFloat) -> UIImage {
+    /// Draws both in the background, ahead of the first cover on screen.
+    nonisolated static func prepare() { _ = (tile, smallTile) }
+
+    nonisolated private static func makeTile(side: CGFloat, cell: CGFloat) -> UIImage {
         let format = UIGraphicsImageRendererFormat()
         format.scale = 3
         format.opaque = false

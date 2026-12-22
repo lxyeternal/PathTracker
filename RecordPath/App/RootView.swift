@@ -46,10 +46,19 @@ struct RootView: View {
             }
         }
         .onChange(of: scenePhase, initial: true) { presentCeremonyIfDue() }
+        .task(priority: .background) {
+            // Once the first page has settled: the passport's leather, drawn before it is opened.
+            try? await Task.sleep(for: .seconds(4))
+            await Task.detached(priority: .background) { LeatherGrain.prepare() }.value
+        }
+        #if DEBUG
+        .onAppear { HitchLog.shared.navigator = navigator }
+        .fullScreenCover(item: Binding(get: { HitchPages.shared.open }, set: { HitchPages.shared.open = $0 })) { HitchPageHost(page: $0) }
+        #endif
         // Tickets kept from the blind box: photos and other devices can reach them too.
         .task(id: PlaceSummaries.shared.revision) {
             guard !BlindBoxStore.shared.waiting.isEmpty else { return }
-            BlindBoxStore.shared.settle(visits: PlaceSummaries.shared.stays.filter { $0.category != .airport }
+            BlindBoxStore.shared.settle(visits: PlaceSummaries.shared.marks.filter { !$0.isAirport }
                 .map { MustSee.Visit(latitude: $0.latitude, longitude: $0.longitude, arrival: $0.arrival, countryCode: $0.countryCode) })
         }
         .onChange(of: celebrations.ceremonies.count) { presentCeremonyIfDue() }

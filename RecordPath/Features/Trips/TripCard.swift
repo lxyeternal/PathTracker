@@ -9,20 +9,19 @@ struct TripCard: View {
     let trip: Trip
     @Environment(\.modelContext) private var context
     @Environment(\.colorScheme) private var colorScheme
-    @State private var cities: [CityGlow] = []
+    @State private var content: TripCards.Content?
     @State private var map: MapBackdrop?
-    @State private var photos: [PHAsset] = []
-    @State private var photoCount = 0
 
-    private static var maps: [String: MapBackdrop] = [:]
     private let height: CGFloat = 150
 
     var body: some View {
+        let shown = shown, cities = shown.cities, photos = shown.photos, photoCount = shown.photoCount
+        let map = map ?? PictureStore.ready(pictureKey(cities))
         VStack(spacing: 0) {
             GeometryReader { geo in
                 ZStack(alignment: .topLeading) {
-                    mapLayer(size: geo.size)
-                    cityTags(size: geo.size)
+                    mapLayer(map, size: geo.size)
+                    cityTags(cities, map: map, size: geo.size)
                     DateBadge(interval: trip.interval).padding(10)
                     if !photos.isEmpty {
                         MiniPile(assets: photos)
@@ -78,7 +77,7 @@ struct TripCard: View {
     }
 
     @ViewBuilder
-    private func mapLayer(size: CGSize) -> some View {
+    private func mapLayer(_ map: MapBackdrop?, size: CGSize) -> some View {
         if let map {
             Image(uiImage: map.image).resizable().scaledToFill()
                 .frame(width: size.width, height: size.height)
@@ -90,9 +89,9 @@ struct TripCard: View {
 
     /// A pin and a name for each city, the busiest first; a few at most so they stay readable.
     @ViewBuilder
-    private func cityTags(size: CGSize) -> some View {
+    private func cityTags(_ cities: [CityGlow], map: MapBackdrop?, size: CGSize) -> some View {
         if let map {
-            ForEach(Array(placedTags(map: map, size: size).enumerated()), id: \.offset) { index, item in
+            ForEach(Array(placedTags(cities, map: map, size: size).enumerated()), id: \.offset) { index, item in
                 CityTag(name: item.name, prominent: index == 0)
                     .position(x: item.point.x, y: item.point.y - 14)
                     .transition(.scale(scale: 0.6, anchor: .bottom).combined(with: .opacity))
@@ -101,7 +100,7 @@ struct TripCard: View {
     }
 
     /// Busiest city first; a tag that would sit on another, or under the date badge, is left off.
-    private func placedTags(map: MapBackdrop, size: CGSize) -> [(name: String, point: CGPoint)] {
+    private func placedTags(_ cities: [CityGlow], map: MapBackdrop, size: CGSize) -> [(name: String, point: CGPoint)] {
         var placed: [(name: String, point: CGPoint)] = []
         for (city, unit) in zip(cities, map.pins) {
             let pin = CGPoint(x: unit.x * size.width, y: unit.y * size.height)
@@ -116,37 +115,49 @@ struct TripCard: View {
         return placed
     }
 
-    private func load() async {
-        let start = trip.startDate, end = trip.endDate ?? Date()
-        let stays = (try? context.fetch(FetchDescriptor<Stay>(predicate: #Predicate { $0.arrival >= start && $0.arrival < end }))) ?? []
-        cities = CityGlow.glows(for: stays)
-        photoCount = (trip.photos ?? []).count
+    /// What the card says, from last time until it has been looked up again: a card scrolled
+    /// back to is whole in its first frame.
+    private var shown: TripCards.Content { content ?? TripCards.ready(TripCards.key(trip)) ?? .init() }
 
+    private func pictureKey(_ cities: [CityGlow]) -> String {
         // The pins are drawn in the cities' order, which changes as places are added or renamed.
         let places = cities.prefix(4).map { "\($0.center.latitude),\($0.center.longitude)" }.joined(separator: ";")
-        let key = "\(trip.id)-\(start.timeIntervalSince1970)-\(end.timeIntervalSince1970)-\(colorScheme == .dark)-\(places)"
-        if let cached = Self.maps[key] {
-            map = cached
+        return "\(TripCards.key(trip))-\(colorScheme == .dark)-\(Int(Self.size.width))-\(appLocale.identifier)-\(places)"
+    }
+
+    private static var size: CGSize { CGSize(width: UIScreen.main.bounds.width - 32, height: 150) }
+
+    private func load() async {
+        let key = TripCards.key(trip), posted = (trip.photos ?? []).count
+        var next = shown
+        next.photoCount = max(next.photoCount, posted)
+        if TripCards.isCurrent(key) {
+            content = next
         } else {
-            let pins = Array(cities.prefix(4).map(\.center))
-            let size = CGSize(width: UIScreen.main.bounds.width - 32, height: height)
-            if let region = Self.region(around: pins),
-               let rendered = await MapBackdrop.render(region: region, size: size, pins: pins, dark: colorScheme == .dark) {
-                Self.maps[key] = rendered
-                withAnimation(Theme.quick) { map = rendered }
-            }
+            next.cities = await TripCards.cities(from: trip.startDate, to: trip.endDate ?? Date(), in: context.container)
+            guard !Task.isCancelled else { return }
+            content = next
         }
 
-        guard DayPhotos.canRead else { return }
-        let interval = trip.interval
-        let found = await Task.detached(priority: .utility) { DayPhotos.assets(in: interval) }.value
-        let favourites = found.filter(\.isFavorite)
-        let pool = favourites.count >= 3 ? favourites : found
-        let step = max(1, pool.count / 3)
-        withAnimation(Theme.quick) {
-            photos = stride(from: 0, to: pool.count, by: step).prefix(3).map { pool[$0] }
-            photoCount = max(photoCount, found.count)
+        let picture = pictureKey(next.cities), pins = Array(next.cities.prefix(4).map(\.center)), dark = colorScheme == .dark
+        if let ready = PictureStore.ready(picture) {
+            map = ready
+        } else if let region = Self.region(around: pins) {
+            let drawn = await PictureStore.picture(picture) {
+                await MapBackdrop.render(region: region, size: Self.size, pins: pins, dark: dark)
+            }
+            guard !Task.isCancelled else { return }
+            if let drawn { withAnimation(Theme.quick) { map = drawn } }
         }
+
+        // The library is asked again each time: photos are taken and deleted outside the app.
+        let found = await TripCards.photos(in: trip.interval)
+        guard !Task.isCancelled else { return }
+        next.photoCount = max(posted, found.count)
+        let changed = next.photos.map(\.localIdentifier) != found.picked.map(\.localIdentifier)
+        next.photos = found.picked
+        TripCards.keep(next, for: key)
+        if changed || content?.photoCount != next.photoCount { withAnimation(Theme.quick) { content = next } }
     }
 
     /// The cities with room around them; the right side is kept clear for the photos.

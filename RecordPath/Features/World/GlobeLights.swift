@@ -168,7 +168,11 @@ enum GlobeMemory {
         (defaults.array(forKey: key) as? [String]).map(Set.init)
     }
 
+    /// Written only when it has changed. Any write to the defaults, even of the same value, has
+    /// every page with a stored setting draw itself again; the globe among them, which then
+    /// remembered its cities again, and so on for as long as the app was open.
     static func save(_ cities: Set<String>, to defaults: UserDefaults = .standard) {
+        guard load(defaults) != cities else { return }
         defaults.set(cities.sorted(), forKey: key)
     }
 }

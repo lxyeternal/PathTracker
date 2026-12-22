@@ -15,6 +15,25 @@ enum CountryBorders {
 
     @MainActor private static var loaded: [String: [[CLLocationCoordinate2D]]]?
 
+    /// The same, unpacked away from the main thread the first time.
+    @MainActor
+    static func load() async -> [String: [[CLLocationCoordinate2D]]] {
+        if loaded == nil {
+            let read = await Task.detached(priority: .utility) { read() }.value
+            if loaded == nil { loaded = read ?? [:] }
+        }
+        return loaded ?? [:]
+    }
+
+    private static func read() -> [String: [[CLLocationCoordinate2D]]]? {
+        guard let url = Bundle.main.url(forResource: "CountryBorders", withExtension: "json"),
+              let data = try? Data(contentsOf: url),
+              let raw = try? JSONDecoder().decode([String: [[[Double]]]].self, from: data) else { return nil }
+        return raw.mapValues { rings in
+            rings.map { ring in ring.map { CLLocationCoordinate2D(latitude: $0[1], longitude: $0[0]).onMap } }
+        }
+    }
+
     /// Every outline there is, by country code.
     @MainActor
     static func all() -> [String: [[CLLocationCoordinate2D]]] {
@@ -193,13 +212,18 @@ struct CountryMap: View {
             withAnimation(.smooth(duration: 0.6)) { position = .region(home) }
             moved?.wrappedValue = false
         }
-        .task(id: stays.count) { load() }
+        .opacity(ready ? 1 : 0)
+        .animation(Theme.quick, value: ready)
+        .task(id: stays.count) { await load() }
     }
 
-    private func load() {
-        dots = MapDot.dots(for: stays)
-        glows = CityGlow.glows(for: stays)
-        let rings = CountryBorders.rings(for: code)
+    private func load() async {
+        guard !stays.isEmpty else { return }
+        let told = await PlaceSummaries.shared.compute(among: stays) { (dots: MapDot.dots(for: $0), glows: CityGlow.glows(for: $0)) }
+        let rings = await CountryBorders.load()[code] ?? []
+        guard let told, !Task.isCancelled else { return }
+        dots = told.dots
+        glows = told.glows
         // Outline only the parts of the country that were visited (France without its
         // overseas regions, the US without Alaska unless you went), and frame on them.
         let visited = rings.filter { ring in dots.contains { CountryBorders.contains(ring, $0.coordinate) } }

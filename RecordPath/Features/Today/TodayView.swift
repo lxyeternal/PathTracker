@@ -235,8 +235,8 @@ struct DayContentView: View {
     /// The tracks drawn for the day: its journeys, all of a journey that went on past midnight.
     private var chunks: [TrackChunk] { timeline.chunks }
     /// A journey counts in full on the day it set off, like its row in the timeline.
-    private var trackedDistance: Double {
-        chunks.reduce(0) { $0 + $1.distance } + (isToday ? TrackPoint.distance(of: engine.pendingPoints) : 0)
+    private func trackedDistance(_ chunks: [TrackChunk]) -> Double {
+        chunks.reduce(0) { $0 + $1.distance } + (isToday ? timelineMemo.distance(of: engine.pendingPoints) : 0)
     }
 
     /// Of the cards that can sit above the timeline, the one with most to say today.
@@ -249,10 +249,12 @@ struct DayContentView: View {
         let timeline = timeline
         let entries = timeline.entries
         let gaps = allGaps(in: timeline)
+        // Read once here, not on every frame of the scroll as the map shrinks.
+        let dayStays = stays
         ScrollView {
             VStack(spacing: 0) {
                 PinnedHero(scroll: scroll, height: Self.heroHeight, collapsed: Self.heroCollapsed) { progress in
-                    hero(progress: progress)
+                    hero(progress: progress, chunks: timeline.chunks, stays: dayStays, entries: entries)
                 }
                 .zIndex(1)
                 VStack(alignment: .leading, spacing: 14) {
@@ -310,7 +312,7 @@ struct DayContentView: View {
         }
         .refreshable { await load(force: true) }
         .task(id: day) {
-            if isToday { home = TripSuggestionCard.homeBase(in: context) }
+            if isToday { home = await TripSuggestionCard.homeBase(in: context.container) }
             findMemories()
             await load(force: false)
         }
@@ -336,7 +338,7 @@ struct DayContentView: View {
     /// Where you were on this day in earlier years, for the card on today's page.
     private func findMemories() {
         guard isToday else { return }
-        let found = OnThisDayCard.find(stays: PlaceSummaries.shared.stays, today: Date(), home: home)
+        let found = OnThisDayCard.find(marks: PlaceSummaries.shared, today: Date(), home: home)
         withAnimation(Theme.quick) { memories = found }
     }
 
@@ -347,20 +349,20 @@ struct DayContentView: View {
         withAnimation(Theme.quick) { activity = value }
     }
 
-    private var hasRoute: Bool { !(chunks.isEmpty && stays.isEmpty && (!isToday || engine.pendingPoints.isEmpty)) }
+    private func hasRoute(_ chunks: [TrackChunk], _ stays: [Stay]) -> Bool { !(chunks.isEmpty && stays.isEmpty && (!isToday || engine.pendingPoints.isEmpty)) }
 
     /// The day as a picture: its map from edge to edge in the dark, the way travelled a line of
     /// light, fading into the page with how far it went written over the fade.
-    private func hero(progress: CGFloat) -> some View {
+    private func hero(progress: CGFloat, chunks: [TrackChunk], stays: [Stay], entries: [TimelineEntry]) -> some View {
         ZStack(alignment: .bottom) {
             Group {
                 // Two fingers pinch and move it where it is; a tap opens it full screen.
                 // The "you are here" dot keeps GPS running for as long as the map is on screen,
                 // so it only shows while you're on the move and GPS is on anyway.
-                TrackMap(chunks: chunks, stays: stays, livePoints: isToday ? engine.pendingPoints : [],
-                         interactive: false, showsUser: isToday && engine.activity == .moving,
-                         mapStyle: .standard(elevation: .flat, emphasis: .muted, pointsOfInterest: .excludingAll), glow: true,
-                         twoFingers: true, moved: $mapMoved, recentre: mapRecentre, focus: mapFocus)
+                HeroMap(chunks: chunks, stays: stays, livePoints: isToday ? engine.pendingPoints : [],
+                        showsUser: isToday && engine.activity == .moving,
+                        moved: $mapMoved, recentre: mapRecentre, focus: mapFocus(in: entries))
+                    .equatable()
                     // The route is framed in the clear middle, below the title and above the figures.
                     .safeAreaPadding(.top, 104)
                     .safeAreaPadding(.bottom, 110 - 70 * progress)
@@ -402,7 +404,7 @@ struct DayContentView: View {
                         }
                     }
                 }
-                figures
+                figures(chunks: chunks, stays: stays)
             }
             .padding(.horizontal, 20)
             .padding(.bottom, 10)
@@ -441,7 +443,7 @@ struct DayContentView: View {
     }
 
     /// The place or the way being read, as the map should light it.
-    private var mapFocus: TrackMap.Focus? {
+    private func mapFocus(in entries: [TimelineEntry]) -> TrackMap.Focus? {
         guard let focusID, let entry = entries.first(where: { $0.id == focusID }) else { return nil }
         switch entry {
         case .stay(let stay, let rest):
@@ -507,12 +509,13 @@ struct DayContentView: View {
 
     /// How far the day went, large, and under it the steps and the places. Distance is the
     /// recorded total when there's a track, else what the phone counted on foot.
-    private var figures: some View {
-        let distance = trackedDistance > 0 ? trackedDistance : (activity?.walkingDistance ?? 0)
+    private func figures(chunks: [TrackChunk], stays: [Stay]) -> some View {
+        let tracked = trackedDistance(chunks)
+        let distance = tracked > 0 ? tracked : (activity?.walkingDistance ?? 0)
         // "10.3公里" and "10.3 km" alike: the number large, its unit small beside it.
         let text = Format.distance(distance)
         return HStack(alignment: .center, spacing: 16) {
-            if hasRoute || distance > 0 {
+            if hasRoute(chunks, stays) || distance > 0 {
                 Figure(text: text, size: 54, weight: .bold)
             } else {
                 Text("这一天还没有轨迹").font(.title3.weight(.semibold)).foregroundStyle(.secondary)
@@ -614,6 +617,16 @@ final class TimelineMemo {
     var key: Int?
     var value: (entries: [TimelineEntry], chunks: [TrackChunk], before: TimelineEntry?)?
 
+    private var live: (count: Int, last: Date?, distance: Double)?
+
+    /// How far the fixes not yet saved go, measured again only when there are new ones.
+    func distance(of points: [TrackPoint]) -> Double {
+        if let live, live.count == points.count, live.last == points.last?.timestamp { return live.distance }
+        let distance = TrackPoint.distance(of: points)
+        live = (points.count, points.last?.timestamp, distance)
+        return distance
+    }
+
     /// Everything about the stays and tracks that the timeline is drawn from.
     static func key(_ interval: DateInterval, stays: [Stay], chunks: [TrackChunk]) -> Int {
         var hasher = Hasher()
@@ -672,6 +685,31 @@ private struct PinnedHero<Content: View>: View {
             .frame(height: shown)
             .offset(y: offset)
             .frame(height: height, alignment: .top)
+    }
+}
+
+/// The day's map as the page shows it. Scrolling only changes the room around it, so its lines
+/// and places are built again only when one of them changes.
+private struct HeroMap: View, Equatable {
+    let chunks: [TrackChunk]
+    let stays: [Stay]
+    let livePoints: [TrackPoint]
+    let showsUser: Bool
+    @Binding var moved: Bool
+    let recentre: Int
+    let focus: TrackMap.Focus?
+
+    nonisolated static func == (a: Self, b: Self) -> Bool {
+        a.chunks.elementsEqual(b.chunks, by: ===) && a.stays.elementsEqual(b.stays, by: ===)
+            && a.livePoints.count == b.livePoints.count && a.livePoints.last?.timestamp == b.livePoints.last?.timestamp
+            && a.showsUser == b.showsUser && a.recentre == b.recentre && a.focus == b.focus
+    }
+
+    var body: some View {
+        TrackMap(chunks: chunks, stays: stays, livePoints: livePoints,
+                 interactive: false, showsUser: showsUser,
+                 mapStyle: .standard(elevation: .flat, emphasis: .muted, pointsOfInterest: .excludingAll), glow: true,
+                 twoFingers: true, moved: $moved, recentre: recentre, focus: focus)
     }
 }
 

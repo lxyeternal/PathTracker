@@ -20,7 +20,16 @@ struct MoveDetailView: View {
     @State private var mapRecentre = 0
     @State private var month = Date.now
 
-    private var points: [TrackPoint] { move.chunks.flatMap(\.points) }
+    /// The fixes unpacked once for the sheet: its figures ask for them many times over.
+    @State private var unpacked = Unpacked()
+    private final class Unpacked { var chunks: [[TrackPoint]]? }
+    private var pointsByChunk: [[TrackPoint]] {
+        if let chunks = unpacked.chunks { return chunks }
+        let chunks = move.chunks.map(\.points)
+        unpacked.chunks = chunks
+        return chunks
+    }
+    private var points: [TrackPoint] { pointsByChunk.flatMap { $0 } }
 
     /// The metro the ride was on, when it was by metro somewhere one is known.
     private var network: RailNetwork? {
@@ -40,7 +49,7 @@ struct MoveDetailView: View {
         return max(speeds[min(speeds.count - 1, Int(Double(speeds.count) * 0.95))], averageSpeed)
     }
 
-    private var climb: Double { move.chunks.reduce(0) { $0 + TrackPoint.elevationGain(of: $1.points) } }
+    private var climb: Double { pointsByChunk.reduce(0) { $0 + TrackPoint.elevationGain(of: $1) } }
     /// On foot or on a bicycle a climb is felt; in a car or a train it says nothing.
     private var showsClimb: Bool { [.walking, .running, .cycling].contains(move.mode) && climb >= 10 }
     private var ground: Color { Color(uiColor: .systemGroupedBackground) }
@@ -102,7 +111,7 @@ struct MoveDetailView: View {
                 month = move.start
             }
             .task {
-                if let from, let to { history = RouteHistory.trips(from: from, to: to, in: context) }
+                if let from, let to { history = await RouteHistory.trips(from: from.location, to: to.location, in: context.container) }
             }
             .onChange(of: mode) { old, newValue in
                 // The first value is only what the picker shows; a change is the person's own.
@@ -447,12 +456,21 @@ enum RouteHistory {
 
     @MainActor
     static func trips(from: Stay, to: Stay, in context: ModelContext) -> [Trip] {
+        trips(from: from.location, to: to.location, in: context)
+    }
+
+    /// Looks through every place, so away from the main thread.
+    static func trips(from: CLLocation, to: CLLocation, in container: ModelContainer) async -> [Trip] {
+        await Task.detached(priority: .userInitiated) { trips(from: from, to: to, in: ModelContext(container)) }.value
+    }
+
+    nonisolated private static func trips(from: CLLocation, to: CLLocation, in context: ModelContext) -> [Trip] {
         let stays = (try? context.fetch(FetchDescriptor<Stay>(sortBy: [SortDescriptor(\.arrival)]))) ?? []
         var trips: [Trip] = []
         for (a, b) in zip(stays, stays.dropFirst()) {
             guard let left = a.departure, b.arrival > left,
-                  a.location.distance(from: from.location) <= KnownPlaces.radius,
-                  b.location.distance(from: to.location) <= KnownPlaces.radius else { continue }
+                  a.location.distance(from: from) <= KnownPlaces.radius,
+                  b.location.distance(from: to) <= KnownPlaces.radius else { continue }
             let duration = b.arrival.timeIntervalSince(left)
             if duration < 4 * 3600 { trips.append(Trip(departure: left, duration: duration)) }
         }

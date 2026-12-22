@@ -53,7 +53,8 @@ final class WidgetFeed {
             snapshot.chinaCityTotal = ExploreProgress.chinaCities
             if RouteAtlas.shared.isLoaded, travelledKey != RouteAtlas.shared.lines.count {
                 travelledKey = RouteAtlas.shared.lines.count
-                travelled = ExploreProgress.distances(lines: RouteAtlas.shared.lines, stays: summaries.stays)
+                let lines = RouteAtlas.shared.lines
+                if let distances = await summaries.compute({ ExploreProgress.distances(lines: lines, stays: $0) }) { travelled = distances }
             }
             if let travelled {
                 snapshot.distance = travelled[.world] ?? 0
@@ -72,8 +73,14 @@ final class WidgetFeed {
             let dots = summaries.dots.map(\.coordinate)
             let key = "\(visited.sorted().joined())|\(dots.count)"
             for picture in [WidgetSnapshot.Picture.world, .china, .footprint, .globe] where drawn[picture] != key {
-                let image = picture == .globe ? WidgetMapArt.globe(visited: visited, dots: dots) : WidgetMapArt.draw(picture, visited: visited, dots: dots)
-                if write(image, to: picture) {
+                let borders = await CountryBorders.load()
+                // Drawn and packed in the background: four large pictures at launch held up the page.
+                let made = await Task.detached(priority: .utility) {
+                    let image = picture == .globe ? WidgetMapArt.globe(visited: visited, dots: dots, borders: borders)
+                        : WidgetMapArt.draw(picture, visited: visited, dots: dots, borders: borders)
+                    return Self.write(image, to: picture)
+                }.value
+                if made {
                     drawn[picture] = key
                     changed = true
                 }
@@ -86,7 +93,7 @@ final class WidgetFeed {
         if segments.isEmpty {
             snapshot.todayPictureDay = nil
         } else if drawn[.today] != todayKey || snapshot.todayPictureDay != day {
-            if write(WidgetMapArt.route(segments), to: .today) {
+            if await Task.detached(priority: .utility, operation: { Self.write(WidgetMapArt.route(segments), to: .today) }).value {
                 drawn[.today] = todayKey
                 snapshot.todayPictureDay = day
                 changed = true
@@ -100,7 +107,7 @@ final class WidgetFeed {
         }
     }
 
-    private func write(_ image: UIImage?, to picture: WidgetSnapshot.Picture) -> Bool {
+    nonisolated private static func write(_ image: UIImage?, to picture: WidgetSnapshot.Picture) -> Bool {
         guard let image, let url = WidgetSnapshot.url(for: picture), let data = image.pngData() else { return false }
         return (try? data.write(to: url, options: .atomic)) != nil
     }
@@ -110,7 +117,6 @@ final class WidgetFeed {
 /// land as one faint shape with no borders, the countries you've been to lit in amber, a
 /// light on each place; the same on a globe turned to face them; and a day's route as a
 /// line of light.
-@MainActor
 enum WidgetMapArt {
     /// Pixels: a medium widget at 3x.
     static let size = CGSize(width: 1092, height: 510)
@@ -158,8 +164,8 @@ enum WidgetMapArt {
         for p in placed { UIBezierPath(ovalIn: CGRect(x: p.x - core, y: p.y - core, width: core * 2, height: core * 2)).fill() }
     }
 
-    static func draw(_ picture: WidgetSnapshot.Picture, visited: Set<String>, dots: [CLLocationCoordinate2D]) -> UIImage? {
-        let borders = CountryBorders.all()
+    static func draw(_ picture: WidgetSnapshot.Picture, visited: Set<String>, dots: [CLLocationCoordinate2D],
+                     borders: [String: [[CLLocationCoordinate2D]]]) -> UIImage? {
         guard !borders.isEmpty else { return nil }
         // West, east, south, north.
         var box: (w: Double, e: Double, s: Double, n: Double)
@@ -226,8 +232,8 @@ enum WidgetMapArt {
 
     /// The Earth at night, turned so the places you've been sit in its upper left: the part
     /// a small widget shows when the globe rises from its corner.
-    static func globe(visited: Set<String>, dots: [CLLocationCoordinate2D]) -> UIImage? {
-        let borders = CountryBorders.all()
+    static func globe(visited: Set<String>, dots: [CLLocationCoordinate2D],
+                     borders: [String: [[CLLocationCoordinate2D]]]) -> UIImage? {
         guard !borders.isEmpty else { return nil }
         let side = 600.0, radius = 250.0
         let centre = CGPoint(x: side / 2, y: side / 2)

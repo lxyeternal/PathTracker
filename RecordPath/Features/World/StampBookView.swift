@@ -82,7 +82,6 @@ struct StampBookView: View {
     @State private var memory: Stamp?
     @State private var showCity: CityRoute?
     @State private var showDay: DayRoute?
-    @State private var shareImage: UIImage?
 
     enum Scope: Hashable { case passport, provinces, cities, keepsakes }
 
@@ -150,9 +149,9 @@ struct StampBookView: View {
         .fullScreenCover(item: $watching) { CeremonyView(items: $0.items) }
         .navigationDestination(item: $openCountry) { CountryDetailView(country: $0) }
         .toolbar {
-            if let shareImage, shownScope == .provinces {
+            if shownScope == .provinces {
                 ToolbarItem(placement: .topBarTrailing) {
-                    ShareImageButton(card: { ShareImage(id: "provinces", title: String(localized: "我的省份印", bundle: .appLanguage), image: shareImage) }) {
+                    ShareImageButton(card: { renderShareImage().map { ShareImage(id: "provinces", title: String(localized: "我的省份印", bundle: .appLanguage), image: $0) } }) {
                         Label("分享", systemImage: "square.and.arrow.up")
                     }
                 }
@@ -189,7 +188,6 @@ struct StampBookView: View {
         .navigationDestination(item: $showCity) { CityDetailView(route: $0) }
         .navigationDestination(item: $memory) { StampMemoryPage(stamp: $0, passport: passportBook.passport) }
         .navigationDestination(item: $showDay) { DayPage(day: $0.day) }
-        .task(id: insights.provinces.count + insights.countries.count) { renderShareImage() }
     }
 
     // MARK: Cities
@@ -299,13 +297,13 @@ struct StampBookView: View {
     // MARK: Sharing
 
     @MainActor
-    private func renderShareImage() {
+    private func renderShareImage() -> UIImage? {
         let card = LightUpShareCard(insights: insights)
             .frame(width: 390)
             .environment(\.locale, appLocale)
         let renderer = ImageRenderer(content: card)
         renderer.scale = 3
-        shareImage = renderer.uiImage
+        return renderer.uiImage
     }
 }
 

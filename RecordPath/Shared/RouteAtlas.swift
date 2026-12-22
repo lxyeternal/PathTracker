@@ -17,6 +17,8 @@ final class RouteAtlas {
     private(set) var isBuilding = false
 
     @ObservationIgnored private var container: ModelContainer?
+    /// The chunks `lines` were made from.
+    @ObservationIgnored private var seen: Seen?
     @ObservationIgnored private var loading: Task<Void, Never>?
 
     private init() {}
@@ -29,11 +31,11 @@ final class RouteAtlas {
     func load() async {
         if let loading { return await loading.value }
         guard let container else { return }
-        let known = lines.isEmpty ? nil : lines
+        let known = seen.map { (lines: lines, seen: $0) }
         if known == nil { isBuilding = !FileManager.default.fileExists(atPath: Self.url.path) }
         let task = Task {
             let result = await Task.detached(priority: .userInitiated) { Self.build(container: container, known: known) }.value
-            if let result { lines = result }
+            if let result { (lines, seen) = (result.lines, result.seen) }
             isLoaded = true
             isBuilding = false
         }
@@ -45,6 +47,7 @@ final class RouteAtlas {
     /// Tracks were rewritten rather than added to: nothing cached matches them any more.
     func reset() {
         lines = []
+        seen = nil
         isLoaded = false
         try? FileManager.default.removeItem(at: Self.url)
     }
@@ -59,54 +62,81 @@ final class RouteAtlas {
 
     // MARK: Building
 
-    nonisolated private static func build(container: ModelContainer, known: [AtlasLine]?) -> [AtlasLine]? {
-        let context = ModelContext(container)
-        let total = (try? context.fetchCount(FetchDescriptor<TrackChunk>())) ?? 0
-        var lines = known ?? read() ?? []
-        let latest = lines.last?.start ?? .distantPast
-        // Older chunks than the newest known one arrive when another device syncs its history;
-        // chunks deleted with a day leave fewer. Either way the cache no longer matches.
-        var fresh = FetchDescriptor<TrackChunk>(predicate: #Predicate { $0.startDate > latest },
-                                                sortBy: [SortDescriptor(\.startDate)])
-        fresh.includePendingChanges = false
-        guard let added = try? context.fetch(fresh) else { return nil }
-        if lines.count + added.count != total {
-            lines = []
-            var all = FetchDescriptor<TrackChunk>(sortBy: [SortDescriptor(\.startDate)])
-            all.includePendingChanges = false
-            // In batches, so years of points aren't all decoded in memory at once.
-            let batch = 400
-            var offset = 0
-            while offset < total {
-                all.fetchOffset = offset
-                all.fetchLimit = batch
-                // A context per batch lets the decoded points of the last one go.
-                let fetched: Int = autoreleasepool {
-                    let batchContext = ModelContext(container)
-                    guard let chunks = try? batchContext.fetch(all) else { return 0 }
-                    lines += chunks.compactMap(AtlasLine.init)
-                    return chunks.count
-                }
-                guard fetched > 0 else { break }
-                offset += fetched
-            }
-        } else if !added.isEmpty {
-            lines += added.compactMap(AtlasLine.init)
-        } else if known != nil {
-            return nil
+    /// Which chunks the lines cover. Not every chunk makes a line (a way put in by hand
+    /// doesn't), so counting lines can't tell whether anything is missing: with one such way
+    /// in the store every road was read and simplified again each time a map was opened.
+    struct Seen: Sendable, Equatable {
+        /// The start of the newest chunk read, line or not.
+        var latest = Date.distantPast
+        /// Every chunk's span, length and mode added up, so a chunk changed, added or
+        /// deleted anywhere shows.
+        var sum: UInt64 = 0
+
+        mutating func add(_ chunk: TrackChunk) {
+            latest = max(latest, chunk.startDate)
+            var hash = StableHash()
+            hash.mix(chunk.startDate)
+            hash.mix(chunk.endDate)
+            hash.mix(chunk.distance)
+            hash.mix(UInt64(chunk.pointCount))
+            hash.mix(chunk.modeRaw)
+            sum &+= hash.value
         }
-        write(lines)
-        return lines
+    }
+
+    /// The lines brought up to date, or nil when `known` already is.
+    nonisolated static func build(container: ModelContainer, known: (lines: [AtlasLine], seen: Seen)?,
+                                  cache: URL = url) -> (lines: [AtlasLine], seen: Seen)? {
+        let start = known ?? read(cache) ?? (lines: [], seen: Seen())
+        // The chunks as they are now, without their points.
+        var before = Seen(), now = Seen()
+        do {
+            var all = FetchDescriptor<TrackChunk>()
+            all.propertiesToFetch = [\.startDate, \.endDate, \.distance, \.pointCount, \.modeRaw]
+            guard let chunks = try? ModelContext(container).fetch(all) else { return nil }
+            for chunk in chunks {
+                if chunk.startDate <= start.seen.latest { before.add(chunk) }
+                now.add(chunk)
+            }
+        }
+        if now == start.seen { return known == nil ? start : nil }
+        // Only new chunks after the ones known: those are read and the rest kept. Anything else
+        // (another device's history, a day deleted, a way changed) and it's all read again.
+        let keeps = before.sum == start.seen.sum
+        var lines = keeps ? start.lines : []
+        let latest = keeps ? start.seen.latest : .distantPast
+        // In batches, so years of points aren't all decoded in memory at once.
+        let batch = 400
+        var offset = 0
+        while true {
+            // A context per batch lets the decoded points of the last one go.
+            let fetched: Int? = autoreleasepool {
+                var fresh = FetchDescriptor<TrackChunk>(predicate: #Predicate { $0.startDate > latest },
+                                                        sortBy: [SortDescriptor(\.startDate)])
+                fresh.fetchOffset = offset
+                fresh.fetchLimit = batch
+                guard let chunks = try? ModelContext(container).fetch(fresh) else { return nil }
+                lines += chunks.compactMap(AtlasLine.init)
+                return chunks.count
+            }
+            guard let fetched else { return nil }
+            offset += fetched
+            if fetched < batch { break }
+        }
+        write(lines, seen: now, to: cache)
+        return (lines, now)
     }
 
     // MARK: Cache
 
-    nonisolated private static var url: URL { URL.cachesDirectory.appending(path: "route-atlas.bin") }
-    nonisolated private static let version: UInt32 = 1
+    nonisolated static var url: URL { URL.cachesDirectory.appending(path: "route-atlas.bin") }
+    nonisolated private static let version: UInt32 = 2
 
-    nonisolated private static func write(_ lines: [AtlasLine]) {
+    nonisolated private static func write(_ lines: [AtlasLine], seen: Seen, to url: URL) {
         var data = Data()
         data.appendRaw(version)
+        data.appendRaw(seen.latest.timeIntervalSinceReferenceDate)
+        data.appendRaw(seen.sum)
         data.appendRaw(UInt32(lines.count))
         for line in lines {
             data.appendRaw(UInt8(MovementMode.allCases.firstIndex(of: line.mode) ?? 0))
@@ -120,10 +150,11 @@ final class RouteAtlas {
         try? data.write(to: url, options: .atomic)
     }
 
-    nonisolated private static func read() -> [AtlasLine]? {
+    nonisolated private static func read(_ url: URL) -> (lines: [AtlasLine], seen: Seen)? {
         guard let data = try? Data(contentsOf: url, options: .mappedIfSafe) else { return nil }
         var reader = AtlasReader(data: data)
-        guard reader.read(UInt32.self) == version, let count = reader.read(UInt32.self) else { return nil }
+        guard reader.read(UInt32.self) == version, let latest = reader.read(Double.self),
+              let sum = reader.read(UInt64.self), let count = reader.read(UInt32.self) else { return nil }
         var lines: [AtlasLine] = []
         lines.reserveCapacity(Int(count))
         for _ in 0..<count {
@@ -144,7 +175,7 @@ final class RouteAtlas {
             lines.append(AtlasLine(mode: mode, start: Date(timeIntervalSinceReferenceDate: start),
                                    distance: Double(distance), levels: levels))
         }
-        return lines
+        return (lines, Seen(latest: Date(timeIntervalSinceReferenceDate: latest), sum: sum))
     }
 }
 

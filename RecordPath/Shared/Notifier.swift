@@ -158,7 +158,9 @@ final class Notifier {
         // Only recent ones are news: milestones that appear because old places were imported
         // or synced (a first launch, a photo import) are history and are just marked known.
         let new = progress.reached.filter { !known.contains($0.id) && Date().timeIntervalSince($0.date) < 3 * 86_400 }
-        defaults.set(Array(known.union(reached)), forKey: Keys.knownMilestones)
+        // Asked after every change to the places: written only with something to add, since a
+        // write has every page draw itself again.
+        if !reached.isSubset(of: known) { defaults.set(Array(known.union(reached)), forKey: Keys.knownMilestones) }
         for item in new {
             Celebrations.shared.add(Celebrations.Item(id: "milestone.\(item.id)", kind: .milestone, title: item.milestone.title,
                                                       subtitle: item.milestone.kind.title, date: item.date))

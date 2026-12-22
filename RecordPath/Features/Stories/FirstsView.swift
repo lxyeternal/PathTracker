@@ -258,7 +258,7 @@ struct FirstPicture: View {
             let days: Double = isCountry ? 3 : 1
             let interval = DateInterval(start: first.date.addingTimeInterval(-600),
                                         end: max(first.until ?? first.date, first.date.addingTimeInterval(days * 86_400)))
-            if let found = PlacePhotos.cover(for: "first|\(first.id)", interval: interval, near: location, within: isCountry ? 400_000 : 40_000) {
+            if let found = await PlacePhotos.cover(for: "first|\(first.id)", interval: interval, near: location, within: isCountry ? 400_000 : 40_000) {
                 asset = found
             } else if !isCountry {
                 image = await Self.map(of: location.coordinate, dark: colorScheme == .dark)

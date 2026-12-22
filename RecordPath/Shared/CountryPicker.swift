@@ -112,7 +112,7 @@ struct CountryPickerRow: View {
             }
         }
         // Pinyin for some 250 names takes a moment; done once, off the row's first draw.
-        .task { if choices.isEmpty { choices = CountryChoice.all } }
+        .task { if choices.isEmpty { choices = await Task.detached(priority: .utility) { CountryChoice.all }.value } }
     }
 }
 

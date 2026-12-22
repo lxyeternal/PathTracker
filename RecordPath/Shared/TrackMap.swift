@@ -36,14 +36,18 @@ struct TrackMap: View {
 
     @State private var position: MapCameraPosition = .automatic
     @State private var lines: [Line] = []
-    /// Where the camera is, as the map last reported it.
-    @State private var camera: MapCamera?
-    /// While a replay is followed: where the camera looks and from how high. Nil once the user
-    /// takes the map somewhere else.
-    @State private var follow: (center: CLLocationCoordinate2D, distance: Double)?
-    /// How fast the dot crosses the ground on screen, in metres a second, eased.
-    @State private var pace = 0.0
-    @State private var lastHead: (coordinate: CLLocationCoordinate2D, time: Date)?
+    /// Where the camera is, as the map last reported it. Kept aside rather than as state: it
+    /// changes on every frame of a pan, and as state each frame built every line anew.
+    @State private var camera = CameraKeeper()
+    private final class CameraKeeper {
+        var value: MapCamera?
+        /// While a replay is followed: where the camera looks and from how high. Nil once the user
+        /// takes the map somewhere else.
+        var follow: (center: CLLocationCoordinate2D, distance: Double)?
+        /// How fast the dot crosses the ground on screen, in metres a second, eased.
+        var pace = 0.0
+        var lastHead: (coordinate: CLLocationCoordinate2D, time: Date)?
+    }
 
     struct Line: Identifiable {
         let id: Int
@@ -181,7 +185,7 @@ struct TrackMap: View {
         .onMapCameraChange(frequency: .onEnd) { _ in
             if let moved, moved.wrappedValue != position.positionedByUser { moved.wrappedValue = position.positionedByUser }
         }
-        .onMapCameraChange(frequency: .continuous) { camera = $0.camera }
+        .onMapCameraChange(frequency: .continuous) { camera.value = $0.camera }
         .onChange(of: recentre) {
             moved?.wrappedValue = false
             // During a replay, back to following the dot.
@@ -197,8 +201,15 @@ struct TrackMap: View {
             }
         }
         .task(id: chunks.map(\.persistentModelID) + stays.map(\.persistentModelID)) {
-            lines = Self.makeLines(chunks)
-            position = framing
+            if let kept = TrackLines.kept(for: chunks) {
+                lines = kept
+            } else {
+                let made = await TrackLines.make(for: chunks)
+                guard !Task.isCancelled else { return }
+                lines = made
+            }
+            // A replay already under way rides along with the dot instead.
+            if replay != nil { followHead(fresh: true) } else { position = framing }
             moved?.wrappedValue = false
         }
         .onChange(of: replay != nil) { _, playing in
@@ -207,7 +218,7 @@ struct TrackMap: View {
             if playing {
                 followHead(fresh: true)
             } else {
-                follow = nil
+                camera.follow = nil
                 withAnimation(.smooth(duration: 1.4)) { position = framing }
             }
         }
@@ -224,31 +235,31 @@ struct TrackMap: View {
     private func followHead(fresh: Bool = false) {
         guard replay != nil, let head = drawn.head else { return }
         let now = Date()
-        if let last = lastHead, !fresh {
+        if let last = camera.lastHead, !fresh {
             let seconds = now.timeIntervalSince(last.time)
             let metres = CLLocation(latitude: last.coordinate.latitude, longitude: last.coordinate.longitude)
                 .distance(from: CLLocation(latitude: head.coordinate.latitude, longitude: head.coordinate.longitude))
-            if seconds > 0.005, seconds < 0.5 { pace += (metres / seconds - pace) * 0.08 }
+            if seconds > 0.005, seconds < 0.5 { camera.pace += (metres / seconds - camera.pace) * 0.08 }
         } else {
-            pace = 0
+            camera.pace = 0
         }
-        lastHead = (head.coordinate, now)
+        camera.lastHead = (head.coordinate, now)
         // Close enough to tell the streets apart, high enough that a fast stretch of the
         // replay stays on screen for a few seconds ahead.
-        let target = max(Self.followDistance(head.mode), pace * 5)
+        let target = max(Self.followDistance(head.mode), camera.pace * 5)
         if fresh {
-            follow = camera.map { ($0.centerCoordinate, $0.distance) } ?? (head.coordinate, target)
+            camera.follow = camera.value.map { ($0.centerCoordinate, $0.distance) } ?? (head.coordinate, target)
         } else if position.positionedByUser {
             // The user has pinched or dragged the map: leave it where they put it.
-            follow = nil
+            camera.follow = nil
         }
-        guard var current = follow else { return }
+        guard var current = camera.follow else { return }
         // The camera keeps up with the dot quickly; the height changes slowly, so it doesn't pump.
         let ease = 0.3, climb = 0.06
         current.center.latitude += (head.coordinate.latitude - current.center.latitude) * ease
         current.center.longitude += (head.coordinate.longitude - current.center.longitude).remainder(dividingBy: 360) * ease
         current.distance = exp(log(max(current.distance, 1)) + (log(target) - log(max(current.distance, 1))) * climb)
-        follow = current
+        camera.follow = current
         position = .camera(MapCamera(centerCoordinate: current.center, distance: current.distance))
     }
 
@@ -312,14 +323,16 @@ struct TrackMap: View {
     }
 
     /// Long days are simplified so thousands of points still pan smoothly.
-    static func makeLines(_ chunks: [TrackChunk]) -> [Line] {
+    static func makeLines(_ chunks: [TrackChunk]) -> [Line] { makeLines(chunks.map(TrackLines.Packed.init)) }
+
+    nonisolated static func makeLines(_ chunks: [TrackLines.Packed]) -> [Line] {
         let total = chunks.reduce(0) { $0 + $1.pointCount }
         let tolerance: Double = total > 20_000 ? 25 : total > 5_000 ? 10 : 3
         let simplified = chunks.map { $0.points.simplified(tolerance: tolerance) }
         let apart = separated(simplified.map { $0.map(\.coordinate.onMap) })
         return chunks.enumerated().compactMap { index, chunk in
             guard apart[index].count > 1 else { return nil }
-            return Line(id: index, coordinates: apart[index], color: chunk.mode.color, inferred: (chunk.mode == .subway && !RailSnap.isLaid(chunk)) || (chunk.pointCount == 2 && chunk.mode != .flying)
+            return Line(id: index, coordinates: apart[index], color: chunk.mode.color, inferred: (chunk.mode == .subway && !chunk.isLaid) || (chunk.pointCount == 2 && chunk.mode != .flying)
                             || DrawnRoute.isDrawn(simplified[index]),
                         times: simplified[index].map(\.timestamp), mode: chunk.mode)
         }
@@ -328,7 +341,7 @@ struct TrackMap: View {
     /// Where the way there and the way back run along the same street, each keeps a little to
     /// its own right, so zoomed in you see two lines side by side instead of one. Elsewhere a
     /// line stays exactly where it was recorded; the shift fades in and out over a few points.
-    static func separated(_ lines: [[CLLocationCoordinate2D]], by metres: Double = 6) -> [[CLLocationCoordinate2D]] {
+    nonisolated static func separated(_ lines: [[CLLocationCoordinate2D]], by metres: Double = 6) -> [[CLLocationCoordinate2D]] {
         guard let origin = lines.first(where: { !$0.isEmpty })?.first else { return lines }
         let metresPerLat = 111_320.0, metresPerLon = 111_320.0 * cos(origin.latitude * .pi / 180)
         func local(_ c: CLLocationCoordinate2D) -> SIMD2<Double> {
@@ -374,6 +387,72 @@ struct TrackMap: View {
                                               longitude: origin.longitude + p.x / metresPerLon)
             }
         }
+    }
+}
+
+/// The lines of the days looked at lately. Unpacking and thinning a day's fixes is done away
+/// from the main thread, and once: coming back to a tab or a day draws what was drawn before.
+@MainActor
+enum TrackLines {
+    /// A chunk as it is stored, to be unpacked elsewhere.
+    struct Packed: Sendable {
+        let data: Data?
+        let mode: MovementMode
+        let pointCount: Int
+        let isLaid: Bool
+
+        init(_ chunk: TrackChunk) {
+            data = chunk.pointsData
+            mode = chunk.mode
+            pointCount = chunk.pointCount
+            isLaid = RailSnap.isLaid(chunk)
+        }
+
+        var points: [TrackPoint] { data.map(TrackCodec.decode) ?? [] }
+    }
+
+    /// The same chunks, spanning, measuring and travelled the same, make the same lines.
+    private struct Key: Hashable {
+        let id: PersistentIdentifier
+        let start: Date, end: Date
+        let distance: Double
+        let count: Int
+        let mode: String
+        let isLaid: Bool
+
+        init(_ chunk: TrackChunk) {
+            (id, start, end) = (chunk.persistentModelID, chunk.startDate, chunk.endDate)
+            (distance, count, mode) = (chunk.distance, chunk.pointCount, chunk.modeRaw)
+            isLaid = RailSnap.isLaid(chunk)
+        }
+    }
+
+    private static var kept: [(key: [Key], lines: [TrackMap.Line])] = []
+    private static var shapes: [Key: [CLLocationCoordinate2D]] = [:]
+
+    static func kept(for chunks: [TrackChunk]) -> [TrackMap.Line]? {
+        guard !chunks.isEmpty else { return [] }
+        let key = chunks.map(Key.init)
+        return kept.first { $0.key == key }?.lines
+    }
+
+    static func make(for chunks: [TrackChunk]) async -> [TrackMap.Line] {
+        let key = chunks.map(Key.init), packed = chunks.map(Packed.init)
+        let lines = await Task.detached(priority: .userInitiated) { TrackMap.makeLines(packed) }.value
+        kept.removeAll { $0.key == key }
+        kept.append((key, lines))
+        if kept.count > 12 { kept.removeFirst() }
+        return lines
+    }
+
+    /// A chunk's outline, for the small sketch beside a journey in the timeline.
+    static func shape(of chunk: TrackChunk) -> [CLLocationCoordinate2D] {
+        let key = Key(chunk)
+        if let known = shapes[key] { return known }
+        let shape = chunk.points.simplified(tolerance: 8).map(\.coordinate)
+        if shapes.count > 600 { shapes.removeAll() }
+        shapes[key] = shape
+        return shape
     }
 }
 

@@ -376,7 +376,7 @@ struct SchengenCard: View {
     }
 
     var body: some View {
-        let allowance = Schengen.allowance(stays: summaries.stays.map { ($0.countryCode, $0.arrival, $0.departure) })
+        let allowance = Schengen.allowance(stays: summaries.marks.map { ($0.countryCode, $0.arrival, $0.departure) })
         let limit = min(visa.stayDays ?? 90, 90)
         let remaining = max(0, limit - allowance.used)
         HStack(spacing: 18) {
@@ -413,6 +413,18 @@ struct SchengenCard: View {
 
 // MARK: - Detail
 
+/// An entry opened: the trip it was part of, when one was kept, else its first day. Looked for
+/// here and not in the list, which would go through every trip for each of its rows.
+private struct VisaEntryPage: View {
+    let entry: VisaUse.Entry
+    let trips: [Trip]
+
+    var body: some View {
+        let span = DateInterval(start: entry.start, end: entry.end.addingTimeInterval(86_400))
+        if let trip = trips.first(where: { $0.interval.intersects(span) }) { TripDetailView(trip: trip) } else { DayPage(day: entry.start) }
+    }
+}
+
 struct VisaDetails: View {
     let document: TravelDocument
     private var summaries = PlaceSummaries.shared
@@ -427,8 +439,11 @@ struct VisaDetails: View {
 
     private var entries: [VisaUse.Entry] {
         guard document.kind != .passport else { return [] }
-        let visits = summaries.stays.map { VisaUse.Visit(arrival: $0.arrival, departure: $0.departure, city: $0.city, country: $0.countryCode) }
-        return VisaUse.entries(visits, countries: document.coveredCountries, from: document.issued ?? .distantPast, to: document.expires)
+        let countries = document.coveredCountries, start = document.issued ?? .distantPast, expiry = document.expires
+        let visits = summaries.stays { mark in
+            mark.countryCode.map(countries.contains) ?? false && mark.arrival >= start && mark.arrival <= expiry
+        }.map { VisaUse.Visit(arrival: $0.arrival, departure: $0.departure, city: $0.city, country: $0.countryCode) }
+        return VisaUse.entries(visits, countries: countries, from: start, to: expiry)
     }
 
     /// Laid out like the back of a pass in Wallet: one sheet, its parts divided by hairlines.
@@ -536,7 +551,7 @@ struct VisaDetails: View {
             }
             ForEach(entries.reversed()) { entry in
                 NavigationLink {
-                    if let trip = trip(for: entry) { TripDetailView(trip: trip) } else { DayPage(day: entry.start) }
+                    VisaEntryPage(entry: entry, trips: trips)
                 } label: {
                     row(entry)
                 }
@@ -561,11 +576,6 @@ struct VisaDetails: View {
             Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(.tertiary)
         }
         .contentShape(.rect)
-    }
-
-    /// The trip the entry was part of, when one was kept.
-    private func trip(for entry: VisaUse.Entry) -> Trip? {
-        trips.first { $0.interval.intersects(DateInterval(start: entry.start, end: entry.end.addingTimeInterval(86_400))) }
     }
 
     private var hasFields: Bool {

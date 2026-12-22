@@ -10,13 +10,22 @@ enum RouteImage {
 
     private static let cache = NSCache<NSString, UIImage>()
 
+    private static func cacheKey(_ key: String, size: CGSize, dark: Bool) -> NSString {
+        "\(key)-\(Int(size.width))x\(Int(size.height))-\(dark)" as NSString
+    }
+
+    /// The picture if it has been drawn already, so its route needn't be read to ask for it.
+    static func ready(key: String, size: CGSize, dark: Bool, detail: CGFloat = 2) -> UIImage? {
+        cache.object(forKey: cacheKey(key, size: CGSize(width: size.width * detail, height: size.height * detail), dark: dark))
+    }
+
     /// `coordinates` are GPS (WGS-84); they're shifted for the map here.
     /// The map is drawn at `detail` times the size and scaled down, so its labels stay small.
     static func render(_ lines: [Line], size displaySize: CGSize, dark: Bool, key: String, minimumSpan: CLLocationDistance = 800,
                        lineWidth displayLineWidth: CGFloat = 3, detail: CGFloat = 2) async -> UIImage? {
         let size = CGSize(width: displaySize.width * detail, height: displaySize.height * detail)
         let lineWidth = displayLineWidth * detail
-        let cacheKey = "\(key)-\(Int(size.width))x\(Int(size.height))-\(dark)" as NSString
+        let cacheKey = cacheKey(key, size: size, dark: dark)
         if let cached = cache.object(forKey: cacheKey) { return cached }
         let lines = lines.map { Line(coordinates: $0.coordinates.map(\.onMap), color: $0.color) }.filter { $0.coordinates.count > 1 }
         guard size.width > 0, size.height > 0, let first = lines.first?.coordinates.first else { return nil }

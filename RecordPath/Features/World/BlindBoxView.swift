@@ -172,7 +172,7 @@ enum BlindBoxPlanner {
         context.wishes.formUnion(context.custom.map(\.id))
         context.cities = cities(awayFrom: summaries.dots.map(\.coordinate))
         if let here = context.here {
-            context.farthest = summaries.stays.map { $0.location.distance(from: here) }.max() ?? 0
+            context.farthest = summaries.marks.map { $0.location.distance(from: here) }.max() ?? 0
         }
         for document in TravelDocuments.shared.all where document.kind != .passport && document.daysLeft() >= 30 {
             for country in document.coveredCountries {
@@ -233,7 +233,7 @@ enum BlindBoxPlanner {
     static func nearby(around here: CLLocation, mood: BlindBox.Mood) async -> [BlindBox.Place] {
         let key = String(format: "%.1f,%.1f,%@", here.coordinate.latitude, here.coordinate.longitude, mood.rawValue)
         if let kept = searched[key], kept.at.timeIntervalSinceNow > -3600 { return kept.places }
-        let stays = PlaceSummaries.shared.stays.map(\.location)
+        let stays = PlaceSummaries.shared.marks.map(\.location)
         let center = here.coordinate.onMap
         let origin = CLLocation(latitude: center.latitude, longitude: center.longitude)
         let chinese = ChinaCoordinates.isInMainland(here.coordinate) || MustSee.isChinese
@@ -1243,7 +1243,7 @@ struct BlindBoxView: View {
         UIImpactFeedbackGenerator(style: .heavy).impactOccurred()
         withAnimation(.spring(response: 0.55, dampingFraction: 0.72)) { lidOpen = 1 }
         Task { @MainActor in
-            await progress.update(from: summaries.stays)
+            await progress.update()
             let context = BlindBoxPlanner.context(visited: Set(progress.firstVisits.keys), fix: engine.currentLocation)
             here = context.here
             guard let draw = await bestDraw(context) else {

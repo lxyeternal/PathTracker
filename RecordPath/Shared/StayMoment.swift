@@ -30,6 +30,12 @@ enum StayMoment: Equatable {
         return Reunion.find(stay, after: others).map(StayMoment.reunion)
     }
 
+    /// The same, told from the summaries' marks: a timeline asks it of every row.
+    static func of(_ stay: Stay, marks: [PlaceDigest], firsts: [LifeFirst]) -> StayMoment? {
+        if let first = of(stay, stays: [], firsts: firsts) { return first }
+        return Reunion.find(stay, among: marks).map(StayMoment.reunion)
+    }
+
     var symbol: String {
         switch self {
         case .reunion: "clock.arrow.circlepath"

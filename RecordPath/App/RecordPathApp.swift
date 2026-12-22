@@ -99,6 +99,9 @@ final class AppServices {
             if ProcessInfo.processInfo.arguments.contains("-stressData") { DemoData.photoStress(in: container.mainContext) }
             engine.restoreOpenStayAfterSampleData()
         }
+        // Launched with -trackStress as well: half a year of everyday routes, and one put in by hand.
+        if empty, ProcessInfo.processInfo.arguments.contains("-trackStress") { DemoData.trackStress(in: container.mainContext) }
+        if ProcessInfo.processInfo.arguments.contains("-hitchLog") { HitchLog.shared.start(tour: ProcessInfo.processInfo.arguments.contains("-hitchTour")) }
         // Launched with -demoWorld: travels to many countries and cities on top, to fill the rows on Places.
         if ProcessInfo.processInfo.arguments.contains("-demoWorld") { DemoData.worldTravels(in: container.mainContext) }
         // Launched with -demoYears: a year before this one in another city, for the stats page's stories of everyday life.

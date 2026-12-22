@@ -8,7 +8,11 @@ import Observation
 @Observable
 final class RouteReplay {
     /// How far through the moving time, 0…1.
-    private(set) var progress = 0.0
+    private(set) var progress = 0.0 {
+        didSet { if isShown != (progress > 0) { isShown = progress > 0 } }
+    }
+    /// Begun, so its bar shows. Kept apart from the progress, which changes thirty times a second.
+    private(set) var isShown = false
     private(set) var isPlaying = false
 
     @ObservationIgnored private var spans: [DateInterval] = []

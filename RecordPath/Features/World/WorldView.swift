@@ -70,7 +70,9 @@ struct WorldView: View {
                                 .animation(Theme.quick, value: progress)
                                 .task(id: stays.count) {
                                     await RouteAtlas.shared.load()
-                                    travelled = ExploreProgress.distances(lines: RouteAtlas.shared.lines, stays: stays)
+                                    let lines = RouteAtlas.shared.lines
+                                    let distances = await summaries.compute { ExploreProgress.distances(lines: lines, stays: $0) }
+                                    if let distances, !Task.isCancelled { travelled = distances }
                                 }
                                 .task(id: globeYears) { await lookBackFigures() }
                         }
@@ -175,16 +177,16 @@ struct WorldView: View {
     private func lookBackFigures() async {
         let years = globeYears.years.dropLast()
         guard !years.isEmpty else { yearly = [:]; yearlyTravelled = [:]; return }
-        var computed: [Int: WorldInsights] = [:]
-        for year in years.reversed() {
-            guard let end = Self.end(of: year) else { continue }
-            computed[year] = WorldInsights(stays: stays, until: end)
-            await Task.yield()
-            if Task.isCancelled { return }
+        let ends = years.compactMap { year in Self.end(of: year).map { (year, $0) } }
+        let computed = await summaries.compute { stays in
+            Dictionary(uniqueKeysWithValues: ends.map { year, end in (year, WorldInsights(stays: stays, until: end)) })
         }
-        yearly = computed
+        guard let computed, !Task.isCancelled else { return }
+        yearly = computed.mapValues(summaries.rehomed)
         await RouteAtlas.shared.load()
-        yearlyTravelled = ExploreProgress.distances(lines: RouteAtlas.shared.lines, stays: stays, years: Array(years))
+        let lines = RouteAtlas.shared.lines
+        let distances = await summaries.compute { ExploreProgress.distances(lines: lines, stays: $0, years: Array(years)) }
+        if let distances, !Task.isCancelled { yearlyTravelled = distances }
     }
 
     /// The places you stayed longest in, one round coin each in a row that fits the screen:

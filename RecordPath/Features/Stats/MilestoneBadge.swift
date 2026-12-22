@@ -45,8 +45,18 @@ struct MilestoneBadge: View {
 
     @ViewBuilder private var rim: some View {
         if isReached {
-            Rosette(points: 20, depth: 0.04)
-                .fill(AngularGradient(colors: rimShine, center: .center, angle: .degrees(shine ? 360 : 0)))
+            Group {
+                if shimmers {
+                    // The metal turned under the rim's outline, painted once: turning the
+                    // gradient itself painted it again on every frame.
+                    Circle()
+                        .fill(AngularGradient(colors: rimShine, center: .center))
+                        .rotationEffect(.degrees(shine ? 360 : 0))
+                        .mask(Rosette(points: 20, depth: 0.04))
+                } else {
+                    Rosette(points: 20, depth: 0.04).fill(AngularGradient(colors: rimShine, center: .center))
+                }
+            }
                 .shadow(color: milestone.kind.colors[1].opacity(0.35), radius: size * 0.09, y: size * 0.06)
             Rosette(points: 20, depth: 0.04)
                 .stroke(.white.opacity(0.4), lineWidth: stroke)
@@ -141,6 +151,72 @@ struct MilestoneBadge: View {
         }
         .frame(width: size * 0.5, height: size * 0.5)
         .shadow(color: .black.opacity(0.15), radius: 2, y: 1)
+    }
+}
+
+/// A medal that stands still, painted once and kept as a picture. On a page of them, anything
+/// that moves would otherwise have every medal painted again on each frame.
+struct MedalPicture: View {
+    let milestone: Milestone
+    let isReached: Bool
+    let progress: Double
+    let size: CGFloat
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.displayScale) private var displayScale
+
+    @MainActor private static let pictures = NSCache<NSString, UIImage>()
+    /// Room round the medal for its shadow.
+    private static let margin: CGFloat = 24
+
+    @State private var drawn: (key: String, image: UIImage)?
+    /// The last medal asked for: each is drawn after the one before, with a breath between.
+    @MainActor private static var line: Task<Void, Never>?
+
+    private var key: String {
+        "\(milestone.id)|\(isReached)|\(Int(progress * 200))|\(size)|\(colorScheme == .dark)|\(displayScale)|\(appLocale.identifier)"
+    }
+
+    private func draw() async {
+        let key = key
+        guard drawn?.key != key, Self.pictures.object(forKey: key as NSString) == nil else { return }
+        let before = Self.line
+        let turn = Task { @MainActor in
+            await before?.value
+            try? await Task.sleep(for: .milliseconds(8))
+            if let image = paint(key as NSString) { drawn = (key, image) }
+        }
+        Self.line = turn
+        await turn.value
+    }
+
+    private func paint(_ key: NSString) -> UIImage? {
+        if let known = Self.pictures.object(forKey: key) { return known }
+        let renderer = ImageRenderer(content: MilestoneBadge(milestone: milestone, isReached: isReached, progress: progress, size: size)
+            .padding(Self.margin)
+            .environment(\.colorScheme, colorScheme)
+            .environment(\.locale, appLocale))
+        renderer.scale = displayScale
+        guard let image = renderer.uiImage else { return nil }
+        Self.pictures.setObject(image, forKey: key)
+        return image
+    }
+
+    var body: some View {
+        let key = key
+        Color.clear
+            .frame(width: size, height: size * (isReached ? 1.16 : 1))
+            .overlay {
+                if let image = Self.pictures.object(forKey: key as NSString) ?? (drawn?.key == key ? drawn?.image : nil) {
+                    Image(uiImage: image).padding(-Self.margin).transition(.opacity)
+                }
+            }
+            .animation(Theme.quick, value: drawn?.key)
+            .contentShape(.rect)
+            .accessibilityElement()
+            .accessibilityLabel(milestone.title)
+            .accessibilityValue(isReached ? String(localized: "已达成", bundle: .appLanguage)
+                                          : progress.formatted(.percent.precision(.fractionLength(0)).locale(appLocale)))
+            .task(id: key) { await draw() }
     }
 }
 

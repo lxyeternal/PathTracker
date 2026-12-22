@@ -181,9 +181,17 @@ final class PlaceTagger {
         let missing = (try? context.fetch(FetchDescriptor<Stay>(predicate: #Predicate { $0.tagStateRaw == tagged && $0.timeZoneID == nil }))) ?? []
         guard !missing.isEmpty else { return }
         func area(_ stay: Stay) -> String { "\(Int(stay.latitude.rounded(.down))),\(Int(stay.longitude.rounded(.down)))" }
-        var zones: [String: String] = [:]
-        let known = (try? context.fetch(FetchDescriptor<Stay>(predicate: #Predicate { $0.timeZoneID != nil }))) ?? []
-        for stay in known { if let zone = stay.timeZoneID { zones[area(stay)] = zone } }
+        // The zones known already, read from every place in the background.
+        let container = context.container
+        var zones = await Task.detached(priority: .utility) {
+            var known = FetchDescriptor<Stay>(predicate: #Predicate { $0.timeZoneID != nil })
+            known.propertiesToFetch = [\.latitude, \.longitude, \.timeZoneID]
+            var zones: [String: String] = [:]
+            for stay in (try? ModelContext(container).fetch(known)) ?? [] {
+                if let zone = stay.timeZoneID { zones["\(Int(stay.latitude.rounded(.down))),\(Int(stay.longitude.rounded(.down)))"] = zone }
+            }
+            return zones
+        }.value
 
         var lookups = 0
         for stay in missing {

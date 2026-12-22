@@ -32,6 +32,8 @@ struct TripsView: View {
     }
 
     var body: some View {
+        // Sorted out once: each reads every trip.
+        let trips = trips, recordings = recordings
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
@@ -63,13 +65,14 @@ struct TripsView: View {
                     if list == .trips { FoundTripsSection(trips: all.filter { !$0.isRecording }) }
 
                     let items = list == .trips ? trips : workouts
+                    let years = years(of: items)
                     if items.isEmpty {
                         emptyState
                     } else {
                         if list == .recordings {
                             WorkoutSummary(workouts: shown(items), distances: distances)
-                            if Set(recordings.compactMap(\.activity)).count > 1 || years(of: items).count > 1 { workoutFilter(items) }
-                        } else if years(of: items).count > 1 {
+                            if Set(recordings.compactMap(\.activity)).count > 1 || years.count > 1 { workoutFilter(items) }
+                        } else if years.count > 1 {
                             yearFilter(items)
                         }
                         // A year at a time, with how much happened in it.
@@ -109,7 +112,7 @@ struct TripsView: View {
                 }
             }
             .onChange(of: list) { year = 0 }
-            .task(id: recordings.map(\.id)) { distances = Self.distances(in: context) }
+            .task(id: recordings.map(\.id)) { distances = await Self.distances(in: context.container) }
             .navigationDestination(for: Trip.self) { TripDetailView(trip: $0) }
             .sheet(isPresented: $showingNewTrip) { NewTripSheet() }
             .sheet(isPresented: $showingNewRecording) { NewRecordingSheet() }
@@ -121,7 +124,11 @@ struct TripsView: View {
     private func shown(_ items: [Trip]) -> [Trip] { byYear(items).flatMap(\.trips) }
 
     /// Every recording's distance: the tracks filed under it.
-    private static func distances(in context: ModelContext) -> [UUID: Double] {
+    private static func distances(in container: ModelContainer) async -> [UUID: Double] {
+        await Task.detached(priority: .userInitiated) { distances(in: ModelContext(container)) }.value
+    }
+
+    nonisolated private static func distances(in context: ModelContext) -> [UUID: Double] {
         var descriptor = FetchDescriptor<TrackChunk>(predicate: #Predicate { $0.tripID != nil })
         descriptor.propertiesToFetch = [\.tripID, \.distance]
         var sums: [UUID: Double] = [:]
@@ -191,8 +198,9 @@ struct TripsView: View {
     }
 
     private func byYear(_ items: [Trip]) -> [(year: Int, trips: [Trip])] {
-        Dictionary(grouping: items) { Calendar.current.component(.year, from: $0.startDate) }
-            .filter { year == 0 || $0.key == year || !years(of: items).contains(year) }
+        let groups = Dictionary(grouping: items) { Calendar.current.component(.year, from: $0.startDate) }
+        return groups
+            .filter { year == 0 || $0.key == year || groups[year] == nil }
             .map { ($0.key, $0.value.sorted { $0.startDate > $1.startDate }) }
             .sorted { $0.year > $1.year }
     }
@@ -400,7 +408,7 @@ struct TripRow: View {
         .clipShape(.tile)
         .contentShape(.tile)
         .foregroundStyle(.primary)
-        .task(id: trip.id) { city = Self.city(of: trip, in: context) }
+        .task(id: trip.id) { city = await Self.city(of: trip.id, in: context.container) }
     }
 
     /// The name it was given; one that was never named ("骑行 · 10月22日") reads as what it was
@@ -433,20 +441,23 @@ struct TripRow: View {
 
     /// The city of the nearest named place to where the workout began, if one is close by.
     @MainActor
-    private static func city(of trip: Trip, in context: ModelContext) -> String? {
-        if let known = cities[trip.id] { return known }
-        let id: UUID? = trip.id
-        var first = FetchDescriptor<TrackChunk>(predicate: #Predicate { $0.tripID == id }, sortBy: [SortDescriptor(\.startDate)])
-        first.fetchLimit = 1
-        guard let chunk = try? context.fetch(first).first else { return nil }
-        let latitude = (chunk.minLatitude + chunk.maxLatitude) / 2, longitude = (chunk.minLongitude + chunk.maxLongitude) / 2
-        let south = latitude - 0.3, north = latitude + 0.3, west = longitude - 0.3, east = longitude + 0.3
-        let near = (try? context.fetch(FetchDescriptor<Stay>(predicate: #Predicate {
-            $0.city != nil && $0.latitude > south && $0.latitude < north && $0.longitude > west && $0.longitude < east
-        }))) ?? []
-        let here = CLLocation(latitude: latitude, longitude: longitude)
-        let city = near.min { $0.location.distance(from: here) < $1.location.distance(from: here) }?.city
-        cities[trip.id] = city
+    private static func city(of trip: UUID, in container: ModelContainer) async -> String? {
+        if let known = cities[trip] { return known }
+        let city = await Task.detached(priority: .userInitiated) { () -> String? in
+            let context = ModelContext(container)
+            let id: UUID? = trip
+            var first = FetchDescriptor<TrackChunk>(predicate: #Predicate { $0.tripID == id }, sortBy: [SortDescriptor(\.startDate)])
+            first.fetchLimit = 1
+            guard let chunk = try? context.fetch(first).first else { return nil }
+            let latitude = (chunk.minLatitude + chunk.maxLatitude) / 2, longitude = (chunk.minLongitude + chunk.maxLongitude) / 2
+            let south = latitude - 0.3, north = latitude + 0.3, west = longitude - 0.3, east = longitude + 0.3
+            let near = (try? context.fetch(FetchDescriptor<Stay>(predicate: #Predicate {
+                $0.city != nil && $0.latitude > south && $0.latitude < north && $0.longitude > west && $0.longitude < east
+            }))) ?? []
+            let here = CLLocation(latitude: latitude, longitude: longitude)
+            return near.min { $0.location.distance(from: here) < $1.location.distance(from: here) }?.city
+        }.value
+        cities[trip] = city
         return city
     }
 }

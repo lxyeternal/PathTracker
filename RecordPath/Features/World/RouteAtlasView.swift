@@ -437,8 +437,7 @@ struct RoutePlacePicker: View {
             }
             .task {
                 guard places == nil else { return }
-                let stays = (try? context.fetch(FetchDescriptor<Stay>())) ?? []
-                places = RoutePlace.all(from: stays)
+                places = await PlaceSummaries.shared.compute { RoutePlace.all(from: $0) } ?? []
             }
         }
     }

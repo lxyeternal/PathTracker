@@ -529,8 +529,7 @@ struct MustSeePlaceView: View {
         let center = CLLocation(latitude: place.latitude, longitude: place.longitude)
         let radius = place.radius * 1000
         let code = place.countryCode
-        let visits = summaries.stays
-            .filter { stay in code.map { stay.countryCode == $0 } ?? (stay.location.distance(from: center) <= radius) }
+        let visits = summaries.stays { mark in code.map { mark.countryCode == $0 } ?? (mark.location.distance(from: center) <= radius) }
             .prefix(120)
             .map { DayPhotos.interval(of: $0) }
         guard !visits.isEmpty else { return }

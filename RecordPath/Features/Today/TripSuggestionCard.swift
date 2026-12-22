@@ -173,7 +173,7 @@ struct TripSuggestionCard: View {
     /// The city with the most days recorded over the last two months.
     /// Where the user spends most days, as a point. Places are compared by distance rather than
     /// by city name, because names change with the system language ("上海" vs "Shanghai").
-    static func homeBase(in context: ModelContext) -> CLLocation? {
+    nonisolated static func homeBase(in context: ModelContext) -> CLLocation? {
         let since = Date().addingTimeInterval(-60 * 86_400)
         let descriptor = FetchDescriptor<Stay>(predicate: #Predicate { $0.arrival >= since })
         let stays = (try? context.fetch(descriptor)) ?? []
@@ -188,8 +188,13 @@ struct TripSuggestionCard: View {
             cell.count += 1
             cells[key] = cell
         }
-        guard let best = cells.values.max(by: { $0.days.count < $1.days.count }), best.days.count >= 5 else { return nil }
+        guard let best = cells.values.max(by: { ($0.days.count, $0.count, $0.lat) < ($1.days.count, $1.count, $1.lat) }), best.days.count >= 5 else { return nil }
         return CLLocation(latitude: best.lat / Double(best.count), longitude: best.lon / Double(best.count))
+    }
+
+    /// The same, looked for in the background while the page opens.
+    static func homeBase(in container: ModelContainer) async -> CLLocation? {
+        await Task.detached(priority: .userInitiated) { homeBase(in: ModelContext(container)) }.value
     }
 
     static let awayDistance: CLLocationDistance = 50_000

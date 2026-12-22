@@ -9,10 +9,16 @@ import CoreLocation
 /// of all-day tracking is a few dozen CloudKit records instead of thousands.
 @Model
 final class TrackChunk {
+    // A day's page asks for the tracks around it. Their points sit in the same table, so
+    // without an index every such question read years of routes off the disk.
+    #Index<TrackChunk>([\.startDate, \.endDate], [\.endDate], [\.tripID])
+
     var startDate: Date = Date.distantPast
     var endDate: Date = Date.distantPast
     var distance: Double = 0
-    var pointCount: Int = 0
+    /// The modifier is there for the indexes alone: a store made before them only gets them
+    /// when the model says it has changed.
+    @Attribute(hashModifier: "indexed") var pointCount: Int = 0
     var minLatitude: Double = 0
     var maxLatitude: Double = 0
     var minLongitude: Double = 0
@@ -47,13 +53,16 @@ final class TrackChunk {
 /// A place the user stayed at for a while: home, school, a café, a landmark.
 @Model
 final class Stay {
+    #Index<Stay>([\.arrival, \.departure])
+
     var id: UUID = UUID()
     var arrival: Date = Date.distantPast
     /// nil while the user is still there.
     var departure: Date?
     var latitude: Double = 0
     var longitude: Double = 0
-    var sampleCount: Int = 0
+    /// As on a track: so a store made before the index gets it.
+    @Attribute(hashModifier: "indexed") var sampleCount: Int = 0
 
     var placeName: String?
     var categoryRaw: String?

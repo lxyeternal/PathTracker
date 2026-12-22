@@ -8,11 +8,20 @@ import SwiftUI
 struct CardForm<Content: View>: View {
     /// Whether the rows carry icons, so the hairlines between them start past the icon column.
     var iconRows = false
+    /// For a long page of rows that keep nothing of their own: its sections are built as they
+    /// come into view, so it opens at once.
+    var isLazy = false
     @ViewBuilder var content: Content
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 24) { content }
+            Group {
+                if isLazy {
+                    LazyVStack(alignment: .leading, spacing: 24) { content }
+                } else {
+                    VStack(alignment: .leading, spacing: 24) { content }
+                }
+            }
                 .padding(.horizontal)
                 .padding(.top, 8)
                 .padding(.bottom, 32)
@@ -28,6 +37,8 @@ struct CardForm<Content: View>: View {
 extension EnvironmentValues {
     @Entry var cardDividerInset: CGFloat = 16
     @Entry var cardRowIsDestructive = false
+    /// For cards of hundreds of rows: each is built as it comes into view.
+    @Entry var cardRowsAreLazy = false
 }
 
 extension ContainerValues {
@@ -50,6 +61,7 @@ struct CardSection<Content: View, Header: View, Footer: View>: View {
     let header: Header
     let footer: Footer
     @Environment(\.cardDividerInset) private var pageInset
+    @Environment(\.cardRowsAreLazy) private var isLazy
 
     init(inset: CGFloat?, rows: Content, above: Header, below: Footer) {
         (self.inset, content, header, footer) = (inset, rows, above, below)
@@ -66,14 +78,8 @@ struct CardSection<Content: View, Header: View, Footer: View>: View {
             Group(subviews: content) { subviews in
                 if !subviews.isEmpty {
                     let clear = subviews.contains { $0.containerValues.cardSectionIsClear }
-                    VStack(spacing: 0) {
-                        ForEach(Array(subviews.enumerated()), id: \.element.id) { index, row in
-                            if index > 0, !clear { Divider().padding(.leading, inset ?? pageInset) }
-                            let insets = row.containerValues.cardRowInsets
-                            row
-                                .padding(insets ?? EdgeInsets(top: 11, leading: 16, bottom: 11, trailing: 16))
-                                .frame(maxWidth: .infinity, minHeight: insets == nil ? 46 : nil, alignment: .leading)
-                        }
+                    Group {
+                        if isLazy { LazyVStack(spacing: 0) { rows(subviews, clear: clear) } } else { VStack(spacing: 0) { rows(subviews, clear: clear) } }
                     }
                     .background(Color(uiColor: .secondarySystemGroupedBackground).opacity(clear ? 0 : 1))
                     .clipShape(.rect(cornerRadius: Self.corner, style: .continuous))
@@ -83,6 +89,16 @@ struct CardSection<Content: View, Header: View, Footer: View>: View {
                 .font(.footnote).foregroundStyle(.secondary)
                 .padding(.horizontal, 16)
                 .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    private func rows(_ subviews: SubviewsCollection, clear: Bool) -> some View {
+        ForEach(Array(subviews.enumerated()), id: \.element.id) { index, row in
+            if index > 0, !clear { Divider().padding(.leading, inset ?? pageInset) }
+            let insets = row.containerValues.cardRowInsets
+            row
+                .padding(insets ?? EdgeInsets(top: 11, leading: 16, bottom: 11, trailing: 16))
+                .frame(maxWidth: .infinity, minHeight: insets == nil ? 46 : nil, alignment: .leading)
         }
     }
 }

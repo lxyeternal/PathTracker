@@ -44,6 +44,16 @@ struct OnThisDayCard: View {
 
     /// One memory per earlier year that has one, the most memorable first: away from home, a
     /// sight, a place with photos; then the most recent.
+    /// The same from the summaries, reading only the places of this day in other years.
+    @MainActor
+    static func find(marks summaries: PlaceSummaries, today: Date, home: CLLocation?, calendar: Calendar = .current) -> [Memory] {
+        let days = (1...30).compactMap { calendar.date(byAdding: .year, value: -$0, to: today).map { calendar.dayInterval(for: $0) } }
+        let stays = summaries.stays { mark in
+            days.contains { mark.arrival < $0.end && (mark.departure ?? mark.arrival) >= $0.start }
+        }
+        return find(stays: stays, today: today, home: home, calendar: calendar)
+    }
+
     static func find(stays: [Stay], today: Date, home: CLLocation?, calendar: Calendar = .current) -> [Memory] {
         var found: [(memory: Memory, score: Double)] = []
         for years in 1...30 {

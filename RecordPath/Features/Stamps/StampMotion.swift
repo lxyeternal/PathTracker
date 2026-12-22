@@ -55,7 +55,8 @@ final class SyncedSet {
 
     private func merge() {
         values.formUnion(cloud.array(forKey: key) as? [String] ?? [])
-        UserDefaults.standard.set(Array(values), forKey: key)
+        let kept = Set(UserDefaults.standard.stringArray(forKey: key) ?? [])
+        if kept != values { UserDefaults.standard.set(Array(values), forKey: key) }
     }
 
     private func save() {

@@ -1275,7 +1275,7 @@ private struct PostcardCeremony: View {
                                    sent: item.date)
         }
         let start = trip.startDate, end = trip.endDate ?? Date()
-        let stays = ((try? context.fetch(FetchDescriptor<Stay>(predicate: #Predicate { $0.arrival <= end }))) ?? [])
+        let stays = ((try? context.fetch(FetchDescriptor<Stay>(predicate: #Predicate { $0.arrival <= end && ($0.departure ?? end) >= start }))) ?? [])
             .filter { ($0.departure ?? Date()) >= start }
         var made = PostcardContent.make(trip: trip, stays: stays, chunks: chunks(trip), home: TripSuggestionCard.homeBase(in: context))
         made.message = item.value ?? made.message

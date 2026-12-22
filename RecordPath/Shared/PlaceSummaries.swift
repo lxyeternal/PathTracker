@@ -16,6 +16,9 @@ final class PlaceSummaries {
 
     /// Every stay, newest first.
     private(set) var stays: [Stay] = []
+    /// The same stays as plain values, in the same order. Reading one field of a stored place
+    /// costs far more than comparing it, so whatever looks through all of them looks here.
+    @ObservationIgnored private(set) var marks: [PlaceDigest] = []
     private(set) var world = WorldInsights()
     private(set) var lightUp = LightUpInsights()
     /// Passport stamps, province seals and city stamps.
@@ -65,7 +68,7 @@ final class PlaceSummaries {
                 guard let self, self.pending != nil else { return }
                 self.pending?.cancel()
                 self.pending = nil
-                self.refresh()
+                self.refresh(onlyIfChanged: true)
             }
         }
         refresh()
@@ -76,7 +79,9 @@ final class PlaceSummaries {
     /// out too short while the summaries wait minutes in the background.
     private func dropDeleted(_ deleted: Set<PersistentIdentifier>) {
         guard !deleted.isEmpty, stays.contains(where: { deleted.contains($0.persistentModelID) }) else { return }
+        shown = nil
         stays.removeAll { deleted.contains($0.persistentModelID) }
+        marks.removeAll { deleted.contains($0.id) }
         world.landmarks.removeAll { deleted.contains($0.persistentModelID) }
         world.frequentPlaces.removeAll { deleted.contains($0.representative.persistentModelID) }
     }
@@ -89,7 +94,7 @@ final class PlaceSummaries {
             try? await Task.sleep(for: .seconds(wait))
             guard !Task.isCancelled else { return }
             self?.pending = nil
-            self?.refresh()
+            self?.refresh(onlyIfChanged: true)
         }
     }
 
@@ -101,60 +106,145 @@ final class PlaceSummaries {
 
     @ObservationIgnored private var isRefreshing = false
     @ObservationIgnored private var needsAnother = false
+    /// What the places shown were worked out from, and the tracks; nil to take the next
+    /// results whatever they are.
+    @ObservationIgnored private var shown: UInt64?
+    @ObservationIgnored private var travelled: UInt64?
+    /// A full refresh was asked for while one was running.
+    @ObservationIgnored private var mustSwap = false
 
     /// Works everything out on a background context, then swaps the results in. Places in
     /// the results are looked up again in the main context by id, which costs nothing until
     /// a view reads them.
-    func refresh() {
+    ///
+    /// With `onlyIfChanged`, places that are as they were are left alone. Every save asks for
+    /// a refresh, and most (a stretch of track, a photo's name) change no place; swapping the
+    /// same results in again made every open page draw itself anew.
+    func refresh(onlyIfChanged: Bool = false) {
         guard let context else { return }
-        guard !isRefreshing else { needsAnother = true; return }
+        guard !isRefreshing else {
+            needsAnother = true
+            if !onlyIfChanged { mustSwap = true }
+            return
+        }
         isRefreshing = true
         lastRefresh = Date()
-        let container = context.container
+        if !onlyIfChanged { shown = nil }
+        let container = context.container, shown = shown, travelled = travelled
         Task {
             let started = Date()
-            let result = await Task.detached(priority: .userInitiated) { Computed(container: container) }.value
+            let result = await Task.detached(priority: .userInitiated) { Computed(container: container, shown: shown, travelled: travelled) }.value
+            defer {
+                isRefreshing = false
+                if needsAnother {
+                    needsAnother = false
+                    setNeedsRefresh()
+                }
+            }
+            if let made = result.travelled {
+                milestones = made.milestones
+                portrait = made.portrait
+            }
+            self.travelled = result.travelledPrint
+            // Something left the page meanwhile (a place deleted): what's shown isn't what
+            // was compared against any more, and the next refresh, already asked for, sees to it.
+            guard let places = result.places else {
+                if mustSwap { (self.shown, mustSwap) = (nil, false) }
+                return
+            }
             let mainStarted = Date()
             // A place deleted while this was worked out still gets an object from `model(for:)`,
             // one with nothing behind it; only places that are still there are kept.
             let alive = (try? context.fetchIdentifiers(FetchDescriptor<Stay>())).map(Set.init)
             func isThere(_ id: PersistentIdentifier) -> Bool { alive?.contains(id) ?? true }
-            stays = result.ids.filter(isThere).compactMap { context.model(for: $0) as? Stay }
-            var rehomed = result.world.rehomed(in: context)
+            let there = places.marks.compactMap { mark in
+                isThere(mark.id) ? (context.model(for: mark.id) as? Stay).map { (stay: $0, mark: mark) } : nil
+            }
+            stays = there.map(\.stay)
+            marks = there.map(\.mark)
+            var rehomed = places.world.rehomed(in: context)
             rehomed.landmarks.removeAll { !isThere($0.persistentModelID) }
             rehomed.frequentPlaces.removeAll { !isThere($0.representative.persistentModelID) }
             world = rehomed
-            lightUp = result.lightUp
-            stamps = result.stamps
-            onStamps?(result.stamps)
-            milestones = result.milestones
-            dots = result.dots
-            foundTrips = result.foundTrips
-            home = result.home
-            firsts = result.firsts
-            extremes = result.extremes
-            portrait = result.portrait
-            echoes = result.echoes
-            unnamed = result.unnamed
+            lightUp = places.lightUp
+            stamps = places.stamps
+            onStamps?(places.stamps)
+            dots = places.dots
+            foundTrips = places.foundTrips
+            home = places.home
+            firsts = places.firsts
+            extremes = places.extremes
+            echoes = places.echoes
+            unnamed = places.unnamed
+            self.shown = mustSwap ? nil : result.placesPrint
+            mustSwap = false
             revision += 1
             #if DEBUG
             Diagnostics.record("summaries background=\(Int(mainStarted.timeIntervalSince(started) * 1000))ms main=\(Int(Date().timeIntervalSince(mainStarted) * 1000))ms")
             #endif
             let ms = Int(Date().timeIntervalSince(started) * 1000)
-            if ms > 1500 { Diagnostics.record("summaries stays=\(result.ids.count) took=\(ms)ms") }
-            isRefreshing = false
-            if needsAnother {
-                needsAnother = false
-                setNeedsRefresh()
-            }
+            if ms > 1500 { Diagnostics.record("summaries stays=\(places.marks.count) took=\(ms)ms") }
         }
     }
+
+    /// The stays whose marks pass, newest first.
+    func stays(where passes: (PlaceDigest) -> Bool) -> [Stay] {
+        zip(marks, stays).compactMap { passes($0) ? $1 : nil }
+    }
+
+    /// Works something out from every place on a background context. The places handed over
+    /// belong to it: only plain values may come back.
+    func compute<Value>(_ work: @escaping @Sendable ([Stay]) -> Value) async -> Value? {
+        guard let container = context?.container else { return nil }
+        return await Task.detached(priority: .userInitiated) {
+            let all = (try? ModelContext(container).fetch(FetchDescriptor<Stay>(sortBy: [SortDescriptor(\.arrival, order: .reverse)]))) ?? []
+            return UncheckedBox(value: work(all))
+        }.value.value
+    }
+
+    /// The same for some of the places alone, in the order given.
+    func compute<Value>(among some: [Stay], _ work: @escaping @Sendable ([Stay]) -> Value) async -> Value? {
+        guard let container = context?.container else { return nil }
+        let ids = some.map(\.persistentModelID)
+        return await Task.detached(priority: .userInitiated) {
+            let wanted = Set(ids), order = Dictionary(ids.enumerated().map { ($1, $0) }, uniquingKeysWith: { first, _ in first })
+            let found = (try? ModelContext(container).fetch(FetchDescriptor<Stay>(predicate: #Predicate { wanted.contains($0.persistentModelID) }))) ?? []
+            return UncheckedBox(value: work(found.sorted { order[$0.persistentModelID, default: 0] < order[$1.persistentModelID, default: 0] }))
+        }.value.value
+    }
+
+    /// Some places told as a page about somewhere tells them: runs of days, and each place
+    /// with its visits. Grouped in the background, holding the app's own copies.
+    func grouped(_ some: [Stay]) async -> (stints: [CityStint], places: [PlaceVisits]) {
+        typealias Run = (city: String, code: String?, stays: [PersistentIdentifier], start: Date, end: Date)
+        typealias Place = (name: String, visits: [PersistentIdentifier])
+        let told = await compute(among: some) { stays -> (runs: [Run], places: [Place]) in
+            (CityStint.group(stays).map { ($0.city, $0.countryCode, $0.stays.map(\.persistentModelID), $0.start, $0.end) },
+             PlaceVisits.group(stays).map { ($0.name, $0.visits.map(\.persistentModelID)) })
+        }
+        guard let told else { return ([], []) }
+        let own = Dictionary(some.map { ($0.persistentModelID, $0) }, uniquingKeysWith: { first, _ in first })
+        return (told.runs.compactMap { run in
+            let stays = run.stays.compactMap { own[$0] }
+            return stays.isEmpty ? nil : CityStint(city: run.city, countryCode: run.code, stays: stays, start: run.start, end: run.end)
+        }, told.places.compactMap { place in
+            let visits = place.visits.compactMap { own[$0] }
+            return visits.isEmpty ? nil : PlaceVisits(name: place.name, visits: visits)
+        })
+    }
+
+    /// Insights worked out in the background, pointing at the app's own copies of the places.
+    func rehomed(_ world: WorldInsights) -> WorldInsights { context.map { world.rehomed(in: $0) } ?? world }
+
+    private struct UncheckedBox<Value>: @unchecked Sendable { let value: Value }
 
     func stay(_ id: PersistentIdentifier) -> Stay? { context?.model(for: id) as? Stay }
 
     /// Drops places about to be deleted, so no screen touches them before the next refresh.
     func forget(_ ids: Set<PersistentIdentifier>) {
+        shown = nil
         stays.removeAll { ids.contains($0.persistentModelID) }
+        marks.removeAll { ids.contains($0.id) }
         world.landmarks.removeAll { ids.contains($0.persistentModelID) }
         world.frequentPlaces.removeAll { ids.contains($0.representative.persistentModelID) }
         dots.removeAll { ids.contains($0.id) }
@@ -163,43 +253,97 @@ final class PlaceSummaries {
 
     /// The background half: its own context, its own copies of the places.
     private struct Computed: @unchecked Sendable {
-        var ids: [PersistentIdentifier] = []
-        var world = WorldInsights()
-        var lightUp = LightUpInsights()
-        var stamps = StampBook()
-        var milestones = MilestoneProgress()
-        var dots: [MapDot] = []
-        var foundTrips: [TripFinder.Found] = []
-        var home: HomeBase?
-        var firsts: [LifeFirst] = []
-        var extremes = LifeExtremes()
-        var portrait = TravellerPortrait()
-        var echoes: [Echo] = []
-        var unnamed = 0
+        /// Everything told from the places alone.
+        struct Places {
+            var marks: [PlaceDigest]
+            var world: WorldInsights
+            var lightUp: LightUpInsights
+            var stamps: StampBook
+            var dots: [MapDot]
+            var foundTrips: [TripFinder.Found]
+            var home: HomeBase?
+            var firsts: [LifeFirst]
+            var extremes: LifeExtremes
+            var echoes: [Echo]
+            var unnamed: Int
+        }
 
-        init(container: ModelContainer) {
+        let placesPrint: UInt64
+        let travelledPrint: UInt64
+        /// Nil when the places are as they were.
+        var places: Places?
+        /// What takes in the tracks as well; nil when neither has changed.
+        var travelled: (milestones: MilestoneProgress, portrait: TravellerPortrait)?
+
+        init(container: ModelContainer, shown: UInt64?, travelled known: UInt64?) {
             let context = ModelContext(container)
             let all = (try? context.fetch(FetchDescriptor<Stay>(sortBy: [SortDescriptor(\.arrival, order: .reverse)]))) ?? []
-            let chunks = (try? context.fetch(FetchDescriptor<TrackChunk>())) ?? []
-            ids = all.map(\.persistentModelID)
-            let pending = TagState.pending.rawValue
-            unnamed = all.count { $0.tagStateRaw == pending }
-            world = WorldInsights(stays: all)
-            lightUp = LightUpInsights(stays: all)
-            stamps = StampBook(stays: all)
-            milestones = MilestoneProgress(stays: all, movements: chunks.filter { $0.mode != .flying }.map { ($0.startDate, $0.distance) })
-            dots = MapDot.dots(for: all)
+            var tracks = FetchDescriptor<TrackChunk>()
+            tracks.propertiesToFetch = [\.startDate, \.endDate, \.distance, \.pointCount, \.modeRaw]
+            let chunks = (try? context.fetch(tracks)) ?? []
+
+            let print = PlaceSummaries.print(of: all)
+            placesPrint = print
+            var seen = RouteAtlas.Seen()
+            for chunk in chunks { seen.add(chunk) }
+            travelledPrint = print ^ (seen.sum &* 31)
+            guard print != shown || travelledPrint != known else { return }
+
+            let home = HomeBase.find(in: all)
+            travelled = (MilestoneProgress(stays: all, movements: chunks.filter { $0.mode != .flying }.map { ($0.startDate, $0.distance) }),
+                         TravellerPortrait(stays: all, chunks: chunks, home: home))
+            guard print != shown else { return }
+
             let cityNames = CityNames.canonical(for: all)
-            foundTrips = TripFinder.find(all.map {
-                TripFinder.Visit(arrival: $0.arrival, departure: $0.departure ?? $0.arrival, latitude: $0.latitude,
-                                 longitude: $0.longitude, city: CityNames.key($0).flatMap { cityNames[$0] } ?? $0.city,
-                                 countryCode: $0.countryCode)
-            })
-            home = HomeBase.find(in: all)
-            (firsts, extremes) = LifeFirsts.find(stays: all, home: home, country: stamps.home)
-            portrait = TravellerPortrait(stays: all, chunks: chunks, home: home)
-            echoes = Echoes.find(stays: all, home: home)
+            let stamps = StampBook(stays: all)
+            let life = LifeFirsts.find(stays: all, home: home, country: stamps.home)
+            let pending = TagState.pending.rawValue
+            places = Places(
+                marks: all.map { PlaceDigest($0, cityNames: cityNames) },
+                world: WorldInsights(stays: all),
+                lightUp: LightUpInsights(stays: all),
+                stamps: stamps,
+                dots: MapDot.dots(for: all),
+                foundTrips: TripFinder.find(all.map {
+                    TripFinder.Visit(arrival: $0.arrival, departure: $0.departure ?? $0.arrival, latitude: $0.latitude,
+                                     longitude: $0.longitude, city: CityNames.key($0).flatMap { cityNames[$0] } ?? $0.city,
+                                     countryCode: $0.countryCode)
+                }),
+                home: home, firsts: life.0, extremes: life.1,
+                echoes: Echoes.find(stays: all, home: home),
+                unnamed: all.count { $0.tagStateRaw == pending })
         }
+    }
+
+    /// Changes with anything the summaries are told from: the places themselves, the day it is,
+    /// the language names are in and the passport held.
+    nonisolated static func print(of stays: [Stay], now: Date = Date()) -> UInt64 {
+        var hash = StableHash()
+        hash.mix(Calendar.current.startOfDay(for: now))
+        hash.mix(TimeZone.current.identifier)
+        hash.mix(appLocale.identifier)
+        hash.mix(Nationality.code)
+        for stay in stays {
+            hash.mix(stay.id.uuidString)
+            hash.mix(stay.arrival)
+            hash.mix(stay.departure)
+            // Still there: the time spent goes on growing, told every few minutes.
+            if stay.departure == nil { hash.mix(UInt64(max(0, now.timeIntervalSinceReferenceDate) / 300)) }
+            hash.mix(stay.latitude)
+            hash.mix(stay.longitude)
+            hash.mix(stay.placeName)
+            hash.mix(stay.customName)
+            hash.mix(stay.categoryRaw)
+            hash.mix(stay.street)
+            hash.mix(stay.city)
+            hash.mix(stay.region)
+            hash.mix(stay.country)
+            hash.mix(stay.countryCode)
+            hash.mix(stay.isLandmark)
+            hash.mix(UInt64(bitPattern: Int64(stay.tagStateRaw)))
+            hash.mix(stay.sourceRaw)
+        }
+        return hash.value
     }
 }
 

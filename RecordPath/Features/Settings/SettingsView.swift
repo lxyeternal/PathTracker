@@ -38,7 +38,7 @@ struct SettingsView: View {
 
     var body: some View {
         NavigationStack {
-            CardForm(iconRows: true) {
+            CardForm(iconRows: true, isLazy: true) {
                 // What most people come here for stays on this page; what is set once or
                 // looked at rarely is a page further in.
                 accountSection

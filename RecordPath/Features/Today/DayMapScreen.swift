@@ -1,5 +1,6 @@
 import SwiftUI
 import CoreLocation
+import MapKit
 
 /// Full-screen, zoomable map of a day or trip.
 struct DayMapScreen: View {
@@ -28,9 +29,8 @@ struct DayMapScreen: View {
             GeometryReader { proxy in
                 // The map runs under the bars, but its controls and its framing of the day stay
                 // between them, not in the status bar's corner or under the summary.
-                TrackMap(chunks: chunks, stays: stays, livePoints: livePoints, pastLines: showsPast ? pastLines : [], interactive: true,
-                         showsUser: !livePoints.isEmpty, mapStyle: styleChoice.style,
-                         onSelectStay: { selectedStay = $0 }, replay: replay.clock)
+                ReplayedMap(replay: replay, chunks: chunks, stays: stays, livePoints: livePoints, pastLines: showsPast ? pastLines : [],
+                            mapStyle: styleChoice.style) { selectedStay = $0 }
                     .safeAreaPadding(.top, proxy.safeAreaInsets.top)
                     .safeAreaPadding(.bottom, proxy.safeAreaInsets.bottom)
                     .ignoresSafeArea()
@@ -77,8 +77,6 @@ struct DayMapScreen: View {
                     if !Task.isCancelled { replay.toggle() }
                 }
                 .onDisappear { replay.stop() }
-                // A tap in the hand as each place is reached.
-                .sensoryFeedback(.impact(weight: .light), trigger: reached)
                 .animation(Theme.quick, value: showsPast)
                 .sensoryFeedback(.selection, trigger: showsPast)
                 .sheet(item: $selectedStay) { StayDetailView(stay: $0) }
@@ -105,39 +103,17 @@ struct DayMapScreen: View {
             .filter { $0.mode != .flying }
     }
 
-    /// How many places the replay has got to.
-    private var reached: Int {
-        guard let clock = replay.clock else { return 0 }
-        return stays.count { $0.arrival <= clock }
-    }
-
-    /// One day says the time; a trip says which day too.
-    private func clockText(_ moment: Date) -> String {
-        let oneDay = Calendar.current.isDate(chunks.map(\.startDate).min() ?? moment, inSameDayAs: chunks.map(\.endDate).max() ?? moment)
-        return oneDay ? moment.formatted(.dateTime.hour().minute().locale(appLocale))
-                      : moment.formatted(.dateTime.month().day().hour().minute().locale(appLocale))
-    }
-
     private var summary: some View {
         VStack(spacing: 8) {
-            if replay.progress > 0 {
-                HStack(spacing: 12) {
-                    Slider(value: Binding(get: { replay.progress }, set: { replay.seek(to: $0) }))
-                        .accessibilityLabel("回放进度")
-                    Text(verbatim: clockText(replay.date(at: replay.progress)))
-                        .font(.subheadline.weight(.semibold)).monospacedDigit()
-                        .contentTransition(.numericText())
-                }
-                .padding(.leading, 18).padding(.trailing, 20)
-                .padding(.vertical, 8)
-                .glassEffect(.regular, in: .capsule)
-                .transition(.move(edge: .bottom).combined(with: .opacity))
+            if replay.isShown {
+                ReplayScrubber(replay: replay, chunks: chunks)
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
             }
             bar
         }
         .padding(.horizontal)
         .padding(.bottom, 8)
-        .animation(Theme.quick, value: replay.progress > 0)
+        .animation(Theme.quick, value: replay.isShown)
     }
 
     private var bar: some View {
@@ -194,5 +170,62 @@ struct DayMapScreen: View {
         }
         .lineLimit(1)
         .fixedSize()
+    }
+}
+
+/// The map of a day map, following the replay. On its own, so that a replay's thirty steps a
+/// second draw the map alone and not the bars and buttons around it.
+private struct ReplayedMap: View {
+    let replay: RouteReplay
+    let chunks: [TrackChunk]
+    let stays: [Stay]
+    let livePoints: [TrackPoint]
+    let pastLines: [AtlasLine]
+    let mapStyle: MapStyle
+    let onSelectStay: (Stay) -> Void
+
+    /// How many places the replay has got to.
+    private var reached: Int {
+        guard let clock = replay.clock else { return 0 }
+        return stays.count { $0.arrival <= clock }
+    }
+
+    var body: some View {
+        TrackMap(chunks: chunks, stays: stays, livePoints: livePoints, pastLines: pastLines, interactive: true,
+                 showsUser: !livePoints.isEmpty, mapStyle: mapStyle, onSelectStay: onSelectStay, replay: replay.clock)
+            // A tap in the hand as each place is reached.
+            .sensoryFeedback(.impact(weight: .light), trigger: reached)
+    }
+}
+
+/// The bar a replay is dragged along, and the moment it has reached.
+private struct ReplayScrubber: View {
+    let replay: RouteReplay
+    /// One day says the time; a trip says which day too.
+    private let oneDay: Bool
+
+    init(replay: RouteReplay, chunks: [TrackChunk]) {
+        self.replay = replay
+        let first = chunks.map(\.startDate).min(), last = chunks.map(\.endDate).max()
+        oneDay = first.flatMap { first in last.map { Calendar.current.isDate(first, inSameDayAs: $0) } } ?? true
+    }
+
+    private var clockText: String {
+        let moment = replay.date(at: replay.progress)
+        return oneDay ? moment.formatted(.dateTime.hour().minute().locale(appLocale))
+                      : moment.formatted(.dateTime.month().day().hour().minute().locale(appLocale))
+    }
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Slider(value: Binding(get: { replay.progress }, set: { replay.seek(to: $0) }))
+                .accessibilityLabel("回放进度")
+            Text(verbatim: clockText)
+                .font(.subheadline.weight(.semibold)).monospacedDigit()
+                .contentTransition(.numericText())
+        }
+        .padding(.leading, 18).padding(.trailing, 20)
+        .padding(.vertical, 8)
+        .glassEffect(.regular, in: .capsule)
     }
 }

@@ -29,7 +29,8 @@ struct HomeBase: Sendable {
             let duration = min(stay.duration, 3 * 86_400)
             time[key] = ((time[key]?.0 ?? 0) + duration, time[key]?.1 ?? stay)
         }
-        guard let best = time.values.max(by: { $0.0 < $1.0 })?.1 else { return nil }
+        // Two places with as much time: always the same one of them.
+        guard let best = time.max(by: { ($0.value.0, $0.key) < ($1.value.0, $1.key) })?.value.1 else { return nil }
         return HomeBase(latitude: best.latitude, longitude: best.longitude, countryCode: best.countryCode, city: best.city)
     }
 }

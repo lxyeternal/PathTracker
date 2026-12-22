@@ -51,6 +51,8 @@ struct FootprintGlobe: View {
     /// What each light had gathered by the end of each year, and the grid the lights are on.
     @State private var timeline = GlobeYears.empty
     @State private var lightSize = 1.2
+    /// The places the lights were last worked out for.
+    @State private var litFor = ""
     /// The city flown to, its card raised.
     @State private var chosen: CitySummary?
     @State private var chosenLight: Int64?
@@ -101,8 +103,14 @@ struct FootprintGlobe: View {
     }
 
     private static func layout(for dots: [MapDot]) -> (size: Double, lights: [GlobeLight]) {
-        GlobeLight.layout(dots.map { ($0.coordinate, $0.visits) }, cell: 1.2, limit: 140)
+        // Asked again each time the page around the globe is drawn, nearly always for the same places.
+        let signature = signature(of: dots)
+        if let laidOut, laidOut.signature == signature { return laidOut.layout }
+        let layout = GlobeLight.layout(dots.map { ($0.coordinate, $0.visits) }, cell: 1.2, limit: 140)
+        laidOut = (signature, layout)
+        return layout
     }
+    private static var laidOut: (signature: Int, layout: (size: Double, lights: [GlobeLight]))?
 
     /// The most any light has now: the top of every year's scale, so a place brightens as the
     /// years add visits to it.
@@ -122,7 +130,10 @@ struct FootprintGlobe: View {
     }
 
     /// Changes whenever a place is added or visited again.
-    private var placesSignature: Int { dots.reduce(dots.count) { $0 &+ $1.visits } }
+    private var placesSignature: Int { Self.signature(of: dots) }
+    private static func signature(of dots: [MapDot]) -> Int {
+        dots.reduce(dots.count) { $0 &+ $1.visits &* (Int($1.coordinate.latitude * 1_000) &* 31 &+ Int($1.coordinate.longitude * 1_000)) &+ $1.visits }
+    }
 
     /// Lines from home to the cities you've travelled to, like routes on an airline's map.
     private var routes: [[CLLocationCoordinate2D]] {
@@ -240,11 +251,15 @@ struct FootprintGlobe: View {
 
     /// The lights for the places as they are, and how each stood at the end of every year.
     private func relight() {
+        // The task runs again whenever the tab comes back, mostly for the places already lit.
+        let places = "\(placesSignature)-\(PlaceSummaries.shared.revision)"
+        guard litFor != places else { return }
+        litFor = places
         let layout = Self.layout(for: dots)
         lights = layout.lights
         lightSize = layout.size
-        let places = PlaceSummaries.shared.stays.map { (coordinate: $0.coordinate.onMap, date: $0.arrival) }
-        timeline = GlobeYears(places: places, lights: layout.lights, size: layout.size)
+        let visits = PlaceSummaries.shared.marks.map { (coordinate: $0.coordinate.onMap, date: $0.arrival) }
+        timeline = GlobeYears(places: visits, lights: layout.lights, size: layout.size)
         onYears(timeline)
     }
 
@@ -418,11 +433,7 @@ private struct GlobeCityCard: View {
 
     /// The city's days, counted as its page counts them.
     private func load() {
-        let stays = PlaceSummaries.shared.stays
-        let names = CityNames.canonical(for: stays)
-        let mine = stays.filter { stay in
-            stay.countryCode == city.countryCode && CityNames.key(stay).flatMap { names[$0] } == city.name
-        }
+        let mine = PlaceSummaries.shared.marks.filter { $0.countryCode == city.countryCode && $0.city == city.name }
         let calendar = Calendar.current
         days = Set(mine.flatMap { calendar.days(in: DateInterval(start: $0.arrival, end: max($0.departure ?? Date(), $0.arrival))) }).count
         first = mine.map(\.arrival).min()
@@ -774,7 +785,7 @@ struct FootprintCollections: View {
             NavigationLink(value: BlindBoxRoute()) { blindBoxRow }
         }
         .buttonStyle(PressableStyle())
-        .task(id: summaries.revision) { await mustSee.update(from: summaries.stays) }
+        .task(id: summaries.revision) { await mustSee.update() }
     }
 
     /// The two lists side by side, a hundred places each: China and the world are two goals,

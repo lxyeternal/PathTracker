@@ -44,7 +44,6 @@ struct RoutePlace: Identifiable, Hashable {
     }
 
     /// Every place there are visits in, the most lived-in first.
-    @MainActor
     static func all(from stays: [Stay], now: Date = .now, calendar: Calendar = .current) -> [RoutePlace] {
         struct Draft { var level: Level; var name: String; var days: Set<Date> = []; var coordinates: [CLLocationCoordinate2D] = [] }
         var drafts: [String: Draft] = [:]

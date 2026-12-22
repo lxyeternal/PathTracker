@@ -1,4 +1,5 @@
 import SwiftUI
+import SwiftData
 
 /// A province opened from the light-up map: where you went in it at night, how much of your
 /// time it holds, its cities and sights, and every visit as runs of days, the same way a
@@ -62,22 +63,27 @@ struct ProvinceDetailView: View {
         .nightDetailPage(title: province.name)
         .navigationDestination(item: $openedPlace) { PlaceVisitsView(place: $0) }
         .navigationDestination(item: $openedCity) { CityDetailView(route: $0) }
-        .task(id: summaries.revision) { load() }
+        .task(id: summaries.revision) { await load() }
     }
 
-    private func load() {
-        let mine = summaries.stays.filter {
-            Province.containing(countryCode: $0.countryCode, region: $0.region, city: $0.city) == province
-        }
+    private func load() async {
+        let mine = summaries.stays { $0.provinceID == province.id }
         stays = mine
-        stints = CityStint.group(mine)
         // The cities as the rest of Places names them, most days first.
-        let names = CityNames.canonical(for: summaries.stays)
-        let here = Set(mine.compactMap { stay in CityNames.key(stay).flatMap { names[$0] }.map { "\(stay.countryCode ?? "")|\($0)" } })
+        let here = Set(summaries.marks.filter { $0.provinceID == province.id }.compactMap { mark in
+            mark.city.map { "\(mark.countryCode ?? "")|\($0)" }
+        })
         cities = summaries.world.cities.filter { here.contains("\($0.countryCode)|\($0.name)") }
-        var seen = Set<String>()
-        landmarks = mine.sorted { $0.arrival > $1.arrival }.filter { $0.isLandmark && seen.insert($0.displayName).inserted }
-        places = Set(mine.map(\.displayName)).count
+        let told = await summaries.compute(among: mine) { stays -> (places: Int, sights: [PersistentIdentifier]) in
+            var seen = Set<String>()
+            let sights = stays.sorted { $0.arrival > $1.arrival }.filter { $0.isLandmark && seen.insert($0.displayName).inserted }
+            return (Set(stays.map(\.displayName)).count, sights.map(\.persistentModelID))
+        }
+        guard !Task.isCancelled else { return }
+        landmarks = (told?.sights ?? []).compactMap { summaries.stay($0) }
+        places = told?.places ?? 0
+        let runs = await summaries.grouped(mine).stints
+        if !Task.isCancelled { stints = runs }
     }
 
     /// The country it is in, behind its flag.

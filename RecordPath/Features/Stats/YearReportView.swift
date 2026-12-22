@@ -10,7 +10,8 @@ struct YearReportView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var context
     @Environment(ActivityProvider.self) private var activityProvider
-    @Query(sort: \Stay.arrival) private var stays: [Stay]
+    /// The years with something in them, newest first, read in the background.
+    @State private var years: [Int] = []
 
     @State private var year = Calendar.current.component(.year, from: Date())
     /// Whether `year` has been moved to the latest one with something in it.
@@ -18,6 +19,10 @@ struct YearReportView: View {
     @State private var data: StoryData?
     @State private var page = 0
     @State private var shareCards: [ShareImage] = []
+    /// How far the story has come: 1 once it can be read, 2 with its pictures in.
+    @State private var stage = 0
+    /// The stage the share cards were drawn at.
+    @State private var cardsStage = 0
 
     struct StoryData {
         var report: YearReport
@@ -69,12 +74,19 @@ struct YearReportView: View {
         .task(id: year) {
             if !choseYear {
                 choseYear = true
-                let initial = Self.defaultYear(among: YearReport.years(in: stays))
+                let container = context.container
+                years = await Task.detached(priority: .userInitiated) {
+                    var arrivals = FetchDescriptor<Stay>()
+                    arrivals.propertiesToFetch = [\.arrival]
+                    return YearReport.years(in: (try? ModelContext(container).fetch(arrivals)) ?? [])
+                }.value
+                let initial = Self.defaultYear(among: years)
                 // Changing the year starts this task again for it.
                 if initial != year { year = initial; return }
             }
             await load()
         }
+        .task(id: [page, stage]) { await drawShareCards() }
         .sensoryFeedback(.selection, trigger: page)
     }
 
@@ -109,7 +121,7 @@ struct YearReportView: View {
 
     /// The years with something in them, and the one showing.
     private var pickableYears: [Int] {
-        Array(Set(YearReport.years(in: stays) + [year])).sorted(by: >)
+        Array(Set(years + [year])).sorted(by: >)
     }
 
     @ViewBuilder private var yearPicker: some View {
@@ -158,93 +170,134 @@ struct YearReportView: View {
     private func load() async {
         data = nil
         page = 0
+        shareCards = []
+        stage = 0
+        cardsStage = 0
         let calendar = Calendar.current
         guard let start = calendar.date(from: DateComponents(year: year, month: 1, day: 1)),
               let end = calendar.date(byAdding: .year, value: 1, to: start) else { return }
-        let chunks = (try? context.fetch(FetchDescriptor<TrackChunk>(predicate: #Predicate { $0.startDate >= start && $0.startDate < end },
-                                                                      sortBy: [SortDescriptor(\.startDate)]))) ?? []
-        let movements = chunks.map { YearReport.Movement(start: $0.startDate, distance: $0.distance, mode: $0.mode) }
         let days = min(calendar.dateComponents([.day], from: start, to: min(end, Date())).day ?? 0, 366) + 1
         let steps = await activityProvider.activity(from: start, days: days)
-        let report = await buildReport(year: year, movements: movements, steps: steps)
+        let work = await gather(year: year, start: start, end: end, steps: steps)
         guard !Task.isCancelled else { return }
-
-        let ground = chunks.filter { $0.mode != .flying }
-        let routes = Self.homeArea(ground).map { RouteImage.Line(coordinates: $0.points.simplified(tolerance: 40).map(\.coordinate), color: $0.mode.color) }
-        var longest: [RouteImage.Line] = []
-        if let day = report.longestDay?.date {
-            longest = ground.filter { calendar.isDate($0.startDate, inSameDayAs: day) }
-                .map { RouteImage.Line(coordinates: $0.points.simplified(tolerance: 15).map(\.coordinate), color: $0.mode.color) }
-        }
         let photos = ((try? context.fetch(FetchDescriptor<TripPhoto>(predicate: #Predicate { $0.takenAt >= start && $0.takenAt < end },
                                                                      sortBy: [SortDescriptor(\.takenAt)]))) ?? [])
-        let lightUp = LightUpInsights(stays: stays.filter { $0.arrival >= start && $0.arrival < end })
-        let story = StoryData(report: report, routes: routes, longestDayRoutes: longest, photos: photos, lightUp: lightUp)
+        let report = work.report
+        let story = StoryData(report: report, routes: work.routes, longestDayRoutes: work.longest, photos: photos, lightUp: work.lightUp)
         withAnimation(.smooth) { data = story }
-        shareCards = render(story)
+        stage = 1
 
-        let yearStays = stays.filter { $0.arrival >= start && $0.arrival < end }
-        let cities = CityGlow.glows(for: yearStays)
+        // The words are up; the pictures follow, the cover's first.
         let size = UIScreen.main.bounds.size
-        if let cover = await YearCover.render(cities: cities, routes: routes, size: size), data?.report.year == year {
+        if let cover = await YearCover.render(cities: work.cities, routes: work.routes, size: size), data?.report.year == year {
             withAnimation(.easeOut(duration: 0.8)) { data?.cover = cover }
-            if let data { shareCards = render(data) }
         }
-        await loadPictures(yearStays: yearStays, interval: DateInterval(start: start, end: min(end, Date())),
-                           longest: longest, report: report, size: size)
-        await loadShareMaps(report: report, routes: routes)
-        if let data, data.report.year == year { shareCards = render(data) }
+        await loadPictures(countries: work.countries, interval: DateInterval(start: start, end: min(end, Date())),
+                           longest: work.longest, report: report, size: size)
+        await loadShareMaps(report: report, routes: work.routes)
+        if data?.report.year == year, !Task.isCancelled { stage = 2 }
     }
 
-    /// Works the report out on a background context, so years with thousands of places don't
-    /// hold up the screen; the two places it picks are looked up again here by id.
-    private func buildReport(year: Int, movements: [YearReport.Movement], steps: [DailyActivity]) async -> YearReport {
-        struct Box: @unchecked Sendable { var report: YearReport; var favorite: PersistentIdentifier?; var farthest: PersistentIdentifier? }
-        struct Input: @unchecked Sendable { let movements: [YearReport.Movement]; let steps: [DailyActivity] }
+    /// The cards to share are full-size pictures only the last page shows, and drawing them
+    /// holds up the screen: they are drawn one at a time as that page comes near.
+    private func drawShareCards() async {
+        guard let data, stage > cardsStage else { return }
+        let last = storyPages(data).count - 1
+        guard page >= last - 2 else { return }
+        if page < last {
+            // Not while the page is still turning, and not before the pictures are in.
+            guard stage == 2 else { return }
+            try? await Task.sleep(for: .seconds(1.2))
+        }
+        let drawing = stage
+        var cards: [ShareImage] = []
+        for draw in cardDrawings(data) {
+            guard !Task.isCancelled else { return }
+            if let card = draw() { cards.append(card) }
+            try? await Task.sleep(for: .milliseconds(40))
+        }
+        guard !Task.isCancelled else { return }
+        shareCards = cards
+        cardsStage = drawing
+    }
+
+    /// What a year's story is told from.
+    private struct Gathered: @unchecked Sendable {
+        var report: YearReport
+        var routes: [RouteImage.Line] = []
+        var longest: [RouteImage.Line] = []
+        var lightUp = LightUpInsights()
+        var cities: [CityGlow] = []
+        /// Each country with the middle of its visits, the most visited first.
+        var countries: [CountryPin] = []
+    }
+
+    struct CountryPin { let code: String; let center: CLLocationCoordinate2D; let visits: Int }
+
+    /// Reads the year and works the report out on a background context, so years with thousands
+    /// of places don't hold up the screen; the two places it picks are looked up again here by id.
+    private func gather(year: Int, start: Date, end: Date, steps: [DailyActivity]) async -> Gathered {
+        struct Box: @unchecked Sendable { var work: Gathered; var favorite: PersistentIdentifier?; var farthest: PersistentIdentifier? }
+        struct Input: @unchecked Sendable { let steps: [DailyActivity] }
         let container = context.container
-        let input = Input(movements: movements, steps: steps)
+        let input = Input(steps: steps)
         let box = await Task.detached(priority: .userInitiated) { () -> Box in
+            let calendar = Calendar.current
             let background = ModelContext(container)
+            let chunks = (try? background.fetch(FetchDescriptor<TrackChunk>(predicate: #Predicate { $0.startDate >= start && $0.startDate < end },
+                                                                             sortBy: [SortDescriptor(\.startDate)]))) ?? []
             let stays = (try? background.fetch(FetchDescriptor<Stay>(sortBy: [SortDescriptor(\.arrival)]))) ?? []
             let trips = (try? background.fetch(FetchDescriptor<Trip>())) ?? []
-            var report = YearReport.make(year: year, stays: stays, movements: input.movements, steps: input.steps, trips: trips)
+            let movements = chunks.map { YearReport.Movement(start: $0.startDate, distance: $0.distance, mode: $0.mode) }
+            var report = YearReport.make(year: year, stays: stays, movements: movements, steps: input.steps, trips: trips)
             let favorite = report.favoritePlace?.stay?.persistentModelID, farthest = report.farthestPlace?.stay?.persistentModelID
             report.favoritePlace?.stay = nil
             report.farthestPlace?.stay = nil
-            return Box(report: report, favorite: favorite, farthest: farthest)
+
+            var work = Gathered(report: report)
+            let ground = chunks.filter { $0.mode != .flying }
+            work.routes = Self.homeArea(ground).map { RouteImage.Line(coordinates: $0.points.simplified(tolerance: 40).map(\.coordinate), color: $0.mode.color) }
+            if let day = report.longestDay?.date {
+                work.longest = ground.filter { calendar.isDate($0.startDate, inSameDayAs: day) }
+                    .map { RouteImage.Line(coordinates: $0.points.simplified(tolerance: 15).map(\.coordinate), color: $0.mode.color) }
+            }
+            let yearStays = stays.filter { $0.arrival >= start && $0.arrival < end }
+            work.lightUp = LightUpInsights(stays: yearStays)
+            work.cities = CityGlow.glows(for: yearStays)
+            work.countries = Dictionary(grouping: yearStays.filter { $0.countryCode != nil }, by: { $0.countryCode! }).map { code, stays in
+                CountryPin(code: code, center: CLLocationCoordinate2D(latitude: stays.map(\.latitude).reduce(0, +) / Double(stays.count),
+                                                                      longitude: stays.map(\.longitude).reduce(0, +) / Double(stays.count)),
+                           visits: stays.count)
+            }
+            .sorted { $0.visits > $1.visits }
+            return Box(work: work, favorite: favorite, farthest: farthest)
         }.value
-        var report = box.report
-        report.favoritePlace?.stay = box.favorite.flatMap { context.model(for: $0) as? Stay }
-        report.farthestPlace?.stay = box.farthest.flatMap { context.model(for: $0) as? Stay }
-        return report
+        var work = box.work
+        work.report.favoritePlace?.stay = box.favorite.flatMap { context.model(for: $0) as? Stay }
+        work.report.farthestPlace?.stay = box.farthest.flatMap { context.model(for: $0) as? Stay }
+        return work
     }
 
     /// The pictures behind the later pages: countries pinned on a map, the longest day's
     /// route on its streets, and the year's photos from the library.
-    private func loadPictures(yearStays: [Stay], interval: DateInterval, longest: [RouteImage.Line], report: YearReport, size: CGSize) async {
+    private func loadPictures(countries: [CountryPin], interval: DateInterval, longest: [RouteImage.Line], report: YearReport, size: CGSize) async {
         let year = self.year
         // A pin per country, where most of its visits were.
-        let byCountry = Dictionary(grouping: yearStays.filter { $0.countryCode != nil }, by: { $0.countryCode! })
-        let pins = byCountry.map { code, stays -> (String, CLLocationCoordinate2D) in
-            let lat = stays.map(\.latitude).reduce(0, +) / Double(stays.count)
-            let lon = stays.map(\.longitude).reduce(0, +) / Double(stays.count)
-            return (code, CLLocationCoordinate2D(latitude: lat, longitude: lon))
-        }
-        .sorted { (byCountry[$0.0]?.count ?? 0) > (byCountry[$1.0]?.count ?? 0) }
         // The map shows the part of the world with the most of them; the rest are named below it.
-        func place(_ c: CLLocationCoordinate2D) -> CLLocation { CLLocation(latitude: c.latitude, longitude: c.longitude) }
-        let anchor = pins.max { a, b in
-            func weight(_ p: (String, CLLocationCoordinate2D)) -> Int {
-                pins.filter { place($0.1).distance(from: place(p.1)) < 3_500_000 }.reduce(0) { $0 + (byCountry[$1.0]?.count ?? 0) }
-            }
+        func near(_ a: CountryPin, _ b: CountryPin) -> Bool {
+            CLLocation(latitude: a.center.latitude, longitude: a.center.longitude)
+                .distance(from: CLLocation(latitude: b.center.latitude, longitude: b.center.longitude)) < 3_500_000
+        }
+        let anchor = countries.max { a, b in
+            func weight(_ pin: CountryPin) -> Int { countries.filter { near($0, pin) }.reduce(0) { $0 + $1.visits } }
             return weight(a) < weight(b)
         }
-        let framed = anchor.map { a in pins.filter { place($0.1).distance(from: place(a.1)) < 3_500_000 } } ?? []
-        if let region = MapBackdrop.region(around: framed.map(\.1), size: size, minimumSpan: 8, lift: 0.12),
-           let map = await MapBackdrop.render(region: region, size: size, pins: framed.map(\.1)), data?.report.year == year {
+        let framed = anchor.map { a in countries.filter { near($0, a) } } ?? []
+        if let region = MapBackdrop.region(around: framed.map(\.center), size: size, minimumSpan: 8, lift: 0.12),
+           let map = await MapBackdrop.render(region: region, size: size, pins: framed.map(\.center)), data?.report.year == year {
             data?.placesMap = map
-            data?.placesPins = framed.map(\.0)
-            data?.placesElsewhere = pins.map(\.0).filter { !data!.placesPins.contains($0) }
+            data?.placesPins = framed.map(\.code)
+            data?.placesElsewhere = countries.map(\.code).filter { !data!.placesPins.contains($0) }
         }
         let dayLines = longest.map(\.coordinates).filter { $0.count > 1 }
         if let region = MapBackdrop.region(around: dayLines.flatMap { $0 }, size: size, minimumSpan: 0.02),
@@ -252,7 +305,7 @@ struct YearReportView: View {
             data?.dayMap = map
         }
         guard DayPhotos.canRead else { return }
-        let all = DayPhotos.assets(in: interval)
+        let all = await Task.detached(priority: .userInitiated) { DayPhotos.assets(in: interval) }.value
         // The nine best of the year, in the order they were taken.
         let picked = await PhotoCurator.rank(all, limit: 60).prefix(9)
             .sorted { ($0.creationDate ?? .distantPast) < ($1.creationDate ?? .distantPast) }
@@ -280,7 +333,7 @@ struct YearReportView: View {
 
     /// The routes around where most of the year was spent, so the cover shows a web of
     /// streets rather than a few specks spread over a continent.
-    private static func homeArea(_ chunks: [TrackChunk]) -> [TrackChunk] {
+    nonisolated private static func homeArea(_ chunks: [TrackChunk]) -> [TrackChunk] {
         guard chunks.count > 2 else { return chunks }
         let lats = chunks.map { ($0.minLatitude + $0.maxLatitude) / 2 }.sorted()
         let lons = chunks.map { ($0.minLongitude + $0.maxLongitude) / 2 }.sorted()
@@ -292,19 +345,16 @@ struct YearReportView: View {
         return near.isEmpty ? chunks : near
     }
 
-    /// The cards the last page offers, each drawn at the size it's shared at.
+    /// The cards the last page offers, each drawn at the size it's shared at when called.
     @MainActor
-    private func render(_ data: StoryData) -> [ShareImage] {
-        func image(_ card: some View) -> UIImage? {
-            let renderer = ImageRenderer(content: card.frame(width: 390, height: 640).environment(\.locale, appLocale))
+    private func cardDrawings(_ data: StoryData) -> [() -> ShareImage?] {
+        func card(_ id: String, _ title: String, _ content: some View) -> ShareImage? {
+            let renderer = ImageRenderer(content: content.frame(width: 390, height: 640).environment(\.locale, appLocale))
             renderer.scale = 3
-            return renderer.uiImage
+            return renderer.uiImage.map { ShareImage(id: id, title: title, image: $0) }
         }
         let r = data.report
-        var cards: [ShareImage] = []
-        if let poster = image(YearPoster(data: data)) {
-            cards.append(ShareImage(id: "poster", title: String(localized: "年度海报", bundle: .appLanguage), image: poster))
-        }
+        var cards: [() -> ShareImage?] = [{ card("poster", String(localized: "年度海报", bundle: .appLanguage), YearPoster(data: data)) }]
         let stamps = StoryPassportPage(year: r.year, isActive: false).stamps
         if !stamps.isEmpty {
             // The year's own passport: its countries on the atlas, its stamps on the page. City
@@ -314,16 +364,15 @@ struct YearReportView: View {
             book.countries = Set(r.countries)
             book.passport = book.passport.filter { calendar.component(.year, from: $0.date) == r.year }
             let pressed = Array(stamps.prefix(PassportBook.perPage))
-            for stamp in pressed { _ = StampRoute.load(stamp, context: context) }
-            if let passport = image(YearPassportCard(year: r.year, book: book, stamps: pressed, theme: PassportStyle.shared.theme)) {
-                cards.append(ShareImage(id: "passport", title: String(localized: "护照", bundle: .appLanguage), image: passport))
-            }
+            for stamp in pressed { cards.append { _ = StampRoute.load(stamp, context: context); return nil } }
+            cards.append { card("passport", String(localized: "护照", bundle: .appLanguage),
+                                YearPassportCard(year: r.year, book: book, stamps: pressed, theme: PassportStyle.shared.theme)) }
         }
-        if data.routes.flatMap(\.coordinates).count > 40, let routes = image(YearRoutesCard(report: r, routes: data.routes, map: data.routesMap)) {
-            cards.append(ShareImage(id: "routes", title: String(localized: "路线", bundle: .appLanguage), image: routes))
+        if data.routes.flatMap(\.coordinates).count > 40 {
+            cards.append { card("routes", String(localized: "路线", bundle: .appLanguage), YearRoutesCard(report: r, routes: data.routes, map: data.routesMap)) }
         }
-        if !r.cities.isEmpty, let places = image(YearPlacesCard(report: r, backdrop: data.placesMap)) {
-            cards.append(ShareImage(id: "places", title: String(localized: "地点", bundle: .appLanguage), image: places))
+        if !r.cities.isEmpty {
+            cards.append { card("places", String(localized: "地点", bundle: .appLanguage), YearPlacesCard(report: r, backdrop: data.placesMap)) }
         }
         return cards
     }
@@ -788,6 +837,13 @@ enum YearCover {
         options.preferredConfiguration = configuration
         guard let snapshot = try? await MKMapSnapshotter(options: options).start() else { return nil }
 
+        // A year of glowing roads takes a while to paint: not on the main thread.
+        struct Scene: @unchecked Sendable { let snapshot: MKMapSnapshotter.Snapshot; let cities: [CityGlow]; let routes: [RouteImage.Line] }
+        let scene = Scene(snapshot: snapshot, cities: cities, routes: routes)
+        return await Task.detached(priority: .userInitiated) { paint(scene.cities, scene.routes, on: scene.snapshot, size: size) }.value
+    }
+
+    private static func paint(_ cities: [CityGlow], _ routes: [RouteImage.Line], on snapshot: MKMapSnapshotter.Snapshot, size: CGSize) -> UIImage {
         let maxDays = Double(cities.map(\.days).max() ?? 1)
         return UIGraphicsImageRenderer(size: size).image { renderer in
             snapshot.image.draw(at: .zero)

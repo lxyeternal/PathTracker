@@ -58,28 +58,31 @@ struct CityDetailView: View {
         .nightDetailPage(title: route.name)
         .navigationDestination(item: $opened) { PlaceVisitsView(place: $0) }
         .sheet(item: $openedVisit) { StayDetailView(stay: $0) }
-        .task(id: summaries.revision) { load() }
+        .task(id: summaries.revision) { await load() }
         .task(id: route.key) {
             // Spots known only by the city get the street or place they were at.
             try? await Task.sleep(for: .milliseconds(600))
+            while !loaded, !Task.isCancelled { try? await Task.sleep(for: .milliseconds(200)) }
             let unnamed = places.filter { Self.isOnlyTheCity($0, city: route.name) && !$0.latest.isLandmark }
             if !unnamed.isEmpty { await tagger?.nameSpots(unnamed.map(\.visits)) }
         }
     }
 
-    private func load() {
-        let names = CityNames.canonical(for: summaries.stays)
-        let mine = summaries.stays.filter { stay in
-            CityNames.key(stay).flatMap { names[$0] } == route.name && route.key.hasPrefix("\(stay.countryCode ?? "")|")
+    private func load() async {
+        let mine = summaries.stays { $0.city == route.name && route.key.hasPrefix("\($0.countryCode ?? "")|") }
+        let grouped = await PlaceSummaries.shared.grouped(mine)
+        let calendar = Calendar.current
+        let counted = await PlaceSummaries.shared.compute(among: mine) { stays in
+            Set(stays.flatMap { calendar.days(in: DateInterval(start: $0.arrival, end: max($0.departure ?? Date(), $0.arrival))) }).count
         }
+        guard !Task.isCancelled else { return }
         stays = mine
         // Most visited first; among equals, the latest.
-        places = PlaceVisits.group(mine).sorted {
+        places = grouped.places.sorted {
             $0.visits.count != $1.visits.count ? $0.visits.count > $1.visits.count : $0.latest.arrival > $1.latest.arrival
         }
-        stints = CityStint.group(mine)
-        let calendar = Calendar.current
-        days = Set(mine.flatMap { calendar.days(in: DateInterval(start: $0.arrival, end: max($0.departure ?? Date(), $0.arrival))) }).count
+        stints = grouped.stints
+        days = counted ?? 0
         loaded = true
     }
 

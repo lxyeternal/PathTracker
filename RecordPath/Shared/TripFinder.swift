@@ -82,9 +82,9 @@ enum TripFinder {
             // A day out nearby isn't a trip; a day somewhere far is.
             guard run.count >= 2 || farthest > 300_000 else { return }
             let cities = Dictionary(grouping: members.compactMap(\.city), by: { $0 })
-                .sorted { $0.value.count > $1.value.count }.map(\.key)
+                .sorted { ($1.value.count, $0.key) < ($0.value.count, $1.key) }.map(\.key)
             let countries = Dictionary(grouping: members.compactMap(\.countryCode), by: { $0 })
-                .sorted { $0.value.count > $1.value.count }.map(\.key)
+                .sorted { ($1.value.count, $0.key) < ($0.value.count, $1.key) }.map(\.key)
             let lat = members.map(\.latitude).reduce(0, +) / Double(members.count)
             let lon = members.map(\.longitude).reduce(0, +) / Double(members.count)
             let end = calendar.date(byAdding: .day, value: 1, to: last) ?? last
@@ -133,7 +133,10 @@ enum TripFinder {
             cells[year, default: [:]][key] = cell
         }
         return cells.compactMapValues { yearCells in
-            guard let best = yearCells.values.max(by: { $0.days.count < $1.days.count }), best.days.count >= 5 else { return nil }
+            // Two with as many days: the one with more visits, then the one further north, so the
+            // same history always gives the same trips.
+            guard let best = yearCells.values.max(by: { ($0.days.count, $0.count, $0.lat) < ($1.days.count, $1.count, $1.lat) }),
+                  best.days.count >= 5 else { return nil }
             return CLLocation(latitude: best.lat / Double(best.count), longitude: best.lon / Double(best.count))
         }
     }

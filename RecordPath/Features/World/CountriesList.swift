@@ -56,7 +56,8 @@ extension Continent {
     /// "全部" and each continent with somewhere visited in it, the most visited first.
     static func options(for countries: [CountrySummary]) -> [FilterChips<String>.Option] {
         let counts = Dictionary(grouping: countries.compactMap { of($0.code) }, by: \.id).mapValues(\.count)
-        let continents = all.filter { counts[$0.id] != nil }.sorted { counts[$0.id]! > counts[$1.id]! }
+        let continents = all.filter { counts[$0.id] != nil }.enumerated()
+            .sorted { (counts[$1.element.id]!, $0.offset) < (counts[$0.element.id]!, $1.offset) }.map(\.element)
         return [FilterChips<String>.Option(value: "", title: String(localized: "全部", bundle: .appLanguage), count: countries.count)]
             + continents.map { FilterChips<String>.Option(value: $0.id, title: $0.name, count: counts[$0.id]!) }
     }
@@ -128,7 +129,11 @@ struct CountriesListView: View {
         guard continent.isEmpty, search.isEmpty else { return [(nil, shown)] }
         let grouped = Dictionary(grouping: shown) { Continent.of($0.code)?.id ?? "" }
         return grouped.map { key, countries in (Continent.all.first { $0.id == key }, countries) }
-            .sorted { $0.countries.count > $1.countries.count }
+            .sorted {
+                // As many countries in each: in the order the continents are listed.
+                func place(_ continent: Continent?) -> Int { Continent.all.firstIndex { $0.id == continent?.id } ?? .max }
+                return ($1.countries.count, place($0.continent)) < ($0.countries.count, place($1.continent))
+            }
     }
 
     var body: some View {

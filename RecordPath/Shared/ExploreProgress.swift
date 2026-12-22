@@ -75,7 +75,6 @@ struct ExploreProgress: Equatable {
     }
 
     /// Everything travelled, and the part of it on the ground in China.
-    @MainActor
     static func distances(lines: [AtlasLine], stays: [Stay]) -> [Scope: Double] {
         let china = RoutePlace.all(from: stays).filter { place in
             place.level == .country && chinaCodes.contains { place.id == "country|\($0)" }
@@ -93,7 +92,6 @@ struct ExploreProgress: Equatable {
     }
 
     /// The distances as they stood at the end of each of `years`: only what was travelled by then.
-    @MainActor
     static func distances(lines: [AtlasLine], stays: [Stay], years: [Int], calendar: Calendar = .current) -> [Int: [Scope: Double]] {
         let china = RoutePlace.all(from: stays).filter { place in
             place.level == .country && chinaCodes.contains { place.id == "country|\($0)" }

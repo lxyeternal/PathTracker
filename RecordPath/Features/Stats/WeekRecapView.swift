@@ -48,8 +48,11 @@ struct WeeksView: View {
         .solidBarWhenScrolled()
         .task(id: "\(summaries.revision)-\(atlas.lines.count)") {
             await atlas.load()
-            let stays = summaries.stays, lines = atlas.lines
-            recaps = WeekRecap.weeks(stays: stays, lines: lines).map { WeekRecap.make(week: $0, stays: stays, lines: lines) }
+            let lines = atlas.lines
+            let made = await summaries.compute { stays in
+                WeekRecap.weeks(stays: stays, lines: lines).map { WeekRecap.make(week: $0, stays: stays, lines: lines) }
+            }
+            if let made, !Task.isCancelled { recaps = made }
         }
     }
 }
@@ -248,7 +251,9 @@ struct WeekRecapView: View {
         .fullScreenCover(isPresented: $showingMap) { RouteAtlasScreen(span: .custom(week)) }
         .task(id: "\(summaries.revision)-\(atlas.lines.count)") {
             await atlas.load()
-            recap = WeekRecap.make(week: week, stays: summaries.stays, lines: atlas.lines)
+            let lines = atlas.lines, week = week
+            let made = await summaries.compute { WeekRecap.make(week: week, stays: $0, lines: lines) }
+            if let made, !Task.isCancelled { recap = made }
         }
         .task {
             steps = await activityProvider.activity(from: week.start, days: 7).reduce(0) { $0 + $1.steps }

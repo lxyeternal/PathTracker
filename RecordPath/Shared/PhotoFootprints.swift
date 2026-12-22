@@ -177,9 +177,14 @@ enum PhotoFootprints {
     @MainActor
     static func importLibrary(into context: ModelContext, progress: @escaping @Sendable (Int, Int) -> Void,
                               adding: @escaping @MainActor (Int, Int) -> Void = { _, _ in }) async -> Summary {
-        let existing = (try? context.fetch(FetchDescriptor<Stay>())) ?? []
-        let snapshot = existing.map { (Known(arrival: $0.arrival, departure: max($0.departure ?? Date(), $0.arrival),
-                                             latitude: $0.latitude, longitude: $0.longitude), $0.isFromPhotos) }
+        // Read in the background from what is saved, so save first.
+        try? context.save()
+        let container = context.container
+        let snapshot = await Task.detached(priority: .userInitiated) {
+            ((try? ModelContext(container).fetch(FetchDescriptor<Stay>())) ?? []).map {
+                (Known(arrival: $0.arrival, departure: max($0.departure ?? Date(), $0.arrival), latitude: $0.latitude, longitude: $0.longitude), $0.isFromPhotos)
+            }
+        }.value
         let recorded = snapshot.filter { !$0.1 }.map(\.0)
         // Visits deleted by hand count as imported, so scanning again doesn't bring them back.
         let imported = snapshot.filter(\.1).map(\.0) + DeletedPhotoVisits.all
@@ -203,8 +208,9 @@ enum PhotoFootprints {
             if index % 250 == 249 {
                 try? context.save()
                 adding(index + 1, fresh.count)
-                await Task.yield()
             }
+            // A breath every few, so the screen goes on moving while thousands come in.
+            if index % 25 == 24 { try? await Task.sleep(for: .milliseconds(4)) }
         }
         try? context.save()
         adding(fresh.count, fresh.count)

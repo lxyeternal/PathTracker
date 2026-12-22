@@ -13,7 +13,7 @@ struct PhotoImportSheet: View {
     @State private var scanned = 0
     @State private var total = 0
     @State private var summary = PhotoFootprints.Summary()
-    @State private var before = LightUpInsights()
+    @State private var before: Set<String> = []
     @State private var newCountries: [String] = []
     @State private var adding = 0
     @State private var toAdd = 0
@@ -179,6 +179,11 @@ struct PhotoImportSheet: View {
 
     // MARK: Actions
 
+    /// The countries lit so far, read in the background.
+    private static func countries() async -> Set<String> {
+        await PlaceSummaries.shared.compute { LightUpInsights(stays: $0).countries } ?? []
+    }
+
     private func start() {
         Task {
             var status = PhotoFootprints.authorization
@@ -188,8 +193,8 @@ struct PhotoImportSheet: View {
                 phase = .denied
                 return
             }
-            before = LightUpInsights(stays: (try? context.fetch(FetchDescriptor<Stay>())) ?? [])
             phase = .scanning
+            before = await Self.countries()
             summary = await PhotoFootprints.importLibrary(into: context) { done, all in
                 Task { @MainActor in
                     withAnimation { scanned = done; total = all }
@@ -203,8 +208,7 @@ struct PhotoImportSheet: View {
             // Most visits are named from their neighbours within seconds; show the new flags as they arrive.
             for delay in [1.5, 3.0, 6.0] {
                 try? await Task.sleep(for: .seconds(delay))
-                let after = LightUpInsights(stays: (try? context.fetch(FetchDescriptor<Stay>())) ?? [])
-                let fresh = after.countries.subtracting(before.countries).sorted()
+                let fresh = await Self.countries().subtracting(before).sorted()
                 if fresh != newCountries { withAnimation(.spring) { newCountries = fresh } }
             }
         }

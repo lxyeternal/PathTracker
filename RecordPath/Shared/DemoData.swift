@@ -707,7 +707,7 @@ extension DemoData {
     /// Thousands of named photo visits over ten years and dozens of cities, like a big library
     /// after import, for checking the app stays smooth.
     @MainActor
-    static func photoStress(in context: ModelContext, count: Int = 6000) {
+    static func photoStress(in context: ModelContext, count: Int = 3500) {
         let cities: [(String, String, String, Double, Double)] = [
             ("CN", "上海", "中国上海", 31.23, 121.47), ("CN", "杭州", "中国浙江杭州", 30.27, 120.15),
             ("CN", "北京", "中国北京", 39.90, 116.40), ("CN", "成都", "中国四川成都", 30.66, 104.06),
@@ -734,6 +734,39 @@ extension DemoData {
             stay.tagState = .tagged
             context.insert(stay)
         }
+        try? context.save()
+    }
+
+    /// Everyday recording for `days` days before the sample's own month: four places a day, and
+    /// the ways between them in chunks of the size the recorder saves.
+    static func trackStress(in context: ModelContext, days: Int = 180) {
+        let today = Calendar.current.startOfDay(for: Date())
+        let places = [(31.2230, 121.4450, "静安公寓"), (31.2990, 121.5030, "复旦大学邯郸校区"), (31.2400, 121.4900, "外滩"), (31.2100, 121.4000, "天山公园")]
+        for back in 29..<(29 + days) {
+            let day = today.addingTimeInterval(-Double(back) * 86_400)
+            for (index, place) in places.enumerated() {
+                let arrival = day.addingTimeInterval((7 + Double(index) * 4) * 3600)
+                let stay = Stay(arrival: arrival, coordinate: CLLocationCoordinate2D(latitude: place.0, longitude: place.1))
+                stay.departure = arrival.addingTimeInterval(3 * 3600)
+                stay.placeName = place.2
+                (stay.city, stay.region, stay.country, stay.countryCode) = ("上海", "中国上海", "中国", "CN")
+                stay.tagState = .tagged
+                context.insert(stay)
+                let next = places[(index + 1) % places.count], left = arrival.addingTimeInterval(3 * 3600)
+                for part in 0..<4 {
+                    let points = (0...200).map { step -> TrackPoint in
+                        let along = (Double(part) + Double(step) / 200) / 4
+                        let wobble = sin(Double(step + part * 200 + back) * 0.7) * 0.0004
+                        return TrackPoint(latitude: place.0 + (next.0 - place.0) * along + wobble, longitude: place.1 + (next.1 - place.1) * along - wobble,
+                                          altitude: 5, speed: 5, accuracy: 8, timestamp: left.addingTimeInterval(along * 3000))
+                    }
+                    context.insert(TrackChunk(points: points, mode: index % 2 == 0 ? .automotive : .cycling, tripID: nil))
+                }
+            }
+        }
+        let start = today.addingTimeInterval(-40 * 86_400 + 5 * 3600)
+        DrawnRoute.add(DrawnRoute.straight(from: CLLocationCoordinate2D(latitude: 31.21, longitude: 121.40), to: CLLocationCoordinate2D(latitude: 31.22, longitude: 121.44)),
+                       start: start, end: start.addingTimeInterval(1800), mode: .walking, in: context)
         try? context.save()
     }
 

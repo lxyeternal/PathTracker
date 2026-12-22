@@ -16,14 +16,18 @@ enum PlacePhotos {
         }
     }
 
+    /// Looked for in the background: asking the library takes long enough to be felt while scrolling.
     @MainActor
-    static func cover(for key: String, interval: DateInterval, near location: CLLocation, within meters: CLLocationDistance) -> PHAsset? {
+    static func cover(for key: String, interval: DateInterval, near location: CLLocation, within meters: CLLocationDistance) async -> PHAsset? {
         if let known = covers[key] {
-            return known.flatMap { PHAsset.fetchAssets(withLocalIdentifiers: [$0], options: nil).firstObject }
+            guard let known else { return nil }
+            return await Task.detached(priority: .userInitiated) { PHAsset.fetchAssets(withLocalIdentifiers: [known], options: nil).firstObject }.value
         }
-        let found = assets(in: interval, near: location, within: meters)
-        // The middle of the visit tends to be the picture of it, not the arrival.
-        let asset = found.isEmpty ? nil : found[found.count / 2]
+        let asset = await Task.detached(priority: .userInitiated) { () -> PHAsset? in
+            let found = assets(in: interval, near: location, within: meters)
+            // The middle of the visit tends to be the picture of it, not the arrival.
+            return found.isEmpty ? nil : found[found.count / 2]
+        }.value
         covers[key] = .some(asset?.localIdentifier)
         return asset
     }
@@ -63,7 +67,7 @@ struct PlaceThumb: View {
             // Photo visits only cover first to last shot; widen a little.
             let interval = DateInterval(start: stay.arrival.addingTimeInterval(-600),
                                         end: max(stay.departure ?? Date(), stay.arrival).addingTimeInterval(600))
-            asset = PlacePhotos.cover(for: stay.id.uuidString, interval: interval, near: stay.location, within: 1_500)
+            asset = await PlacePhotos.cover(for: stay.id.uuidString, interval: interval, near: stay.location, within: 1_500)
         }
     }
 }
@@ -114,7 +118,7 @@ struct CityStintRow: View {
         .contentShape(.rect)
         .task(id: stint.id) {
             guard DayPhotos.canRead else { return }
-            cover = PlacePhotos.cover(for: stint.id, interval: stint.interval, near: stint.center, within: 30_000)
+            cover = await PlacePhotos.cover(for: stint.id, interval: stint.interval, near: stint.center, within: 30_000)
         }
     }
 

@@ -186,7 +186,7 @@ private struct StayRow: View {
         }
         .task(id: "\(stay.id)-\(stay.tagStateRaw)-\(PlaceSummaries.shared.revision)") {
             let summaries = PlaceSummaries.shared
-            moment = StayMoment.of(stay, stays: summaries.stays, firsts: summaries.firsts)
+            moment = StayMoment.of(stay, marks: summaries.marks, firsts: summaries.firsts)
         }
         .fullScreenCover(item: $replaying) { CeremonyView(items: [$0]) }
         .accessibilityElement(children: .combine)
@@ -423,7 +423,7 @@ private struct MoveRow: View {
     }
 
     private var lines: [RouteImage.Line] {
-        move.chunks.map { RouteImage.Line(coordinates: $0.points.simplified(tolerance: 8).map(\.coordinate), color: $0.mode.color) }
+        move.chunks.map { RouteImage.Line(coordinates: TrackLines.shape(of: $0), color: $0.mode.color) }
     }
 }
 

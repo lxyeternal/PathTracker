@@ -103,13 +103,13 @@ final class WishPlaces {
     }
 
     /// Works out which places have been reached, once per change to the stays.
-    func update(from stays: [Stay]) {
+    func update() {
         let revision = PlaceSummaries.shared.revision
         guard revision != computedFor || firstVisits.keys.contains(where: { id in !all.contains { $0.id == id } }) else { return }
         computedFor = revision
         guard !all.isEmpty else { firstVisits = [:]; return }
         // A layover at an airport isn't a visit to the city around it.
-        let visits = stays.filter { $0.category != .airport }.map { (coordinate: $0.coordinate.onMap, arrival: $0.arrival) }
+        let visits = PlaceSummaries.shared.marks.filter { !$0.isAirport }.map { (coordinate: $0.coordinate.onMap, arrival: $0.arrival) }
         firstVisits = Self.firstVisits(all, visits: visits)
     }
 
@@ -189,8 +189,8 @@ struct WishPlacesSection: View {
         }
         .animation(Theme.quick, value: store.all)
         .sheet(isPresented: $adding) { WishPlaceSearch() }
-        .task(id: summaries.revision) { store.update(from: summaries.stays) }
-        .onChange(of: store.all) { store.update(from: summaries.stays) }
+        .task(id: summaries.revision) { store.update() }
+        .onChange(of: store.all) { store.update() }
     }
 
     private func row(_ place: WishPlace) -> some View {

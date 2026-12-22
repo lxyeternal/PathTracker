@@ -155,14 +155,21 @@ struct StatsView: View {
         isLoading = true
         let start = rangeStart
         let activity = await activityProvider.activity(from: start, days: period.days)
-        let descriptor = FetchDescriptor<TrackChunk>(predicate: #Predicate { $0.endDate >= start })
-        var byDay: [Date: [MovementMode: Double]] = [:]
-        for chunk in (try? context.fetch(descriptor)) ?? [] {
+        let container = context.container, byMonth = period == .year
+        // A year is thousands of stretches: added up in the background.
+        let byDay = await Task.detached(priority: .userInitiated) {
+            var descriptor = FetchDescriptor<TrackChunk>(predicate: #Predicate { $0.endDate >= start })
+            descriptor.propertiesToFetch = [\.startDate, \.distance, \.modeRaw]
+            var byDay: [Date: [MovementMode: Double]] = [:]
             let calendar = Calendar.current
-            var day = calendar.startOfDay(for: max(chunk.startDate, start))
-            if period == .year { day = calendar.dateInterval(of: .month, for: day)?.start ?? day }
-            byDay[day, default: [:]][chunk.mode, default: 0] += chunk.distance
-        }
+            for chunk in (try? ModelContext(container).fetch(descriptor)) ?? [] {
+                var day = calendar.startOfDay(for: max(chunk.startDate, start))
+                if byMonth { day = calendar.dateInterval(of: .month, for: day)?.start ?? day }
+                byDay[day, default: [:]][chunk.mode, default: 0] += chunk.distance
+            }
+            return byDay
+        }.value
+        guard !Task.isCancelled else { return }
         withAnimation(Theme.quick) {
             daily = activity
             movement = byDay
@@ -214,15 +221,16 @@ struct StatsView: View {
     private var distanceCard: some View {
         let picked = snapped(distanceSelection)
         let parts = picked.map(breakdown) ?? groundModeTotals
+        let ground = groundMovement
         return Card {
             VStack(alignment: .leading, spacing: 10) {
                 header(title: "移动距离", symbol: "point.topright.arrow.triangle.backward.to.point.bottomleft.scurvepath",
                        value: Format.distance(picked.map(groundTotal) ?? totalMovement),
                        caption: picked.map(dayLabel) ?? String(localized: "合计 · 不含飞行", bundle: .appLanguage))
                 Chart {
-                    ForEach(groundMovement.keys.sorted(), id: \.self) { day in
+                    ForEach(ground.keys.sorted(), id: \.self) { day in
                         BarMark(x: .value("日期", day, unit: bucketUnit),
-                                y: .value("距离", (groundMovement[day] ?? [:]).values.reduce(0, +) / 1000), width: .ratio(0.55))
+                                y: .value("距离", (ground[day] ?? [:]).values.reduce(0, +) / 1000), width: .ratio(0.55))
                             .foregroundStyle(Self.bar)
                             .cornerRadius(5, style: .continuous)
                             .opacity(picked.map { Calendar.current.isDate($0, equalTo: day, toGranularity: bucketUnit) } ?? true ? 1 : 0.35)
@@ -370,8 +378,20 @@ struct StatsView: View {
 
     /// Last week: what it came to, and its days as bars.
     private var weeksTile: some View {
-        WeekTile(recap: WeekRecap.make(week: WeekRecap.lastWeek(), stays: summaries.stays, lines: atlas.lines))
+        // The distances come from the roads at once; the places, which take looking through all
+        // of them, a moment later the first time and from then on straight away.
+        let week = WeekRecap.lastWeek()
+        return WeekTile(recap: Self.lastWeek.flatMap { $0.week == week ? $0 : nil } ?? lastWeekRecap
+                        ?? WeekRecap.make(week: week, stays: [], lines: atlas.lines))
+            .task(id: "\(summaries.revision)-\(atlas.lines.count)-\(week.start.timeIntervalSince1970)") {
+                let lines = atlas.lines
+                guard let made = await summaries.compute({ WeekRecap.make(week: week, stays: $0, lines: lines) }), !Task.isCancelled else { return }
+                Self.lastWeek = made
+                lastWeekRecap = made
+            }
     }
+    @State private var lastWeekRecap: WeekRecap?
+    private static var lastWeek: WeekRecap?
 
     /// The friends whose footprints are shared, or the invitation.
     private var parallelTile: some View {

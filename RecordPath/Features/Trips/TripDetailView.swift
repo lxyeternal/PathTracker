@@ -47,7 +47,7 @@ private struct TripDetailContent: View {
         let start = trip.startDate
         let end = trip.endDate ?? Date.distantFuture
         _chunks = Query(filter: #Predicate<TrackChunk> { $0.endDate >= start && $0.startDate <= end }, sort: \TrackChunk.startDate)
-        _candidateStays = Query(filter: #Predicate<Stay> { $0.arrival <= end }, sort: \Stay.arrival)
+        _candidateStays = Query(filter: #Predicate<Stay> { $0.arrival <= end && ($0.departure ?? end) >= start }, sort: \Stay.arrival)
     }
 
     private var stays: [Stay] {
@@ -158,18 +158,23 @@ private struct TripDetailContent: View {
     // MARK: The album
 
     private var albumPage: some View {
-        let days = albumDays
-        let spread = dayPhotos(days)
+        // Gone through once for the whole page, not again for every row on it.
+        let tripStays = TripAlbum.stays(candidateStays, in: trip.interval)
+        let days = TripAlbum.days(of: trip.interval, stays: tripStays)
+        let cities = TripAlbum.cities(of: tripStays)
+        let firsts = Self.mustSeeFirsts(tripStays)
+        let spread = dayPhotos(days, stays: tripStays)
         return ScrollView {
             VStack(alignment: .leading, spacing: 30) {
-                cover
-                VStack(alignment: .leading, spacing: 40) {
+                cover(tripStays, cities: cities)
+                // Lazy: a journey of months has hundreds of days, built as they come into view.
+                LazyVStack(alignment: .leading, spacing: 40) {
                     VStack(alignment: .leading, spacing: 20) {
-                        figures
+                        figures(tripStays, cities: cities.count)
                         if trip.isActive { endButton }
                     }
                     ForEach(Array(days.enumerated()), id: \.element.id) { index, day in
-                        daySection(day, photos: spread[index])
+                        daySection(day, photos: spread[index], firsts: firsts)
                     }
                     ending
                 }
@@ -180,16 +185,9 @@ private struct TripDetailContent: View {
         .nightDetailPage(title: "\(trip.coverEmoji) \(trip.title)")
     }
 
-    /// The places of the trip itself: not the home it left from or came back to.
-    private var albumStays: [Stay] { TripAlbum.stays(candidateStays, in: trip.interval) }
-
-    private var albumDays: [TripAlbumDay] { TripAlbum.days(of: trip.interval, stays: candidateStays) }
-
     /// The map of where it went, its name over the map's foot, and when and through which cities.
-    private var cover: some View {
-        let tripStays = albumStays
-        let cities = TripAlbum.cities(of: tripStays)
-        return NightHero(title: "\(trip.coverEmoji) \(trip.title)", subtitle: cities.joined(separator: " → "),
+    private func cover(_ tripStays: [Stay], cities: [String]) -> some View {
+        NightHero(title: "\(trip.coverEmoji) \(trip.title)", subtitle: cities.joined(separator: " → "),
                          recentreLabel: "查看地图", moved: false, onRecentre: {},
                          accessory: chunks.isEmpty && tripStays.isEmpty ? nil : AnyView(mapButton)) {
             TrackMap(chunks: chunks, stays: tripStays, livePoints: trip.isActive ? engine.pendingPoints : [], interactive: false,
@@ -222,12 +220,11 @@ private struct TripDetailContent: View {
     }
 
     /// How long, how many cities, how far, and in how many countries when more than one.
-    private var figures: some View {
-        let tripStays = albumStays
+    private func figures(_ tripStays: [Stay], cities: Int) -> some View {
         let countries = TripAlbum.countries(of: tripStays)
         return HStack(alignment: .top, spacing: 10) {
             DetailFigure(text: "\(Calendar.current.days(in: trip.interval).count)", label: String(localized: "天数", bundle: .appLanguage))
-            DetailFigure(text: "\(TripAlbum.cities(of: tripStays).count)", label: String(localized: "城市", bundle: .appLanguage))
+            DetailFigure(text: "\(cities)", label: String(localized: "城市", bundle: .appLanguage))
             DetailFigure(text: Format.distance(distance), label: String(localized: "距离", bundle: .appLanguage))
             if countries.count > 1 {
                 DetailFigure(text: "\(countries.count)", label: String(localized: "国家和地区", bundle: .appLanguage))
@@ -238,7 +235,7 @@ private struct TripDetailContent: View {
     }
 
     /// One day: which, when and where, its places in order, and the photos taken that day.
-    private func daySection(_ day: TripAlbumDay, photos: [AlbumPhoto]) -> some View {
+    private func daySection(_ day: TripAlbumDay, photos: [AlbumPhoto], firsts: Set<PersistentIdentifier>) -> some View {
         VStack(alignment: .leading, spacing: 14) {
             Button { navigator.show(day: day.date) } label: {
                 VStack(alignment: .leading, spacing: 4) {
@@ -266,13 +263,13 @@ private struct TripDetailContent: View {
             }
             .buttonStyle(.plain)
             .padding(.horizontal, 4)
-            if !day.places.isEmpty { dayPlaces(day) }
+            if !day.places.isEmpty { dayPlaces(day, firsts: firsts) }
             if !photos.isEmpty { daySpread(photos) }
         }
     }
 
     /// The day's places as on its timeline, one short line each: when, what kind, what.
-    private func dayPlaces(_ day: TripAlbumDay) -> some View {
+    private func dayPlaces(_ day: TripAlbumDay, firsts: Set<PersistentIdentifier>) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             ForEach(day.places) { stay in
                 Button { selectedStay = stay } label: {
@@ -291,7 +288,7 @@ private struct TripDetailContent: View {
                         Spacer(minLength: 8)
                         // On the right, a place worth a lifetime says so, as it does on 足迹;
                         // any other says how long, where there was a stay to measure.
-                        if mustSeeFirsts.contains(stay.persistentModelID) {
+                        if firsts.contains(stay.persistentModelID) {
                             MustSeeTag(compact: true)
                         } else if let departure = stay.departure, !stay.isRecalled {
                             Text(Self.overnight(stay, until: departure) ? String(localized: "过夜", bundle: .appLanguage)
@@ -322,9 +319,9 @@ private struct TripDetailContent: View {
 
     /// The first place of the trip under each place worth a lifetime: the tag goes there once,
     /// not on every temple in a city that counts as one.
-    private var mustSeeFirsts: Set<PersistentIdentifier> {
+    private static func mustSeeFirsts(_ stays: [Stay]) -> Set<PersistentIdentifier> {
         var seen = Set<String>(), firsts = Set<PersistentIdentifier>()
-        for stay in albumStays {
+        for stay in stays {
             if let place = MustSee.place(for: stay), seen.insert(place.id).inserted { firsts.insert(stay.persistentModelID) }
         }
         return firsts
@@ -380,9 +377,9 @@ private struct TripDetailContent: View {
 
     /// Each day's photos, in the order taken: the library's from that day, and any added by
     /// hand to the trip or to one of its places.
-    private func dayPhotos(_ days: [TripAlbumDay]) -> [[AlbumPhoto]] {
+    private func dayPhotos(_ days: [TripAlbumDay], stays: [Stay]) -> [[AlbumPhoto]] {
         var result = Array(repeating: [AlbumPhoto](), count: days.count)
-        let posted = (photos + albumStays.flatMap { $0.photos ?? [] }).removingDuplicates()
+        let posted = (photos + stays.flatMap { $0.photos ?? [] }).removingDuplicates()
         let all = posted.map(AlbumPhoto.posted) + libraryPhotos.map(AlbumPhoto.library)
         for photo in all.sorted(by: { $0.date < $1.date }) {
             if let index = TripAlbum.dayIndex(for: photo.date, in: days) { result[index].append(photo) }
@@ -483,8 +480,22 @@ private struct TripDetailContent: View {
         chunks.reduce(0) { $0 + $1.distance } + (trip.isActive ? TrackPoint.distance(of: engine.pendingPoints) : 0)
     }
 
+    /// Each stretch's climb, unpacked and added up once however often the page is drawn.
+    @State private var climbs = Climbs()
+    private final class Climbs {
+        private var known: [PersistentIdentifier: (count: Int, end: Date, gain: Double)] = [:]
+        func total(of chunks: [TrackChunk]) -> Double {
+            chunks.reduce(0) { sum, chunk in
+                if let kept = known[chunk.persistentModelID], kept.count == chunk.pointCount, kept.end == chunk.endDate { return sum + kept.gain }
+                let gain = TrackPoint.elevationGain(of: chunk.points)
+                known[chunk.persistentModelID] = (chunk.pointCount, chunk.endDate, gain)
+                return sum + gain
+            }
+        }
+    }
+
     private var elevationGain: Double {
-        chunks.reduce(0) { $0 + TrackPoint.elevationGain(of: $1.points) }
+        climbs.total(of: chunks)
     }
 
     /// Minutes per kilometre on foot, average speed on a bike, as fitness apps show them.
