@@ -79,6 +79,7 @@
 | **Where you were** | A few minutes in one place becomes a stay, named as the shop, sight, city and country it is. When it gets one wrong, change it yourself: home, school, work, a sight, a mall, a restaurant, a café, nightlife, a park, a museum, entertainment, sports, lodging, medical or transit, each with its own icon; change it once and later visits to the same spot follow. How long a stop has to last to count as a visit can be set in Settings, from 5 to 30 minutes. |
 | **Easy on the battery** | Location sleeps while the phone is still. After ten minutes in one place GPS turns off entirely, replaced by a 150 m geofence that wakes it when you leave. In the background the stats are worked out at most every five minutes, not after every stretch saved. |
 | **Timeline** | Each day runs down a fine line: the times in the margin, each place a node on it with the photos you took there, and each journey a single line saying how you went, how far and how long, with the route traced beside it. Turn on Past Routes to see the roads you've taken around there on other days, beneath today's. A journey that arrives after midnight belongs to the day it set off, which then ends at the home or hotel it reached; a night at home or in a hotel shows on both days. Where recording broke off, Add a Route appears: between two places, in the middle of a journey, where a route stops well short of the next place, or over midnight, with the start, end, times and way of travel filled in from either side. Walking, cycling and driving follow the roads, others are a straight line, dashed on the map, and the route joins the ones before and after it when they're the same way of travel. Touch and hold a break to let it be. (Breaks found by themselves from 1.1.8) |
+| **Change a visit's times, merge two** | When the arrival or departure isn't right, tap Edit on the place's page to change it, as far as the places and routes before and after allow. One time at a place recorded as two visits can be merged there too, keeping the notes and photos of both. (From the next version) |
 | **Route replay** | Tap Replay on a day's map and the route is drawn in the order you travelled it, with each place appearing as you reach it. Time spent standing still is skipped; pause it or drag the bar. A trip's map replays the same way. (From 1.0.10) |
 | **Told when recording stops** | If iOS closes Waytrace while it is recording on the move, or you swipe it away, a notification comes within about 15 minutes and opening it carries on; a pause longer than two hours gets one reminder too. Turn it on under Notifications in Settings; it needs location access set to Always. (From 1.1.0) |
 
@@ -257,6 +258,12 @@ At the bottom of Stats, a set of cards about you:
 - **How far you've come**: the distance you've travelled on the ground laid along the Grand Canal, China's Highway 318, the Silk Road or Route 66, lighting up each town you pass, each with a line about it.
 - **Firsts**: first time abroad, first time in each country, each city and at each place for a lifetime, year by year, each with a picture: your own photo from there when you have one, otherwise the flag or a small map. Only firsts about places: a history found in photos can't know your first flight or first night away. And the ends of your map: furthest north, south, east, west and from home.
 - **Your year**: page by page like a story, with glowing city maps, a turning dotted globe, your longest day's route, a wall of photos and a page of **this year's passport**, ending in a poster to share.
+
+Below them is **How you live** (redesigned in the next version):
+
+- **Everyday radius and most travelled way**: drawn on a real map. The gold ring holds four days in five of this year, the dashed one last year's, and the bright line is the way you take most.
+- **Cities you lived in**: where you mostly were each year, and the days spent in the cities you stayed longest.
+- **Not been in a while**: places you used to go to often and haven't lately, with a photo you took there and how long it has been.
 
 <p align="center">
   <img src="docs/images/story-en.jpg" width="170" alt="Your story">
