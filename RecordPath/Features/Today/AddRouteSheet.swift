@@ -5,6 +5,7 @@ import MapKit
 /// A stretch of the day that went unrecorded, put in by hand: where it set off and where it
 /// arrived (the places either side, a spot on the map or one looked up), how it was travelled
 /// and when. Ways with roads follow them as Apple Maps would go; the rest are a straight line.
+/// What was recorded that day lies faintly underneath, and an end put on it takes its time.
 struct AddRouteSheet: View {
     /// One end of the way, in GPS coordinates.
     struct End: Equatable {
@@ -34,10 +35,13 @@ struct AddRouteSheet: View {
         }
     }
 
-    enum Side { case start, end }
+    typealias Side = RecordedTrail.Side
 
     /// The places of the day, to pick an end from.
     let places: [Stay]
+    /// The day's tracks, and the fixes not yet saved as one.
+    let chunks: [TrackChunk]
+    let livePoints: [TrackPoint]
     var onAdd: () -> Void = {}
     /// The break the sheet was opened for: its ends, and the places either side.
     private let gap: RouteGap
@@ -59,12 +63,34 @@ struct AddRouteSheet: View {
     @State private var path: DrawnRoute.Path?
     @State private var routing = false
     @State private var camera: MapCameraPosition = .automatic
+    @State private var trail = RecordedTrail.empty
+    @State private var trailLines: [TrackMap.Line] = []
+    /// The pin being dragged.
+    @State private var dragged: Side?
+    /// Bumped each time a dragged pin catches on the track.
+    @State private var caught = 0
+    @State private var onTrail = false
+    /// The arrival is when the track was at the end's spot; moved off it, it is reckoned again.
+    @State private var arrivalFromTrail = false
+    /// Times set by hand are left as they are, wherever the pins go.
+    @State private var timesByHand: Set<Side> = []
+    /// What the map shows, kept aside: it changes on every frame of a pan.
+    @State private var view = Viewport()
+    @Observable final class Viewport {
+        @ObservationIgnored var region: MKCoordinateRegion?
+        /// Once a view has been chosen; until then the map fits itself to whatever is on it.
+        @ObservationIgnored var isSet = false
+        /// Goes up as the map moves, for the pins' handles alone to follow.
+        var moves = 0
+    }
     @State private var query = ""
     @State private var searching = false
     @State private var completer = WishPlaceSearch.Completer()
 
-    init(gap: RouteGap, day: Date, places: [Stay], onAdd: @escaping () -> Void = {}) {
+    init(gap: RouteGap, day: Date, places: [Stay], chunks: [TrackChunk] = [], livePoints: [TrackPoint] = [], onAdd: @escaping () -> Void = {}) {
         self.places = places
+        self.chunks = chunks
+        self.livePoints = livePoints
         self.onAdd = onAdd
         self.gap = gap
         let start = gap.from.map(End.init)
@@ -188,7 +214,9 @@ struct AddRouteSheet: View {
         }
         .presentationDetents([.large])
         .task(id: RouteKey(start: start, end: end, mode: mode)) { await route() }
+        .task { await loadTrail() }
         .task { await checkStations() }
+        .sensoryFeedback(.selection, trigger: caught)
         // A journey's end has no place name: say what's there.
         .task {
             if let from = gap.from, from.name == nil { await name(.start, at: from.coordinate) }
@@ -211,7 +239,20 @@ struct AddRouteSheet: View {
     private var map: some View {
         MapReader { proxy in
             Map(position: $camera) {
-                if let path, path.coordinates.count > 1 {
+                ForEach(trailLines) { line in
+                    MapPolyline(coordinates: line.coordinates)
+                        .stroke(line.color.opacity(0.42), style: StrokeStyle(lineWidth: 4, lineCap: .round, lineJoin: .round,
+                                                                             dash: line.inferred ? [4, 7] : []))
+                }
+                ForEach(trail.stops.indices, id: \.self) { index in
+                    Annotation("", coordinate: trail.stops[index].coordinate.onMap, anchor: .center) {
+                        Circle().fill(.white)
+                            .frame(width: 8, height: 8)
+                            .overlay(Circle().strokeBorder(Color.gray.opacity(0.75), lineWidth: 2))
+                            .allowsHitTesting(false)
+                    }
+                }
+                if let path, path.coordinates.count > 1, dragged == nil {
                     let line = path.coordinates.map(\.onMap)
                     MapPolyline(coordinates: line)
                         .stroke(.white.opacity(0.9), style: StrokeStyle(lineWidth: 7, lineCap: .round, lineJoin: .round))
@@ -223,27 +264,147 @@ struct AddRouteSheet: View {
             }
             .mapStyle(.standard(elevation: .flat, emphasis: .muted, pointsOfInterest: .excludingAll))
             .mapControlVisibility(.hidden)
+            .onMapCameraChange(frequency: .continuous) {
+                view.region = $0.region
+                view.moves += 1
+            }
             // Alongside the map's own gestures, which otherwise take the tap.
             .simultaneousGesture(SpatialTapGesture().onEnded { tap in
-                guard let coordinate = proxy.convert(tap.location, from: .local) else { return }
-                place(End(coordinate: ChinaCoordinates.gps(fromMap: coordinate), name: String(localized: "地图上的位置", bundle: .appLanguage)), named: false)
+                // A tap on a pin chooses it.
+                guard pin(at: tap.location, on: proxy) == nil else { return }
+                put(side, at: tap.location, on: proxy)
             })
+            // The map takes a drag that starts on an annotation for its own: the pins are drawn
+            // by the map, and held by these.
+            .overlay {
+                PinHandles(view: view, start: start?.coordinate, end: end?.coordinate, front: side, proxy: proxy,
+                           onTap: { which in withAnimation(Theme.quick) { side = which } },
+                           onDrag: { which, value in drag(which, by: value, on: proxy) },
+                           onDrop: drop)
+            }
         }
     }
 
     private func pin(_ at: End, side: Side) -> some MapContent {
-        Annotation("", coordinate: at.coordinate.onMap, anchor: .center) {
-            let chosen = side == self.side
-            Text(side == .start ? "起" : "终")
-                .font(.caption.weight(.bold))
-                .foregroundStyle(side == .start ? Theme.onBrand : .white)
-                .frame(width: 28, height: 28)
-                .background(Circle().fill(side == .start ? Theme.brand : Color.black.opacity(0.8)))
-                .overlay(Circle().strokeBorder(.white, lineWidth: chosen ? 3 : 2))
-                .shadow(color: .black.opacity(0.35), radius: chosen ? 6 : 3)
-                .scaleEffect(chosen ? 1.12 : 1)
-                .onTapGesture { withAnimation(Theme.quick) { self.side = side } }
+        Annotation("", coordinate: at.coordinate.onMap, anchor: .bottom) {
+            RoutePin(side: side, chosen: side == self.side, lifted: dragged == side)
+                .allowsHitTesting(false)
         }
+    }
+
+    /// The pin under a finger: its head stands above the spot it marks.
+    private func pin(at point: CGPoint, on proxy: MapProxy) -> Side? {
+        func away(_ end: End?) -> CGFloat {
+            guard let end, let tip = proxy.convert(end.coordinate.onMap, to: .local) else { return .infinity }
+            return hypot(tip.x - point.x, tip.y - RoutePin.height / 2 - point.y)
+        }
+        let (toStart, toEnd) = (away(start), away(end))
+        guard min(toStart, toEnd) < 24 else { return nil }
+        return toStart < toEnd ? .start : .end
+    }
+
+    /// The spot under a point of the map, drawn to what was recorded close by.
+    private func spot(at point: CGPoint, for side: Side, on proxy: MapProxy) -> (coordinate: CLLocationCoordinate2D, recorded: RecordedTrail.Spot?)? {
+        guard let tapped = proxy.convert(point, from: .local) else { return nil }
+        let coordinate = ChinaCoordinates.gps(fromMap: tapped)
+        // As far as a fingertip reaches at this zoom.
+        let edge = proxy.convert(CGPoint(x: point.x + 22, y: point.y), from: .local).map(ChinaCoordinates.gps(fromMap:))
+        let reach = edge.map { Self.distance(coordinate, $0) } ?? 0
+        let other = side == .start ? (end == nil || !arrivalFixed ? nil : arrival) : (start == nil ? nil : departure)
+        return (coordinate, trail.spot(near: coordinate, reach: reach, side: side, other: other))
+    }
+
+    private func put(_ side: Side, at point: CGPoint, on proxy: MapProxy) {
+        guard let spot = spot(at: point, for: side, on: proxy) else { return }
+        self.side = side
+        settle(spot.coordinate, spot.recorded)
+    }
+
+    /// Where a drag took hold of the pin, so it doesn't jump to the finger.
+    @State private var hold: CGSize = .zero
+    /// What the dragged pin is on, to settle on when it's let go.
+    @State private var hovering: (coordinate: CLLocationCoordinate2D, recorded: RecordedTrail.Spot?)?
+
+    private func drag(_ side: Side, by drag: DragGesture.Value, on proxy: MapProxy) {
+        if dragged != side {
+            guard let at = side == .start ? start : end, let tip = proxy.convert(at.coordinate.onMap, to: .local) else { return }
+            hold = CGSize(width: tip.x - drag.startLocation.x, height: tip.y - drag.startLocation.y)
+            onTrail = false
+            withAnimation(Theme.quick) { dragged = side; self.side = side }
+        }
+        let tip = CGPoint(x: drag.location.x + hold.width, y: drag.location.y + hold.height)
+        guard let spot = spot(at: tip, for: side, on: proxy) else { return }
+        hovering = spot
+        if spot.recorded != nil, !onTrail { caught += 1 }
+        onTrail = spot.recorded != nil
+        let coordinate = spot.recorded?.coordinate ?? spot.coordinate
+        if side == .start { start?.coordinate = coordinate } else { end?.coordinate = coordinate }
+    }
+
+    private func drop(_ side: Side) {
+        withAnimation(Theme.quick) { dragged = nil }
+        guard let hovering else { return }
+        self.hovering = nil
+        self.side = side
+        settle(hovering.coordinate, hovering.recorded)
+    }
+
+    /// The end being chosen goes to a spot, and what was recorded there says when.
+    private func settle(_ coordinate: CLLocationCoordinate2D, _ recorded: RecordedTrail.Spot?) {
+        let which = side
+        take(recorded?.at, for: which)
+        place(End(coordinate: recorded?.coordinate ?? coordinate, name: recorded?.name ?? String(localized: "地图上的位置", bundle: .appLanguage)),
+              named: recorded?.name != nil)
+        guessMode()
+    }
+
+    private func take(_ time: Date?, for which: Side) {
+        guard !timesByHand.contains(which) else { return }
+        switch which {
+        case .start:
+            guard let time else { return }
+            departureFixed = true
+            departure = time
+        case .end:
+            if let time {
+                arrivalFixed = true
+                arrivalFromTrail = true
+                arrival = time
+            } else if arrivalFromTrail {
+                arrivalFixed = false
+                arrivalFromTrail = false
+            }
+        }
+    }
+
+    /// With both ends down and their times known the guess is a better one.
+    private func guessMode() {
+        guard let start, let end, guessed != nil, mode == guessed else { return }
+        let known = arrivalFixed && departureFixed ? seconds : 0
+        let likely = Self.likelyMode(distance: Self.distance(start.coordinate, end.coordinate), seconds: known)
+        guessed = likely
+        mode = likely
+    }
+
+    /// The day's record, unpacked away from the main thread.
+    private func loadTrail() async {
+        let packed = chunks.map(TrackLines.Packed.init), live = livePoints
+        let stops = places.map { stay in
+            RecordedTrail.Stop(name: stay.displayName, coordinate: stay.coordinate, arrival: stay.arrival, departure: stay.isRecalled ? nil : stay.departure)
+        }
+        let made = await Task.detached(priority: .userInitiated) {
+            let lines = (packed.map(\.points) + [live]).map { points in
+                points.simplified(tolerance: 3).map { RecordedTrail.Fix(coordinate: $0.coordinate, at: $0.timestamp) }
+            }
+            var drawn = TrackMap.makeLines(packed)
+            if live.count > 1 {
+                drawn.append(TrackMap.Line(id: packed.count, coordinates: live.map(\.coordinate.onMap), color: .green))
+            }
+            return (trail: RecordedTrail(lines: lines, stops: stops), drawn: drawn)
+        }.value
+        trail = made.trail
+        trailLines = made.drawn
+        if start == nil, end == nil { frameDay() }
     }
 
     /// Search results over the map, while the search field is open.
@@ -283,6 +444,7 @@ struct AddRouteSheet: View {
                 timeRow("出发", symbol: "clock", selection: Binding(get: { departure }, set: { picked in
                     departure = picked
                     departureFixed = true
+                    timesByHand.insert(.start)
                 }))
                 Divider().padding(.leading, 52)
                 timeRow("到达", symbol: "flag.checkered", selection: Binding(get: { arrival }, set: { picked in
@@ -292,6 +454,7 @@ struct AddRouteSheet: View {
                     while at.timeIntervalSince(departure) > 86_400 { at = at.addingTimeInterval(-86_400) }
                     arrival = at
                     arrivalFixed = true
+                    timesByHand.insert(.end)
                 }))
             }
             .card()
@@ -327,7 +490,7 @@ struct AddRouteSheet: View {
                     ForEach(uniquePlaces, id: \.persistentModelID) { stay in
                         Button(stay.displayName) {
                             side = which
-                            place(End(stay), named: true)
+                            choose(stay)
                         }
                     }
                 } label: {
@@ -441,6 +604,16 @@ struct AddRouteSheet: View {
         if placed == .start, end == nil { side = .end } else if placed == .end, start == nil { side = .start }
     }
 
+    /// A place from the list; been to more than once, the visit that goes with the other end.
+    private func choose(_ stay: Stay) {
+        let visits = places.filter { $0.displayName == stay.displayName }.map {
+            RecordedTrail.Stop(name: $0.displayName, coordinate: $0.coordinate, arrival: $0.arrival, departure: $0.isRecalled ? nil : $0.departure)
+        }
+        let other = side == .start ? (end == nil || !arrivalFixed ? nil : arrival) : (start == nil ? nil : departure)
+        settle(stay.coordinate, RecordedTrail(lines: [], stops: visits).spot(near: stay.coordinate, reach: 500, side: side, other: other)
+            ?? .init(coordinate: stay.coordinate, at: nil, name: stay.displayName))
+    }
+
     /// A spot tapped on the map gets the name of what's there.
     private func name(_ which: Side, at coordinate: CLLocationCoordinate2D) async {
         guard let request = MKReverseGeocodingRequest(location: CLLocation(latitude: coordinate.latitude, longitude: coordinate.longitude)) else { return }
@@ -488,15 +661,39 @@ struct AddRouteSheet: View {
         frame()
     }
 
-    /// Keeps both ends and the way in view.
+    /// Brings both ends and the way into view. Left alone when they are: the map is being
+    /// worked on, and moving it would take the spot from under the finger.
     private func frame() {
-        let coordinates = (path?.coordinates ?? []) + [start?.coordinate, end?.coordinate].compactMap { $0 }
-        guard !coordinates.isEmpty else { return }
-        let map = coordinates.map(\.onMap)
+        let map = ((path?.coordinates ?? []) + [start?.coordinate, end?.coordinate].compactMap { $0 }).map(\.onMap)
+        guard !map.isEmpty, !view.isSet || !isInView(map) else { return }
+        // Room for some of the track either side.
+        show(map, room: 3)
+    }
+
+    /// In view, and not from so far out that the way is a speck.
+    private func isInView(_ map: [CLLocationCoordinate2D]) -> Bool {
+        guard let region = view.region, map.allSatisfy({
+            abs($0.latitude - region.center.latitude) < region.span.latitudeDelta * 0.48
+                && abs(($0.longitude - region.center.longitude).remainder(dividingBy: 360)) < region.span.longitudeDelta * 0.48
+        }) else { return false }
+        guard start != nil, end != nil else { return true }
+        let lats = map.map(\.latitude), lons = map.map(\.longitude)
+        return max((lats.max()! - lats.min()!) / region.span.latitudeDelta, (lons.max()! - lons.min()!) / region.span.longitudeDelta) > 0.12
+    }
+
+    /// The whole day's record, to see where it breaks off.
+    private func frameDay() {
+        let stops = trail.stops.map(\.coordinate.onMap)
+        show(TrackMap.mainRegion(trailLines.flatMap(\.coordinates) + stops, stays: stops), room: 1.35)
+    }
+
+    private func show(_ map: [CLLocationCoordinate2D], room: Double) {
+        guard !map.isEmpty else { return }
         let lats = map.map(\.latitude), lons = map.map(\.longitude)
         let center = CLLocationCoordinate2D(latitude: (lats.min()! + lats.max()!) / 2, longitude: (lons.min()! + lons.max()!) / 2)
-        let span = MKCoordinateSpan(latitudeDelta: max(0.01, (lats.max()! - lats.min()!) * 1.6),
-                                    longitudeDelta: max(0.01, (lons.max()! - lons.min()!) * 1.6))
+        let span = MKCoordinateSpan(latitudeDelta: max(0.01, (lats.max()! - lats.min()!) * room),
+                                    longitudeDelta: max(0.01, (lons.max()! - lons.min()!) * room))
+        view.isSet = true
         withAnimation(Theme.quick) { camera = .region(MKCoordinateRegion(center: center, span: span)) }
     }
 
@@ -532,5 +729,73 @@ private extension View {
         background(Color(uiColor: .secondarySystemGroupedBackground),
                    in: .rect(cornerRadius: CardSection<EmptyView, EmptyView, EmptyView>.corner, style: .continuous))
             .clipShape(.rect(cornerRadius: CardSection<EmptyView, EmptyView, EmptyView>.corner, style: .continuous))
+    }
+}
+
+/// One end of the way: a pin whose point is the spot, its head clear of the finger dragging it.
+private struct RoutePin: View {
+    let side: RecordedTrail.Side
+    let chosen: Bool
+    let lifted: Bool
+
+    static let height: CGFloat = 40
+
+    var body: some View {
+        let fill = side == .start ? Theme.brand : Color(white: 0.13)
+        VStack(spacing: -3) {
+            Text(side == .start ? "起" : "终")
+                .font(.caption.weight(.bold))
+                .foregroundStyle(side == .start ? Theme.onBrand : .white)
+                .frame(width: 28, height: 28)
+                .background(Circle().fill(fill))
+                .overlay(Circle().strokeBorder(.white, lineWidth: chosen ? 3 : 2))
+                .zIndex(1)
+            Capsule().fill(.white).frame(width: 3, height: Self.height - 25)
+        }
+        .frame(height: Self.height)
+        .shadow(color: .black.opacity(0.35), radius: lifted ? 8 : 3, y: lifted ? 5 : 1)
+        .scaleEffect(lifted ? 1.25 : chosen ? 1.1 : 1, anchor: .bottom)
+    }
+}
+
+/// What a finger takes hold of: an unseen handle over each pin's head, above the map so that
+/// dragging one moves the pin and not the map.
+private struct PinHandles: View {
+    let view: AddRouteSheet.Viewport
+    let start: CLLocationCoordinate2D?
+    let end: CLLocationCoordinate2D?
+    /// The chosen pin's handle lies on top where the two meet.
+    let front: RecordedTrail.Side
+    let proxy: MapProxy
+    let onTap: (RecordedTrail.Side) -> Void
+    let onDrag: (RecordedTrail.Side, DragGesture.Value) -> Void
+    let onDrop: (RecordedTrail.Side) -> Void
+
+    var body: some View {
+        let _ = view.moves
+        ZStack {
+            handle(.start, at: start)
+            handle(.end, at: end)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .coordinateSpace(.named(Self.space))
+    }
+
+    /// The handles' own: the map runs on under the bar above it, and measures from there.
+    private static let space = "pin-handles"
+
+    @ViewBuilder private func handle(_ side: RecordedTrail.Side, at coordinate: CLLocationCoordinate2D?) -> some View {
+        if let coordinate, let tip = proxy.convert(coordinate.onMap, to: .local) {
+            Color.clear
+                .frame(width: 48, height: 52)
+                .contentShape(.rect)
+                .gesture(DragGesture(minimumDistance: 3, coordinateSpace: .named(Self.space))
+                    .onChanged { onDrag(side, $0) }
+                    .onEnded { _ in onDrop(side) })
+                .onTapGesture { onTap(side) }
+                .position(x: tip.x, y: tip.y - RoutePin.height / 2 - 4)
+                .zIndex(side == front ? 1 : 0)
+                .accessibilityHidden(true)
+        }
     }
 }

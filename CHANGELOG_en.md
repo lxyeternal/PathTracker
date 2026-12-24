@@ -8,6 +8,11 @@ What changed in each version of Waytrace: what's new, what was adjusted and what
 
 ## Next version
 
+**Changed**
+
+- Adding a missing route now shows the day's recorded tracks and places faintly on the map, so you can see where the record breaks off. The start and the end are two pins: tap the map to put one down, or drag it.
+- A pin near a recorded track or place settles on it and fills in the time you were there; times you set by hand are left alone.
+
 **Fixed**
 
 - The world map in the passport and the year's passport joins countries the way you really travelled between them; every line used to start from the country of your nationality. The ring marks where you actually live, and your nationality stays as it is.

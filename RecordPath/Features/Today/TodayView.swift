@@ -324,7 +324,7 @@ struct DayContentView: View {
             MoveDetailView(move: selection.move, from: selection.from, to: selection.to)
         }
         .sheet(item: $addingRoute) { gap in
-            AddRouteSheet(gap: gap, day: day, places: stays)
+            AddRouteSheet(gap: gap, day: day, places: stays, chunks: chunks, livePoints: isToday ? engine.pendingPoints : [])
         }
         .fullScreenCover(isPresented: $showingFullMap) {
             DayMapScreen(title: Format.dayTitle(day), chunks: chunks, stays: stays,

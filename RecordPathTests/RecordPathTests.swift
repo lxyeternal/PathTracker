@@ -2800,6 +2800,38 @@ struct DrawnRouteTests {
         #expect(!DrawnRoute.isTooFast(distance: 1_000_000, seconds: 7_200, mode: .flying))
     }
 
+    @Test func anEndPutOnTheTrackTakesItsTime() {
+        let start = Date(timeIntervalSince1970: 1_790_000_000)
+        func at(_ minutes: Double) -> Date { start.addingTimeInterval(minutes * 60) }
+        func spot(_ east: Double, _ north: Double = 0) -> CLLocationCoordinate2D {
+            CLLocationCoordinate2D(latitude: 1.30 + north / 111_320, longitude: 103.80 + east / (111_320 * cos(1.30 * .pi / 180)))
+        }
+        func fix(_ east: Double, _ minutes: Double) -> RecordedTrail.Fix { .init(coordinate: spot(east), at: at(minutes)) }
+        func apart(_ a: CLLocationCoordinate2D, _ b: CLLocationCoordinate2D) -> Double {
+            CLLocation(latitude: a.latitude, longitude: a.longitude).distance(from: CLLocation(latitude: b.latitude, longitude: b.longitude))
+        }
+        // Out along a street, the record breaks off, picks up two kilometres on, and later the
+        // same street is walked back.
+        let trail = RecordedTrail(lines: [[fix(0, 0), fix(1_000, 10)], [fix(3_000, 30), fix(4_000, 40)], [fix(1_000, 100), fix(0, 110)]],
+                                  stops: [.init(name: "Cafe", coordinate: spot(4_000, 30), arrival: at(41), departure: at(90))])
+        // Halfway along, between two fixes.
+        let middle = trail.spot(near: spot(500, 20), reach: 60, side: .start, other: at(30))
+        #expect(middle.map { apart($0.coordinate, spot(500)) < 2 } == true)
+        #expect(middle?.at.map { abs($0.timeIntervalSince(at(5))) < 5 } == true, "the way out, not the way back")
+        let later = trail.spot(near: spot(500, 20), reach: 60, side: .end, other: at(90))
+        #expect(later?.at.map { abs($0.timeIntervalSince(at(105))) < 5 } == true, "the way back, once it sets off after the cafe")
+        // By where the record breaks off and picks up, the break itself is meant.
+        #expect(trail.spot(near: spot(980, 15), reach: 60, side: .start, other: nil)?.at == at(10))
+        #expect(trail.spot(near: spot(3_020, 15), reach: 60, side: .end, other: at(10))?.at == at(30))
+        // A place is left at its departure and reached at its arrival.
+        let cafe = trail.spot(near: spot(3_990), reach: 60, side: .start, other: nil)
+        #expect(cafe?.name == "Cafe" && cafe?.at == at(90))
+        #expect(trail.spot(near: spot(3_990), reach: 60, side: .end, other: at(10))?.at == at(41))
+        // Nothing recorded near.
+        #expect(trail.spot(near: spot(2_000), reach: 60, side: .start, other: nil) == nil)
+        #expect(RecordedTrail.empty.spot(near: spot(0), reach: 60, side: .start, other: nil) == nil)
+    }
+
     @Test func aFirstGuessAtTheWayFollowsDistanceAndPace() {
         #expect(AddRouteSheet.likelyMode(distance: 800, seconds: 900) == .walking)
         #expect(AddRouteSheet.likelyMode(distance: 25_000, seconds: 1_800) == .automotive)

@@ -49,7 +49,7 @@ struct HitchPageHost: View {
         case .explorer: FootprintExplorer(countries: summaries.world.countries, cities: summaries.world.cities, dots: summaries.dots,
                                           home: summaries.world.frequentPlaces.first?.representative.coordinate)
         case .postcard: PostcardSheet(trip: longestTrip, stays: tripStays, chunks: [], assets: [])
-        case .addRoute: AddRouteSheet(gap: gap, day: date, places: dayStays)
+        case .addRoute: AddRouteSheet(gap: gap, day: date, places: dayStays, chunks: day.chunks)
         case .allFound: AllFoundTrips(offered: summaries.foundTrips, keep: { _ in }, dismiss: { _ in }, keepAll: { _ in })
         case .photoImport: PhotoImportSheet()
         case .addVisit: AddVisitSheet()
