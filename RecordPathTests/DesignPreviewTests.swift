@@ -1,5 +1,6 @@
 import Testing
 import SwiftUI
+import CoreLocation
 @testable import RecordPath
 
 /// Renders design work to images for looking at; does nothing unless asked.
@@ -83,5 +84,34 @@ extension DesignPreviewTests {
         renderer.scale = 1.5
         let data = try #require(renderer.uiImage?.pngData())
         try data.write(to: URL(fileURLWithPath: folder).appending(path: "journey.png"))
+    }
+}
+
+extension DesignPreviewTests {
+    /// The year's passport of someone who holds a Chinese one and lives in Singapore.
+    @Test func yearPassport() throws {
+        guard let folder else { return }
+        let calendar = Calendar.current
+        let trips: [(month: Int, day: Int, code: String, lat: Double, lon: Double)] = [
+            (1, 3, "SG", 1.35, 103.99), (2, 10, "CN", 31.14, 121.81), (2, 26, "SG", 1.35, 103.99),
+            (3, 20, "FR", 48.86, 2.35), (3, 23, "CH", 47.38, 8.54), (3, 26, "AT", 48.2, 16.37), (3, 29, "DE", 50.11, 8.68), (4, 2, "SG", 1.35, 103.99),
+            (4, 12, "BR", -22.9, -43.2), (4, 21, "AU", -33.87, 151.21), (4, 30, "SG", 1.35, 103.99), (5, 10, "TH", 7.9, 98.3), (5, 14, "SG", 1.35, 103.99),
+            (6, 6, "MY", 3.14, 101.69), (6, 9, "SG", 1.35, 103.99), (7, 3, "HK", 22.3, 114.17), (7, 6, "CN", 23.1, 113.3), (7, 15, "SG", 1.35, 103.99),
+            (8, 15, "CN", 31.14, 121.81), (8, 25, "SG", 1.35, 103.99),
+        ]
+        let dates = trips.compactMap { calendar.date(from: DateComponents(year: 2026, month: $0.month, day: $0.day, hour: 12)) }
+        let stays = trips.indices.map { index -> Stay in
+            let trip = trips[index]
+            let stay = Stay(arrival: dates[index], coordinate: CLLocationCoordinate2D(latitude: trip.lat, longitude: trip.lon))
+            stay.departure = (index + 1 < dates.count ? dates[index + 1] : dates[index].addingTimeInterval(100 * 86_400)).addingTimeInterval(-15 * 3600)
+            stay.countryCode = trip.code
+            return stay
+        }
+        let book = StampBook(stays: stays, nationality: "CN").year(2026, countries: Set(trips.map(\.code)))
+        let card = YearPassportCard(year: 2026, book: book, stamps: Array(book.passport.filter { $0.kind == .entry }.prefix(8)), theme: .midnight)
+        let renderer = ImageRenderer(content: card.frame(width: 390, height: 640))
+        renderer.scale = 3
+        let data = try #require(renderer.uiImage?.pngData())
+        try data.write(to: URL(fileURLWithPath: folder).appending(path: "year-passport.png"))
     }
 }

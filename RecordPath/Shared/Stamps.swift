@@ -61,10 +61,15 @@ struct StampBook {
     var since: Date?
     /// Every country with time spent in it, home included when it has some.
     var countries: Set<String> = []
+    /// Every border crossed, and where each year was mostly spent.
+    var crossings: [Crossing] = []
+    var residenceByYear: [Int: Residence] = [:]
+    /// The crossings as lines on the passport's map, laid out here in the background.
+    var routes: [AtlasRoute] = []
 
     init() {}
 
-    init(stays: [Stay]) {
+    init(stays: [Stay], nationality: String? = Nationality.code) {
         let sorted = stays.filter { $0.countryCode != nil }.sorted { $0.arrival < $1.arrival }
         guard let first = sorted.first else { return }
         since = first.arrival
@@ -73,7 +78,10 @@ struct StampBook {
         countries = Set(runs.map(\.code))
         var time: [String: TimeInterval] = [:]
         for run in runs { time[run.code, default: 0] += run.end.timeIntervalSince(run.start) }
-        home = Nationality.code ?? time.max { $0.value < $1.value }?.key
+        home = nationality ?? time.max { $0.value < $1.value }?.key
+        residenceByYear = Residence.byYear(runs)
+        crossings = Crossing.find(runs, residences: residenceByYear)
+        routes = AtlasRoute.lay(crossings, residences: residences)
         let names = CityNames.canonical(for: sorted)
         // An airport by its name, anywhere else by its town as the rest of the app names it.
         func port(_ stay: Stay) -> String? {

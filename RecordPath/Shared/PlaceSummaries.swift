@@ -26,6 +26,8 @@ final class PlaceSummaries {
     private(set) var milestones = MilestoneProgress()
     /// One dot per ~500 m area, for the maps.
     private(set) var dots: [MapDot] = []
+    /// The long ways travelled between cities, the most travelled first.
+    private(set) var legs: [LongLeg] = []
     /// Trips found in the history, newest first.
     private(set) var foundTrips: [TripFinder.Found] = []
     private(set) var home: HomeBase?
@@ -170,6 +172,7 @@ final class PlaceSummaries {
             stamps = places.stamps
             onStamps?(places.stamps)
             dots = places.dots
+            legs = places.legs
             foundTrips = places.foundTrips
             home = places.home
             firsts = places.firsts
@@ -260,6 +263,7 @@ final class PlaceSummaries {
             var lightUp: LightUpInsights
             var stamps: StampBook
             var dots: [MapDot]
+            var legs: [LongLeg]
             var foundTrips: [TripFinder.Found]
             var home: HomeBase?
             var firsts: [LifeFirst]
@@ -298,17 +302,20 @@ final class PlaceSummaries {
             let stamps = StampBook(stays: all)
             let life = LifeFirsts.find(stays: all, home: home, country: stamps.home)
             let pending = TagState.pending.rawValue
+            let visits = all.map {
+                TripFinder.Visit(arrival: $0.arrival, departure: $0.departure ?? $0.arrival, latitude: $0.latitude,
+                                 longitude: $0.longitude, city: CityNames.key($0).flatMap { cityNames[$0] } ?? $0.city,
+                                 countryCode: $0.countryCode)
+            }
+            let passingThrough = StampBook.passingThrough(all)
             places = Places(
                 marks: all.map { PlaceDigest($0, cityNames: cityNames) },
                 world: WorldInsights(stays: all),
                 lightUp: LightUpInsights(stays: all),
                 stamps: stamps,
                 dots: MapDot.dots(for: all),
-                foundTrips: TripFinder.find(all.map {
-                    TripFinder.Visit(arrival: $0.arrival, departure: $0.departure ?? $0.arrival, latitude: $0.latitude,
-                                     longitude: $0.longitude, city: CityNames.key($0).flatMap { cityNames[$0] } ?? $0.city,
-                                     countryCode: $0.countryCode)
-                }),
+                legs: LongLeg.find(zip(all, visits).filter { !passingThrough.contains($0.0.persistentModelID) }.map(\.1)),
+                foundTrips: TripFinder.find(visits),
                 home: home, firsts: life.0, extremes: life.1,
                 echoes: Echoes.find(stays: all, home: home),
                 unnamed: all.count { $0.tagStateRaw == pending })

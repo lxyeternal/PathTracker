@@ -359,10 +359,7 @@ struct YearReportView: View {
         if !stamps.isEmpty {
             // The year's own passport: its countries on the atlas, its stamps on the page. City
             // stamps carry the first day's walk, which has to be loaded before drawing.
-            let calendar = Calendar.current
-            var book = PlaceSummaries.shared.stamps
-            book.countries = Set(r.countries)
-            book.passport = book.passport.filter { calendar.component(.year, from: $0.date) == r.year }
+            let book = PlaceSummaries.shared.stamps.year(r.year, countries: Set(r.countries))
             let pressed = Array(stamps.prefix(PassportBook.perPage))
             for stamp in pressed { cards.append { _ = StampRoute.load(stamp, context: context); return nil } }
             cards.append { card("passport", String(localized: "护照", bundle: .appLanguage),
@@ -655,7 +652,7 @@ private struct YearCardHeader: View {
 
 /// The year's passport, as the passport itself looks: lying open on its leather, the year's
 /// countries lit on the atlas inside the cover, the year's stamps on the page below.
-private struct YearPassportCard: View {
+struct YearPassportCard: View {
     let year: Int
     let book: StampBook
     let stamps: [Stamp]

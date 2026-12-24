@@ -730,7 +730,7 @@ private struct PassportAtlasPage: View {
                     }
                     .foregroundStyle(theme.printed)
 
-                    AtlasMap(visited: visited, home: book.home, land: theme.guilloche.mix(with: theme.printed, by: 0.12),
+                    AtlasMap(visited: visited, crossings: book.crossings, routes: book.routes, residences: book.residences, land: theme.guilloche.mix(with: theme.printed, by: 0.12),
                              grid: theme.guilloche, lit: Self.lit)
                         .frame(height: (proxy.size.width - 28 * unit) * AtlasShapes.aspect)
                         .padding(.top, 7 * unit)
@@ -814,20 +814,28 @@ private struct PassportAtlasPage: View {
 /// land, and the visited countries lit.
 private struct AtlasMap: View {
     let visited: [String]
-    let home: String?
+    let crossings: [Crossing]
+    let routes: [AtlasRoute]
+    /// Where life was, ringed.
+    let residences: Set<String>
     let land: Color
     let grid: Color
     let lit: Color
 
+    /// Where each country's dot goes: the place it was entered and left by, or its middle.
     /// Worked out here rather than in the canvas, which draws off the main actor.
     private var anchors: [String: CGPoint] {
+        let gateways = Crossing.gateways(crossings)
         var anchors: [String: CGPoint] = [:]
-        for code in visited + [home].compactMap({ $0 }) { anchors[code] = AtlasShapes.anchor(code) }
+        for code in Set(visited).union(gateways.keys) {
+            anchors[code] = gateways[code].map(AtlasShapes.point) ?? AtlasShapes.anchor(code)
+        }
         return anchors
     }
 
     var body: some View {
         let anchors = anchors
+        let ways = routes
         Canvas { context, size in
             let scale = CGAffineTransform(scaleX: size.width, y: size.height)
             var lines = Path()
@@ -840,44 +848,43 @@ private struct AtlasMap: View {
                 lines.move(to: CGPoint(x: 0, y: y)); lines.addLine(to: CGPoint(x: size.width, y: y))
             }
             context.stroke(lines, with: .color(grid.opacity(0.6)), style: StrokeStyle(lineWidth: 0.4, dash: [1.5, 2]))
-            context.fill(AtlasShapes.land().applying(scale), with: .color(land))
+            // A canvas draws past its own edges: Antarctica would lie under the flags.
+            var map = context
+            map.clip(to: Path(CGRect(origin: .zero, size: size)))
+            map.fill(AtlasShapes.land().applying(scale), with: .color(land))
             var glow = context
             glow.addFilter(.shadow(color: lit.opacity(0.7), radius: 3))
             for code in visited {
                 glow.fill(AtlasShapes.country(code).applying(scale), with: .color(lit))
             }
 
-            // The way out from home to each country, bowed like a flight on a route map.
+            // The ways really travelled from one country to the next, bowed like flights on a
+            // route map, there on one side and back on the other.
             let k = size.width / 300
-            func at(_ code: String) -> CGPoint? {
-                anchors[code].map { CGPoint(x: $0.x * size.width, y: $0.y * size.height) }
-            }
-            guard let home, let origin = at(home) else { return }
             let ink = lit.mix(with: .black, by: 0.35)
+            let points = anchors.mapValues { CGPoint(x: $0.x * size.width, y: $0.y * size.height) }
             var routes = Path()
-            var ends: [CGPoint] = []
-            for code in visited where code != home {
-                guard let end = at(code) else { continue }
-                let distance = hypot(end.x - origin.x, end.y - origin.y)
-                guard distance > 6 * k else { continue }
-                let mid = CGPoint(x: (origin.x + end.x) / 2, y: (origin.y + end.y) / 2 - distance * 0.22)
-                routes.move(to: origin)
-                routes.addQuadCurve(to: end, control: mid)
-                ends.append(end)
+            for way in ways {
+                routes.move(to: CGPoint(x: way.start.x * k, y: way.start.y * k))
+                routes.addQuadCurve(to: CGPoint(x: way.end.x * k, y: way.end.y * k),
+                                    control: CGPoint(x: way.control.x * k, y: way.control.y * k))
             }
-            context.stroke(routes, with: .color(ink.opacity(0.75)),
-                           style: StrokeStyle(lineWidth: 0.7 * k, lineCap: .round, dash: [2.2 * k, 1.6 * k]))
-            for end in ends {
-                let r = 1.9 * k
-                context.fill(Path(ellipseIn: CGRect(x: end.x - r, y: end.y - r, width: 2 * r, height: 2 * r)), with: .color(ink))
-                let c = 0.8 * k
-                context.fill(Path(ellipseIn: CGRect(x: end.x - c, y: end.y - c, width: 2 * c, height: 2 * c)), with: .color(.white))
+            map.stroke(routes, with: .color(ink.opacity(0.75)),
+                       style: StrokeStyle(lineWidth: 0.6 * k, lineCap: .round, dash: [2.2 * k, 1.5 * k]))
+            func disc(_ centre: CGPoint, _ radius: CGFloat) -> Path {
+                Path(ellipseIn: CGRect(x: centre.x - radius, y: centre.y - radius, width: 2 * radius, height: 2 * radius))
             }
-            let ring = 3.6 * k
-            context.stroke(Path(ellipseIn: CGRect(x: origin.x - ring, y: origin.y - ring, width: 2 * ring, height: 2 * ring)),
-                           with: .color(ink), lineWidth: 0.9 * k)
-            let dot = 1.7 * k
-            context.fill(Path(ellipseIn: CGRect(x: origin.x - dot, y: origin.y - dot, width: 2 * dot, height: 2 * dot)), with: .color(ink))
+            let lived = residences.compactMap { points[$0] }
+            for (code, point) in points where !residences.contains(code) {
+                // A neighbour under the ring would only smudge it.
+                guard lived.allSatisfy({ hypot($0.x - point.x, $0.y - point.y) > 4.5 * k }) else { continue }
+                context.fill(disc(point, 1.9 * k), with: .color(ink))
+                context.fill(disc(point, 0.8 * k), with: .color(.white))
+            }
+            for point in lived {
+                context.stroke(disc(point, 3.6 * k), with: .color(ink), lineWidth: 0.9 * k)
+                context.fill(disc(point, 1.7 * k), with: .color(ink))
+            }
         }
         .accessibilityHidden(true)
     }
@@ -886,9 +893,9 @@ private struct AtlasMap: View {
 /// Outlines for the atlas page, in the unit square, made once.
 @MainActor
 enum AtlasShapes {
-    static let north = 83.0, south = -56.0
+    nonisolated static let north = 83.0, south = -56.0
     /// Height over width.
-    static let aspect: CGFloat = (north - south) / 360
+    nonisolated static let aspect: CGFloat = (north - south) / 360
 
     private static var landPath: Path?
     private static var countries: [String: Path] = [:]
@@ -1121,6 +1128,8 @@ private struct PassportStampPage: View {
     let stamps: [Stamp]
     let number: Int
     let theme: PassportTheme
+    /// For a picture to share: the stamps are down, seen before or not.
+    var printed = false
     let onSelect: (Stamp) -> Void
 
     /// Where each stamp lands, as fractions of the page: spread over the whole page however
@@ -1198,7 +1207,7 @@ private struct PassportStampPage: View {
                     }
                     .buttonStyle(.plain)
                     .zIndex(Double(index))
-                    .stampIn(stamp, delay: 0.3 + Double(index) * (stamps.count > 4 ? 0.16 : 0.4))
+                    .stampIn(stamp, delay: 0.3 + Double(index) * (stamps.count > 4 ? 0.16 : 0.4), printed: printed)
                     .position(x: (slot.x + jitter.x) * proxy.size.width, y: (slot.y + jitter.y) * proxy.size.height)
                 }
             }
@@ -1267,7 +1276,7 @@ struct PassportSpread: View {
                     .frame(width: pageWidth, height: pageHeight)
                     .clipShape(UnevenRoundedRectangle(cornerRadii: .init(topLeading: 12, topTrailing: 12)))
                     .overlay(alignment: .bottom) { crease(top: false) }
-                PassportStampPage(stamps: Array(stamps.prefix(PassportBook.perPage)), number: 1, theme: theme, onSelect: { _ in })
+                PassportStampPage(stamps: Array(stamps.prefix(PassportBook.perPage)), number: 1, theme: theme, printed: true, onSelect: { _ in })
                     .frame(width: pageWidth, height: pageHeight)
                     .clipShape(UnevenRoundedRectangle(cornerRadii: .init(bottomLeading: 12, bottomTrailing: 12)))
                     .overlay(alignment: .top) { crease(top: true) }

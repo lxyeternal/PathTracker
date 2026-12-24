@@ -157,6 +157,7 @@ struct WorldView: View {
             FootprintGlobe(dots: summaries.dots,
                            home: insights.frequentPlaces.first?.representative.coordinate,
                            cities: insights.cities,
+                           legs: summaries.legs,
                            china: shownScope == .china,
                            year: lookBack,
                            onYears: { globeYears = $0 },

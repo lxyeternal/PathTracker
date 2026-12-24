@@ -1415,6 +1415,126 @@ struct StampTests {
         #expect(book.cities.compactMap(\.city).sorted() == ["上海", "成田", "東京"].sorted())
     }
 
+    private func pairs(_ book: StampBook) -> Set<Set<String>> { Set(book.crossings.map { [$0.from.code, $0.to.code] }) }
+
+    @Test func theAtlasFollowsTheWaysTravelledNotTheNationality() {
+        // Holds a Chinese passport, studies in Singapore.
+        let stays = [
+            stay("SG", "Singapore", day: 0, hours: 24 * 60, lat: 1.35, lon: 103.99),
+            stay("AU", "Sydney", day: 61, hours: 24 * 5, lat: -33.87, lon: 151.21),
+            stay("SG", "Singapore", day: 67, hours: 24 * 40, lat: 1.35, lon: 103.99),
+            stay("FR", "Paris", day: 108, hours: 24 * 3, lat: 48.86, lon: 2.35),
+            stay("CH", "Zürich", day: 111.5, hours: 24 * 2, lat: 47.38, lon: 8.54),
+            stay("SG", "Singapore", day: 114, hours: 24 * 30, lat: 1.35, lon: 103.99),
+            stay("CN", "上海", day: 145, hours: 24 * 10, lat: 31.14, lon: 121.81),
+            stay("SG", "Singapore", day: 156, hours: 24 * 20, lat: 1.35, lon: 103.99),
+        ]
+        let book = StampBook(stays: stays, nationality: "CN")
+        #expect(book.home == "CN", "the passport is still the one held")
+        #expect(book.residences == ["SG"])
+        #expect(pairs(book) == [["SG", "AU"], ["SG", "FR"], ["FR", "CH"], ["CH", "SG"], ["SG", "CN"]])
+        let shanghai = Crossing.gateways(book.crossings)["CN"]
+        #expect(abs((shanghai?.latitude ?? 0) - 31.14) < 0.01, "China is where it was entered, not its middle")
+    }
+
+    @Test func everyJourneyOnTheAtlasHasALineOfItsOwn() {
+        // Singapore and Shanghai three times there and back, Europe, Brazil and on to Australia,
+        // Hong Kong.
+        let places: [String: (Double, Double)] = ["SG": (1.35, 103.99), "CN": (31.14, 121.81), "BR": (-22.9, -43.2), "AU": (-33.87, 151.21), "HK": (22.3, 114.17),
+                                                "FR": (48.86, 2.35), "DE": (50.11, 8.68)]
+        let order = ["SG", "CN", "SG", "CN", "SG", "FR", "DE", "SG", "BR", "AU", "SG", "HK", "SG", "CN", "SG"]
+        let ends = order.map { Crossing.End(code: $0, latitude: places[$0]!.0, longitude: places[$0]!.1) }
+        let crossings = zip(ends, ends.dropFirst()).enumerated().map { Crossing(from: $1.0, to: $1.1, date: start.addingTimeInterval(Double($0) * day)) }
+        let routes = AtlasRoute.lay(crossings, residences: ["SG"])
+        #expect(routes.count == crossings.count)
+        func middle(_ route: AtlasRoute) -> CGPoint { route.point(0.5) }
+        for (index, route) in routes.enumerated() {
+            for t in stride(from: 0.0, through: 1, by: 0.05) {
+                let point = route.point(t)
+                #expect(point.x >= 0 && point.x <= AtlasRoute.width && point.y >= 0 && point.y <= AtlasRoute.height, "inside the map")
+            }
+            for other in routes.dropFirst(index + 1) {
+                #expect(hypot(middle(route).x - middle(other).x, middle(route).y - middle(other).y) > 1.5)
+            }
+        }
+        // Out on the left, back on the right.
+        let out = routes.filter { $0.from == "SG" && $0.to == "CN" }, back = routes.filter { $0.from == "CN" }
+        #expect((out.map { middle($0).x }.max() ?? 0) < (back.map { middle($0).x }.min() ?? 0))
+        // Between two places in the south, underneath.
+        let south = routes.first { $0.from == "BR" }
+        #expect((south?.control.y ?? 0) > max(south?.start.y ?? 0, south?.end.y ?? 0))
+        // Out of one place no two set off together or meet again.
+        for (index, route) in routes.enumerated() {
+            for other in routes.dropFirst(index + 1) {
+                for hub in Set([route.from, route.to]).intersection([other.from, other.to]) {
+                    func away(_ line: AtlasRoute) -> [CGPoint] {
+                        let points = stride(from: 0.0, through: 1, by: 0.01).map { line.point($0) }
+                        return line.from == hub ? points : points.reversed()
+                    }
+                    let mine = away(route), theirs = away(other)
+                    func at(_ radius: CGFloat, _ line: [CGPoint]) -> CGPoint? { line.first { hypot($0.x - line[0].x, $0.y - line[0].y) >= radius } }
+                    guard let a = at(9, mine), let b = at(9, theirs) else { continue }
+                    #expect(hypot(a.x - b.x, a.y - b.y) > 1, "\(route.from)-\(route.to) and \(other.from)-\(other.to) leave \(hub) as one")
+                }
+            }
+        }
+        // Years of the same trips are thinned, not a tangle.
+        let years = (0..<200).flatMap { _ in crossings }
+        #expect(AtlasRoute.lay(years, residences: ["SG"]).count <= 44)
+    }
+
+    @Test func theGlobeJoinsCitiesInTheOrderTheyWereVisited() {
+        func visit(_ day0: Double, _ days: Double, _ lat: Double, _ lon: Double) -> TripFinder.Visit {
+            let arrival = start.addingTimeInterval(day0 * day)
+            return TripFinder.Visit(arrival: arrival, departure: arrival.addingTimeInterval(days * day), latitude: lat, longitude: lon, city: nil, countryCode: nil)
+        }
+        func ends(_ leg: LongLeg) -> Set<Int> { [Int(leg.from.x), Int(leg.to.x)] }
+        // Singapore, its airport, Paris, Zürich, back, and to Paris once more.
+        var visits = (0..<8).map { visit(Double($0), 0.8, 1.30, 103.85) }
+        visits += [visit(8, 0.1, 1.36, 103.99), visit(9, 3, 48.86, 2.35), visit(12.5, 2, 47.38, 8.54), visit(15, 5, 1.30, 103.85),
+                   visit(21, 2, 48.86, 2.35), visit(24, 2, 1.30, 103.85)]
+        let legs = LongLeg.find(visits)
+        #expect(Set(legs.map(ends)) == [[1, 48], [48, 47], [47, 1]])
+        #expect(legs.first.map(ends) == [1, 48] && legs.first?.times == 3)
+        // Two far places a season apart, neither of them home: not a way anyone took.
+        let photos = visits + [visit(40, 0, 35.68, 139.76), visit(130, 0, -33.87, 151.21)]
+        #expect(!LongLeg.find(photos).map(ends).contains([35, -33]))
+    }
+
+    @Test func aLongSilenceAbroadIsNotAJourney() {
+        // From photos: France in one month, Japan three months later, home in China in between
+        // without a picture.
+        let stays = [
+            stay("CN", "上海", day: 0, hours: 24 * 100, lat: 31.23, lon: 121.47),
+            stay("FR", "Paris", day: 101, hours: 24 * 4, lat: 48.86, lon: 2.35),
+            stay("JP", "東京", day: 195, hours: 24 * 4, lat: 35.68, lon: 139.76),
+            stay("CN", "上海", day: 230, hours: 24 * 9, lat: 31.23, lon: 121.47),
+        ]
+        #expect(pairs(StampBook(stays: stays)) == [["CN", "FR"], ["JP", "CN"]])
+    }
+
+    @Test func aYearsPassportKeepsToTheYear() throws {
+        let calendar = Calendar.current
+        func on(_ year: Int, _ month: Int, _ code: String, days: Double, lat: Double, lon: Double) throws -> Stay {
+            let date = try #require(calendar.date(from: DateComponents(year: year, month: month, day: 2)))
+            let stay = Stay(arrival: date, coordinate: CLLocationCoordinate2D(latitude: lat, longitude: lon))
+            stay.departure = date.addingTimeInterval(days * 86_400)
+            stay.countryCode = code
+            return stay
+        }
+        // Lived in China, then moved to Singapore at the start of 2025.
+        let book = StampBook(stays: [
+            try on(2024, 1, "CN", days: 200, lat: 31.2, lon: 121.5), try on(2024, 9, "JP", days: 5, lat: 35.7, lon: 139.8),
+            try on(2024, 10, "CN", days: 80, lat: 31.2, lon: 121.5), try on(2025, 1, "SG", days: 150, lat: 1.35, lon: 103.99),
+            try on(2025, 6, "TH", days: 5, lat: 13.7, lon: 100.7), try on(2025, 7, "SG", days: 150, lat: 1.35, lon: 103.99),
+        ])
+        #expect(book.residences == ["CN", "SG"])
+        let year = book.year(2025, countries: ["SG", "TH"])
+        #expect(year.residences == ["SG"])
+        #expect(pairs(year) == [["CN", "SG"], ["SG", "TH"]])
+        #expect(year.passport.allSatisfy { calendar.component(.year, from: $0.date) == 2025 })
+    }
+
     @Test func aBlipAcrossTheBorderStampsNothing() {
         let stays = [
             stay("SG", "Singapore", day: 0, hours: 300, lat: 1.29, lon: 103.85),

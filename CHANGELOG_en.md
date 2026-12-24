@@ -6,6 +6,16 @@ What changed in each version of Waytrace: what's new, what was adjusted and what
 
 ---
 
+## Next version
+
+**Fixed**
+
+- The world map in the passport and the year's passport joins countries the way you really travelled between them; every line used to start from the country of your nationality. The ring marks where you actually live, and your nationality stays as it is.
+- Every journey on the passport map has a line of its own instead of lying on top of another: out on one side, back on the other, and a little further out each time you go again; lines from one place fan out at angles of their own.
+- The lines on the Footprints globe also follow the ways you travelled between cities instead of all fanning out from home.
+- Antarctica no longer lies under the flags on the passport map.
+- New stamps you hadn't looked at yet are no longer missing from the shared picture of the year's passport.
+
 ## 1.1.9 · 2026-12-22
 
 **New**

@@ -82,12 +82,12 @@ private struct StampIn: ViewModifier {
 
     enum Phase { case resting, raised, pressed }
 
-    init(id: String, kind: Stamp.Kind, delay: Double, tilt: Double) {
+    init(id: String, kind: Stamp.Kind, delay: Double, tilt: Double, printed: Bool) {
         self.id = id
         self.kind = kind
         self.delay = delay
         self.tilt = tilt
-        _phase = State(initialValue: SeenStamps.contains(id) ? .resting : .raised)
+        _phase = State(initialValue: printed || SeenStamps.contains(id) ? .resting : .raised)
     }
 
     private var raisedScale: CGFloat {
@@ -160,9 +160,10 @@ private struct StampIn: ViewModifier {
 }
 
 extension View {
-    /// Tilts the stamp as it lies on the page, landing it first if it hasn't been seen.
-    func stampIn(_ stamp: Stamp, delay: Double = 0, tilt: Double? = nil) -> some View {
-        modifier(StampIn(id: stamp.id, kind: stamp.kind, delay: delay, tilt: tilt ?? stamp.tilt))
+    /// Tilts the stamp as it lies on the page, landing it first if it hasn't been seen. `printed`
+    /// is for a picture, where nothing moves: every stamp is already down.
+    func stampIn(_ stamp: Stamp, delay: Double = 0, tilt: Double? = nil, printed: Bool = false) -> some View {
+        modifier(StampIn(id: stamp.id, kind: stamp.kind, delay: delay, tilt: tilt ?? stamp.tilt, printed: printed))
     }
 }
 

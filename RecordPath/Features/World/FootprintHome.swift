@@ -27,6 +27,7 @@ struct FootprintGlobe: View {
     let dots: [MapDot]
     let home: CLLocationCoordinate2D?
     let cities: [CitySummary]
+    let legs: [LongLeg]
     /// Faces China instead of home when the page is counting China.
     var china = false
     /// Looking back: only what had been reached by the end of this year. Nil is now.
@@ -63,12 +64,13 @@ struct FootprintGlobe: View {
     /// From this far out the Earth is a whole ball in the frame.
     private static let distance: CLLocationDistance = 23_000_000
 
-    init(dots: [MapDot], home: CLLocationCoordinate2D?, cities: [CitySummary], china: Bool = false, year: Int? = nil,
+    init(dots: [MapDot], home: CLLocationCoordinate2D?, cities: [CitySummary], legs: [LongLeg], china: Bool = false, year: Int? = nil,
          onYears: @escaping (GlobeYears) -> Void = { _ in }, onOpenMap: @escaping () -> Void = {},
          onOpenCity: @escaping (CityRoute) -> Void = { _ in }) {
         self.dots = dots
         self.home = home
         self.cities = cities
+        self.legs = legs
         self.china = china
         self.year = year
         self.onYears = onYears
@@ -135,15 +137,13 @@ struct FootprintGlobe: View {
         dots.reduce(dots.count) { $0 &+ $1.visits &* (Int($1.coordinate.latitude * 1_000) &* 31 &+ Int($1.coordinate.longitude * 1_000)) &+ $1.visits }
     }
 
-    /// Lines from home to the cities you've travelled to, like routes on an airline's map.
+    /// The long ways really travelled between cities, those of the years up to the one looked
+    /// back at.
     private var routes: [[CLLocationCoordinate2D]] {
-        guard let home else { return [] }
-        let from = CLLocation(latitude: home.latitude, longitude: home.longitude)
-        return cities.lazy
-            .filter { from.distance(from: CLLocation(latitude: $0.center.latitude, longitude: $0.center.longitude)) > 150_000 }
+        legs.lazy
+            .filter { leg in year.map { leg.since <= $0 } ?? true }
             .prefix(40)
-            .filter { isLit(near: $0.center.onMap) }
-            .map { [home.onMap, $0.center.onMap] }
+            .map { leg in [leg.from, leg.to].map { CLLocationCoordinate2D(latitude: $0.x, longitude: $0.y).onMap } }
     }
 
     var body: some View {
