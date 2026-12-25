@@ -1,4 +1,5 @@
 import Foundation
+import CoreLocation
 import os
 import SwiftData
 
@@ -16,6 +17,26 @@ struct Province: Identifiable, Hashable {
     var regionCode: String?
 
     var name: String { ContentText.pick(chineseName, englishName) }
+
+    /// Where its capital is.
+    var capital: CLLocationCoordinate2D? {
+        Self.capitals[id].map { CLLocationCoordinate2D(latitude: $0.0, longitude: $0.1) }
+    }
+
+    private static let capitals: [String: (Double, Double)] = [
+        "heilongjiang": (45.80, 126.53), "neimenggu": (40.84, 111.75), "beijing": (39.90, 116.40), "liaoning": (41.80, 123.43),
+        "jilin": (43.82, 125.32), "xinjiang": (43.83, 87.62), "ningxia": (38.49, 106.23), "shanxi": (37.87, 112.55),
+        "hebei": (38.04, 114.51), "tianjin": (39.08, 117.20), "qinghai": (36.62, 101.78), "gansu": (36.06, 103.83),
+        "shaanxi": (34.34, 108.94), "henan": (34.75, 113.63), "shandong": (36.65, 117.12), "xizang": (29.65, 91.14),
+        "sichuan": (30.57, 104.07), "chongqing": (29.56, 106.55), "hubei": (30.59, 114.31), "anhui": (31.82, 117.23),
+        "jiangsu": (32.06, 118.80), "shanghai": (31.23, 121.47), "guizhou": (26.65, 106.63), "hunan": (28.23, 112.94),
+        "jiangxi": (28.68, 115.86), "zhejiang": (30.27, 120.15), "yunnan": (25.04, 102.71), "guangxi": (22.82, 108.37),
+        "guangdong": (23.13, 113.26), "fujian": (26.07, 119.30), "taiwan": (25.04, 121.56), "hainan": (20.04, 110.32),
+        "macau": (22.20, 113.54), "hongkong": (22.32, 114.17),
+    ]
+
+    /// China as reports count it: the mainland, Hong Kong, Macau and Taiwan.
+    static let countryCodes: Set<String> = ["CN", "HK", "MO", "TW"]
 
     static let columns = 8
     static let rows = 8

@@ -123,15 +123,20 @@ final class PlaceTagger {
     /// Cities named before names in a script the app can't show ("อ.ถลาง") gave way to the
     /// well-known city nearby: renamed once, with no lookups.
     private func readableCities() {
-        let key = "tagger.readableCities.v1.\(appLocalization)"
+        let key = "tagger.readableCities.v2.\(appLocalization)"
         guard !UserDefaults.standard.bool(forKey: key) else { return }
         let tagged = TagState.tagged.rawValue
         let all = (try? context.fetch(FetchDescriptor<Stay>(predicate: #Predicate { $0.tagStateRaw == tagged && $0.city != nil }))) ?? []
         var renamed: [String: String] = [:]
+        var changed = 0
         for stay in all {
-            guard let old = stay.city, let name = CityName.readable(old, at: stay.location), name != old else { continue }
+            guard let old = stay.city else { continue }
+            let name = CityName.readable(old, at: stay.location, in: stay.countryCode)
+            guard name != old else { continue }
             stay.city = name
-            renamed[old] = name
+            changed += 1
+            // A country's name stood for many places: a trip isn't renamed after one of them.
+            if let name, !CityName.isCountry(old, code: stay.countryCode) { renamed[old] = name }
         }
         // A trip named after one of them takes the new name too.
         if !renamed.isEmpty {
@@ -141,9 +146,9 @@ final class PlaceTagger {
                 }
             }
         }
-        if !renamed.isEmpty { try? context.save() }
+        if changed > 0 { try? context.save() }
         UserDefaults.standard.set(true, forKey: key)
-        Diagnostics.record("readable cities renamed=\(renamed.count)")
+        Diagnostics.record("readable cities renamed=\(changed)")
     }
 
     private enum Recorded { case none, more, stopped }
@@ -278,7 +283,7 @@ final class PlaceTagger {
                                                           shortContext: address.cityWithContext(.short),
                                                           countryCode: address.region?.identifier,
                                                           regionName: address.regionName),
-                                      at: stay.location)
+                                      at: stay.location, in: address.region?.identifier)
         stay.region = address.cityWithContext
         stay.street = CityName.street(item.address?.shortAddress, name: item.name, city: address.cityName)
     }
@@ -678,16 +683,43 @@ enum CityName {
            last.unicodeScalars.allSatisfy({ ("A"..."Z").contains(Character($0)) }) {
             name = words.dropLast().joined(separator: " ")
         }
+        // Thailand's towns come as the district round them: "Pak Phayun District".
+        if name.hasSuffix(" District"), !["Lake District", "Peak District"].contains(name) { name = String(name.dropLast(9)) }
         return name
     }
 
     /// A name the app's language can show. A local name in a script it can't ("อ.ถลาง",
     /// what Apple gives for Phuket's airport) gives way to the well-known city nearby ("普吉");
-    /// with none near, the name stays as it is.
-    static func readable(_ name: String?, at location: CLLocation) -> String? {
+    /// with none near, the name stays as it is. A country's name isn't a city's: the well-known
+    /// city nearby, or none.
+    static func readable(_ name: String?, at location: CLLocation, in code: String? = nil) -> String? {
+        if let name, isCountry(name, code: code) {
+            return WorldCities.near(location).map { ContentText.pick($0.chinese, $0.english) }
+        }
+        let name = name.map(tidy)
         guard let name, !isReadable(name), let city = WorldCities.near(location) else { return name }
         return ContentText.pick(city.chinese, city.english)
     }
+
+    /// Whether a place's "city" is only its country: away from towns, that's all Apple gives
+    /// ("Thailand"). Some countries do share their name with a city.
+    static func isCountry(_ name: String, code: String?) -> Bool {
+        guard let code, !namedAfterACity.contains(code) else { return false }
+        let names = countryNames.withLock { known in
+            if let names = known[code] { return names }
+            let names = Set(["en", "zh-Hans", "zh-Hant", "ja"].compactMap {
+                Locale(identifier: $0).localizedString(forRegionCode: code)?.lowercased()
+            })
+            known[code] = names
+            return names
+        }
+        return names.contains(name.lowercased())
+    }
+
+    /// Looked up once per country: thousands of places are checked in one go.
+    private static let countryNames = OSAllocatedUnfairLock(initialState: [String: Set<String>]())
+
+    private static let namedAfterACity: Set<String> = ["SG", "HK", "MO", "MC", "VA", "SM", "LU", "DJ", "KW", "GI", "PA", "GT", "TN", "AD", "MX"]
 
     /// Chinese characters in a Chinese app, those or kana in a Japanese one, Latin letters
     /// otherwise (Thai, Arabic or Cyrillic in an English app can't be read either).

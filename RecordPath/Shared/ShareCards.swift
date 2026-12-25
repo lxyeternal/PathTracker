@@ -121,6 +121,18 @@ struct ShareCardsPicker: View {
 
     /// The cards' names, the one in view lit; tapping one brings it over.
     private var names: some View {
+        // More names than fit slide along, the one in view kept on screen.
+        ViewThatFits(in: .horizontal) {
+            nameRow
+            ScrollViewReader { reader in
+                ScrollView(.horizontal) { nameRow.padding(.horizontal, 24) }
+                    .scrollIndicators(.hidden)
+                    .onChange(of: current) { _, id in withAnimation(Theme.quick) { reader.scrollTo(id, anchor: .center) } }
+            }
+        }
+    }
+
+    private var nameRow: some View {
         HStack(spacing: 6) {
             ForEach(cards) { card in
                 Button {
@@ -137,9 +149,11 @@ struct ShareCardsPicker: View {
                     .background(current == card.id ? .white : .white.opacity(0.12), in: .capsule)
                 }
                 .buttonStyle(.plain)
+                .id(card.id as String?)
             }
         }
         .lineLimit(1)
+        .fixedSize()
         .animation(Theme.quick, value: current)
     }
 

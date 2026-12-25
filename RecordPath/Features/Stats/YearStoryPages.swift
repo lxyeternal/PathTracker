@@ -45,7 +45,7 @@ struct MapBackdrop {
 }
 
 /// A backdrop filling the page, drifting slowly closer, darkened toward the bottom.
-private struct BackdropImage: View {
+struct BackdropImage: View {
     let image: UIImage
     let isActive: Bool
 
@@ -68,7 +68,7 @@ private struct BackdropImage: View {
     }
 }
 
-private struct PageText<Content: View>: View {
+struct PageText<Content: View>: View {
     @ViewBuilder let content: Content
 
     var body: some View {
@@ -83,7 +83,7 @@ private struct PageText<Content: View>: View {
     }
 }
 
-private struct StoryNumber: View, Animatable {
+struct StoryNumber: View, Animatable {
     var value: Double
     var unit: String = ""
     var decimals = 0
@@ -107,7 +107,7 @@ private struct StoryNumber: View, Animatable {
     }
 }
 
-private extension View {
+extension View {
     func comesIn(_ isActive: Bool, after delay: Double = 0, from offset: CGFloat = 26) -> some View {
         self
             .opacity(isActive ? 1 : 0)
@@ -117,7 +117,7 @@ private extension View {
     }
 }
 
-private struct Kicker: View {
+struct Kicker: View {
     let text: LocalizedStringKey
     var tint: Color = .white
 
@@ -142,7 +142,7 @@ struct StoryDistancePage: View {
                 .ignoresSafeArea()
             StarField().ignoresSafeArea().opacity(0.6)
             DottedGlobe(progress: isActive ? min(report.shareOfEquator, 1) : 0)
-                .frame(width: 300, height: 300)
+                .frame(width: 340, height: 340)
                 .position(x: UIScreen.main.bounds.width / 2, y: UIScreen.main.bounds.height * 0.32)
                 .scaleEffect(isActive ? 1 : 0.85)
                 .opacity(isActive ? 1 : 0)
@@ -174,7 +174,8 @@ private struct DottedGlobe: View {
         TimelineView(.animation(minimumInterval: 1 / 30)) { timeline in
             let spin = timeline.date.timeIntervalSinceReferenceDate * 0.25
             Canvas { context, size in
-                let r = min(size.width, size.height) / 2 * 0.78
+                // Room at the sides for the orbit's light.
+                let r = min(size.width, size.height) / 2 * 0.69
                 let c = CGPoint(x: size.width / 2, y: size.height / 2)
                 // Atmosphere.
                 context.fill(Path(ellipseIn: CGRect(x: c.x - r * 1.12, y: c.y - r * 1.12, width: r * 2.24, height: r * 2.24)),
@@ -324,74 +325,51 @@ private struct MarathonMedals: View {
     }
 }
 
-// MARK: - Places: flags pinned on the map
+// MARK: - Places: the year on the world
 
 struct StoryPlacesPage: View {
     let report: YearReport
-    let backdrop: MapBackdrop?
-    let pinCodes: [String]
-    var elsewhere: [String] = []
+    let world: YearWorld
     let isActive: Bool
-    /// Where the words begin, down the screen. A pin lower than that would sit half hidden
-    /// behind the numbers, so its flag joins the "and also" line instead.
-    @State private var textTop = CGFloat.infinity
-    @State private var mapFrame = CGRect.zero
-
-    private func isCovered(_ pin: CGPoint) -> Bool { mapFrame.minY + pin.y * mapFrame.height > textTop - 8 }
-
-    private var covered: [String] {
-        guard let backdrop else { return [] }
-        return zip(pinCodes, backdrop.pins).filter { isCovered($0.1) }.map(\.0)
-    }
 
     var body: some View {
-        let others = covered + elsewhere
         ZStack {
-            Color.black.ignoresSafeArea()
-            if let backdrop {
-                BackdropImage(image: backdrop.image, isActive: isActive)
-                GeometryReader { geo in
-                    ForEach(Array(zip(pinCodes, backdrop.pins).enumerated()).filter { !isCovered($0.element.1) }, id: \.offset) { index, item in
-                        FlagPin(code: item.0)
-                            .position(x: item.1.x * geo.size.width, y: item.1.y * geo.size.height - 24)
-                            .scaleEffect(isActive ? 1 : 0.1, anchor: .bottom)
-                            .opacity(isActive ? 1 : 0)
-                            .animation(.spring(response: 0.5, dampingFraction: 0.55).delay(0.4 + Double(index) * 0.12), value: isActive)
+            YearInk.night.ignoresSafeArea()
+            VStack(spacing: 0) {
+                YearWorldMap(world: world, isActive: isActive)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    // Clear of the year and the close button.
+                    .padding(.top, 58)
+                PageText {
+                    Kicker(text: "这一年去过", tint: Color(red: 1, green: 0.7, blue: 0.45)).comesIn(isActive, after: 0.2)
+                    HStack(spacing: 10) {
+                        count(report.countries.count, String(localized: "figure.countries", defaultValue: "国家和地区", bundle: .appLanguage), delay: 0.3)
+                        count(report.cities.count, String(localized: "座城市", bundle: .appLanguage), mark: Color(red: 1, green: 0.8, blue: 0.45), delay: 0.4)
+                        if !report.provinces.isEmpty { count(report.provinces.count, String(localized: "个省份", bundle: .appLanguage), mark: .white, delay: 0.5) }
+                    }
+                    if !report.newCities.isEmpty {
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text("第一次去").font(.subheadline.weight(.semibold)).foregroundStyle(.white.opacity(0.7))
+                            FlowChips(items: Array(report.newCities.prefix(8)))
+                        }
+                        .padding(.top, 6)
+                        .comesIn(isActive, after: 0.9)
                     }
                 }
-                .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { mapFrame = $0 }
-                .ignoresSafeArea()
-            }
-            PageText {
-                Kicker(text: "这一年去过", tint: Color(red: 1, green: 0.7, blue: 0.45)).comesIn(isActive, after: 0.2)
-                    .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { textTop = $0 }
-                HStack(spacing: 10) {
-                    count(report.countries.count, "国家和地区", delay: 0.3)
-                    count(report.cities.count, "座城市", delay: 0.4)
-                    if !report.provinces.isEmpty { count(report.provinces.count, "个省份", delay: 0.5) }
-                }
-                if !others.isEmpty {
-                    Text("还有 \(String.flags(for: others))")
-                        .font(.title3.weight(.semibold))
-                        .comesIn(isActive, after: 0.75)
-                }
-                if !report.newCities.isEmpty {
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text("第一次去").font(.subheadline.weight(.semibold)).foregroundStyle(.white.opacity(0.7))
-                        FlowChips(items: Array(report.newCities.prefix(8)))
-                    }
-                    .padding(.top, 6)
-                    .comesIn(isActive, after: 0.9)
-                }
+                .fixedSize(horizontal: false, vertical: true)
             }
         }
     }
 
-    private func count(_ value: Int, _ label: LocalizedStringKey, delay: Double) -> some View {
+    /// `mark` is the point these are shown by on the map.
+    private func count(_ value: Int, _ label: String, mark: Color? = nil, delay: Double) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             StoryNumber(value: isActive ? Double(value) : 0, size: 44)
                 .animation(.easeOut(duration: 1.2).delay(delay), value: isActive)
-            Text(label).font(.caption.weight(.semibold)).foregroundStyle(.white.opacity(0.75)).lineLimit(1).minimumScaleFactor(0.6)
+            HStack(spacing: 5) {
+                if let mark { Circle().fill(mark).frame(width: 6, height: 6) }
+                Text(label).font(.caption.weight(.semibold)).foregroundStyle(.white.opacity(0.75)).lineLimit(1).minimumScaleFactor(0.6)
+            }
         }
         .padding(.horizontal, 14).padding(.vertical, 12)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -400,33 +378,7 @@ struct StoryPlacesPage: View {
     }
 }
 
-private struct FlagPin: View {
-    let code: String
-
-    var body: some View {
-        VStack(spacing: 0) {
-            Text(String.flag(for: code))
-                .font(.system(size: 26))
-                .padding(6)
-                .background(Circle().fill(.white))
-                .shadow(color: .black.opacity(0.4), radius: 6, y: 3)
-            Triangle().fill(.white).frame(width: 10, height: 7)
-        }
-    }
-
-    private struct Triangle: Shape {
-        func path(in rect: CGRect) -> Path {
-            var p = Path()
-            p.move(to: CGPoint(x: rect.minX, y: rect.minY))
-            p.addLine(to: CGPoint(x: rect.maxX, y: rect.minY))
-            p.addLine(to: CGPoint(x: rect.midX, y: rect.maxY))
-            p.closeSubpath()
-            return p
-        }
-    }
-}
-
-private struct FlowChips: View {
+struct FlowChips: View {
     let items: [String]
 
     var body: some View {

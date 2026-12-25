@@ -19,6 +19,8 @@ struct DayMapScreen: View {
     @State private var replay = RouteReplay()
     /// Opened to watch the route being drawn: it starts by itself.
     var startsReplay = false
+    /// Where in the route it starts, 0…1.
+    var replayFrom = 0.0
 
     private var modes: [MovementMode] {
         MovementMode.allCases.filter { mode in chunks.contains { $0.mode == mode } }
@@ -29,8 +31,10 @@ struct DayMapScreen: View {
             GeometryReader { proxy in
                 // The map runs under the bars, but its controls and its framing of the day stay
                 // between them, not in the status bar's corner or under the summary.
-                ReplayedMap(replay: replay, chunks: chunks, stays: stays, livePoints: livePoints, pastLines: showsPast ? pastLines : [],
-                            mapStyle: styleChoice.style) { selectedStay = $0 }
+                TrackMap(chunks: chunks, stays: stays, livePoints: livePoints, pastLines: showsPast ? pastLines : [], interactive: true,
+                         showsUser: !livePoints.isEmpty, mapStyle: replay.isShown ? styleChoice.flat : styleChoice.style, onSelectStay: { selectedStay = $0 }, replay: replay)
+                    // A tap in the hand as each place is reached.
+                    .sensoryFeedback(.impact(weight: .light), trigger: replay.arrived)
                     .safeAreaPadding(.top, proxy.safeAreaInsets.top)
                     .safeAreaPadding(.bottom, proxy.safeAreaInsets.bottom)
                     .ignoresSafeArea()
@@ -70,12 +74,17 @@ struct DayMapScreen: View {
                 }
                 .task(id: showsPast) { await loadPast() }
                 .task(id: chunks.count) {
-                    replay.load(chunks)
-                    guard startsReplay, !replay.isActive else { return }
+                    replay.style = styleChoice
+                    await replay.load(chunks, stays: stays)
+                    Task { await replay.fetchTheWayIn() }
+                    guard startsReplay, !replay.isUnderWay else { return }
                     // After the map has settled on the route, not while it is still zooming in.
                     try? await Task.sleep(for: .milliseconds(700))
-                    if !Task.isCancelled { replay.toggle() }
+                    guard !Task.isCancelled else { return }
+                    if replayFrom > 0 { replay.seek(to: replayFrom) }
+                    replay.toggle()
                 }
+                .onChange(of: styleChoice) { replay.style = styleChoice }
                 .onDisappear { replay.stop() }
                 .animation(Theme.quick, value: showsPast)
                 .sensoryFeedback(.selection, trigger: showsPast)
@@ -158,7 +167,7 @@ struct DayMapScreen: View {
         HStack(spacing: spacing) {
             ForEach(shown, id: \.self) { mode in
                 Image(systemName: mode.symbol)
-                    .foregroundStyle(mode.color)
+                    .foregroundStyle(replay.isLit ? TrackMap.light : mode.color)
                     .accessibilityLabel(mode.title)
             }
             if more > 0 {
@@ -170,31 +179,6 @@ struct DayMapScreen: View {
         }
         .lineLimit(1)
         .fixedSize()
-    }
-}
-
-/// The map of a day map, following the replay. On its own, so that a replay's thirty steps a
-/// second draw the map alone and not the bars and buttons around it.
-private struct ReplayedMap: View {
-    let replay: RouteReplay
-    let chunks: [TrackChunk]
-    let stays: [Stay]
-    let livePoints: [TrackPoint]
-    let pastLines: [AtlasLine]
-    let mapStyle: MapStyle
-    let onSelectStay: (Stay) -> Void
-
-    /// How many places the replay has got to.
-    private var reached: Int {
-        guard let clock = replay.clock else { return 0 }
-        return stays.count { $0.arrival <= clock }
-    }
-
-    var body: some View {
-        TrackMap(chunks: chunks, stays: stays, livePoints: livePoints, pastLines: pastLines, interactive: true,
-                 showsUser: !livePoints.isEmpty, mapStyle: mapStyle, onSelectStay: onSelectStay, replay: replay.clock)
-            // A tap in the hand as each place is reached.
-            .sensoryFeedback(.impact(weight: .light), trigger: reached)
     }
 }
 
@@ -210,6 +194,8 @@ private struct ReplayScrubber: View {
         oneDay = first.flatMap { first in last.map { Calendar.current.isDate(first, inSameDayAs: $0) } } ?? true
     }
 
+    private var mode: MovementMode { replay.mode(at: replay.progress) }
+
     private var clockText: String {
         let moment = replay.date(at: replay.progress)
         return oneDay ? moment.formatted(.dateTime.hour().minute().locale(appLocale))
@@ -220,6 +206,13 @@ private struct ReplayScrubber: View {
         HStack(spacing: 12) {
             Slider(value: Binding(get: { replay.progress }, set: { replay.seek(to: $0) }))
                 .accessibilityLabel("回放进度")
+            // What the traveller on the map is going by.
+            Image(systemName: mode.symbol)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(TrackMap.light)
+                .contentTransition(.symbolEffect(.replace))
+                .frame(width: 24)
+                .accessibilityLabel(Text(verbatim: mode.title))
             Text(verbatim: clockText)
                 .font(.subheadline.weight(.semibold)).monospacedDigit()
                 .contentTransition(.numericText())

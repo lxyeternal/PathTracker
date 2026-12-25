@@ -33,6 +33,8 @@ struct YearReport {
     var cities: [String] = []
     var newCities: [String] = []
     var provinces: [String] = []
+    /// Those been to in the years before, whether or not again in this one.
+    var earlierProvinces: [String] = []
     var newProvinces: [String] = []
     var longestDay: (date: Date, distance: Double)?
     var busiestMonth: (month: Date, distance: Double)?
@@ -40,6 +42,28 @@ struct YearReport {
     var farthestPlace: Place?
     var trips = 0
     var recordings = 0
+
+    /// A city or a country of the year, where it goes on a map of the world.
+    struct Spot: Equatable, Sendable {
+        /// The city's name; a country's spot has the name of the city most visited in it.
+        let name: String
+        let code: String
+        let latitude: Double
+        let longitude: Double
+        var coordinate: CLLocationCoordinate2D { CLLocationCoordinate2D(latitude: latitude, longitude: longitude) }
+        var location: CLLocation { CLLocation(latitude: latitude, longitude: longitude) }
+    }
+
+    /// Going a long way inside one country.
+    struct Leg: Equatable, Sendable {
+        let from: Spot
+        let to: Spot
+    }
+
+    /// One for each of `cities` and `countries`, in their order, so a map shows what the numbers say.
+    var citySpots: [Spot] = []
+    var countrySpots: [Spot] = []
+    var legs: [Leg] = []
 
     var isEmpty: Bool { daysRecorded == 0 }
 
@@ -102,10 +126,12 @@ struct YearReport {
         report.countries = codes(counted(inYear))
         report.cities = cityKeys(counted(inYear))
         report.provinces = provinceIDs(counted(inYear))
+        report.mark(counted(inYear), cityNames: cityNames)
         if hasHistory {
             // Worked out once, not once per place.
             let earlier = counted(before)
             let seenCountries = Set(earlier.compactMap(\.countryCode)), seenCities = Set(cityKeys(earlier)), seenProvinces = Set(provinceIDs(earlier))
+            report.earlierProvinces = provinceIDs(earlier)
             report.newCountries = report.countries.filter { !seenCountries.contains($0) }
             report.newCities = report.cities.filter { !seenCities.contains($0) }
             report.newProvinces = report.provinces.filter { !seenProvinces.contains($0) }
@@ -133,6 +159,36 @@ struct YearReport {
         report.trips = yearTrips.filter { !$0.isRecording }.count
         report.recordings = yearTrips.filter(\.isRecording).count
         return report
+    }
+
+    /// Works out where the year's cities and countries are, and the long ways between cities of
+    /// one country. `stays` are the ones counted.
+    private mutating func mark(_ stays: [Stay], cityNames: [String: String]) {
+        func name(_ stay: Stay) -> String? { CityNames.key(stay).flatMap { cityNames[$0] } }
+        func spot(_ name: String, _ code: String, _ members: [Stay]) -> Spot {
+            Spot(name: name, code: code, latitude: members.reduce(0) { $0 + $1.latitude } / Double(members.count),
+                 longitude: members.reduce(0) { $0 + $1.longitude } / Double(members.count))
+        }
+        let byCity = Dictionary(grouping: stays.filter { name($0) != nil }) { name($0)! }
+        citySpots = cities.compactMap { city in byCity[city].map { spot(city, $0[0].countryCode ?? "", $0) } }
+        let byCountry = Dictionary(grouping: stays.filter { $0.countryCode != nil }) { $0.countryCode! }
+        // On the city most visited there: the middle of all the visits can be out at sea.
+        countrySpots = countries.compactMap { code in
+            guard let members = byCountry[code] else { return nil }
+            let named = Dictionary(grouping: members) { name($0) ?? "" }
+            guard let most = named.max(by: { ($0.value.count, $1.key) < ($1.value.count, $0.key) }) else { return nil }
+            return spot(most.key, code, most.value)
+        }
+
+        let spots = Dictionary(citySpots.map { ($0.name, $0) }, uniquingKeysWith: { a, _ in a })
+        let sorted = stays.sorted { $0.arrival < $1.arrival }
+        for (left, reached) in zip(sorted, sorted.dropFirst()) {
+            guard left.countryCode == reached.countryCode, let a = name(left).flatMap({ spots[$0] }), let b = name(reached).flatMap({ spots[$0] }),
+                  a.name != b.name, a.location.distance(from: b.location) > LongLeg.distance,
+                  reached.arrival.timeIntervalSince(left.departure ?? left.arrival) < Crossing.silence,
+                  !legs.contains(where: { ($0.from == a && $0.to == b) || ($0.from == b && $0.to == a) }) else { continue }
+            legs.append(Leg(from: a, to: b))
+        }
     }
 
     private struct Cluster {

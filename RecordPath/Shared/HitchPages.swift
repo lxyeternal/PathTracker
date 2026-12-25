@@ -10,6 +10,18 @@ import Photos
 final class HitchPages {
     static let shared = HitchPages()
     var open: Page?
+    /// The day the pages of a day show, counted back from today; launched with -replayDay and a
+    /// number, that day's route is played back at once.
+    var daysBack = 40
+
+    func openReplay(from arguments: [String]) {
+        guard let flag = arguments.firstIndex(of: "-replayDay"), flag + 1 < arguments.count, let back = Int(arguments[flag + 1]) else { return }
+        daysBack = back
+        Task {
+            try? await Task.sleep(for: .seconds(2.5))
+            open = .replay
+        }
+    }
 
     enum Page: String, CaseIterable, Identifiable {
         case trip, workout, city, country, province, countries, frequent, landmarks, place, stint, search
@@ -42,7 +54,7 @@ struct HitchPageHost: View {
         switch page {
         case .settings: SettingsView()
         case .fullMap: DayMapScreen(title: "", chunks: day.chunks, stays: dayStays)
-        case .replay: DayMapScreen(title: "", chunks: day.chunks, stays: dayStays, startsReplay: true)
+        case .replay: DayMapScreen(title: "", chunks: day.chunks, stays: dayStays, startsReplay: true, replayFrom: from)
         case .yearReport: YearReportView()
         case .atlas: RouteAtlasScreen(span: .all)
         case .portrait: PortraitSheet(portrait: summaries.portrait)
@@ -106,7 +118,14 @@ struct HitchPageHost: View {
         }
     }
 
-    private var date: Date { Calendar.current.date(byAdding: .day, value: -40, to: Calendar.current.startOfDay(for: Date()))! }
+    /// Launched with -replayFrom and a number as well: that far through, 0…1.
+    private var from: Double {
+        let arguments = ProcessInfo.processInfo.arguments
+        guard let flag = arguments.firstIndex(of: "-replayFrom"), flag + 1 < arguments.count else { return 0 }
+        return Double(arguments[flag + 1]) ?? 0
+    }
+
+    private var date: Date { Calendar.current.date(byAdding: .day, value: -HitchPages.shared.daysBack, to: Calendar.current.startOfDay(for: Date()))! }
     private var dayStays: [Stay] {
         let interval = Calendar.current.dayInterval(for: date)
         return summaries.stays.filter { interval.contains($0.arrival) }.sorted { $0.arrival < $1.arrival }

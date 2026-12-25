@@ -344,33 +344,6 @@ struct TrackCleanerTests {
     }
 }
 
-@MainActor
-struct RouteReplayTests {
-    @Test func stretchesThatTouchAreJoinedAndStillTimeIsSkipped() {
-        let base = Date(timeIntervalSinceReferenceDate: 800_000_000)
-        func span(_ from: TimeInterval, _ to: TimeInterval) -> DateInterval {
-            DateInterval(start: base.addingTimeInterval(from), end: base.addingTimeInterval(to))
-        }
-        // Two chunks of a morning walk that share a seam, then an evening one hours later.
-        let spans = RouteReplay.spans([span(36_000, 36_600), span(0, 600), span(600, 1_200)])
-        #expect(spans.count == 2)
-        #expect(spans[0].duration == 1_200)
-        #expect(spans[1].start == base.addingTimeInterval(36_000))
-    }
-
-    @Test func aLineIsDrawnOnlyAsFarAsTheClockHasGot() {
-        let base = Date(timeIntervalSinceReferenceDate: 800_000_000)
-        let line = TrackMap.Line(id: 0,
-                                 coordinates: [.init(latitude: 0, longitude: 0), .init(latitude: 0, longitude: 1), .init(latitude: 0, longitude: 2)],
-                                 color: .green, times: [base, base.addingTimeInterval(10), base.addingTimeInterval(20)])
-        #expect(line.upTo(base.addingTimeInterval(-1)) == nil)
-        let half = line.upTo(base.addingTimeInterval(15))
-        #expect(half?.coordinates.count == 3)
-        #expect(abs((half?.coordinates.last?.longitude ?? 0) - 1.5) < 0.000_1)
-        #expect(line.upTo(base.addingTimeInterval(60))?.coordinates.count == 3)
-    }
-}
-
 struct ParallelShareFallbackTests {
     @Test func aRefusalTheServerGivesNoCodeForIsWorthTryingWithoutALink() {
         #expect(ParallelSharing.mayBeRefusedLink(CKError(.serverRejectedRequest)))

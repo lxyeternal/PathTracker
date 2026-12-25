@@ -102,6 +102,7 @@ final class AppServices {
         // Launched with -trackStress as well: half a year of everyday routes, and one put in by hand.
         if empty, ProcessInfo.processInfo.arguments.contains("-trackStress") { DemoData.trackStress(in: container.mainContext) }
         if ProcessInfo.processInfo.arguments.contains("-hitchLog") { HitchLog.shared.start(tour: ProcessInfo.processInfo.arguments.contains("-hitchTour")) }
+        HitchPages.shared.openReplay(from: ProcessInfo.processInfo.arguments)
         // Launched with -demoWorld: travels to many countries and cities on top, to fill the rows on Places.
         if ProcessInfo.processInfo.arguments.contains("-demoWorld") { DemoData.worldTravels(in: container.mainContext) }
         // Launched with -demoYears: a year before this one in another city, for the stats page's stories of everyday life.
@@ -127,6 +128,10 @@ final class AppServices {
         if ProcessInfo.processInfo.arguments.contains("-metroSample") { DemoData.singaporeMetro(in: container.mainContext) }
         // Launched with -gapSample: yesterday's record breaks twice, to put the ways in by hand.
         if ProcessInfo.processInfo.arguments.contains("-gapSample") { DemoData.recordingGaps(in: container.mainContext) }
+        // Launched with -yearAbroad: a year of journeys to eleven countries, for the year report's maps.
+        if ProcessInfo.processInfo.arguments.contains("-yearAbroad") { DemoData.yearAbroad(in: container.mainContext) }
+        // Launched with -everyWay: yesterday by every way of travelling, for the replay.
+        if ProcessInfo.processInfo.arguments.contains("-everyWay") { DemoData.everyWay(in: container.mainContext) }
         // Launched with -splitStaySample: yesterday's time at home was recorded as two visits, to join.
         if ProcessInfo.processInfo.arguments.contains("-splitStaySample") { DemoData.splitStay(in: container.mainContext) }
         // Launched with -tripPromptSample start, moveOn or end: today set up for that trip card.

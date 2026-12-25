@@ -8,13 +8,27 @@ What changed in each version of Waytrace: what's new, what was adjusted and what
 
 ## Next version
 
+**New**
+
+- Your year in footprints has two more pages, each with a card to share. Home draws every journey you made this year in the city you live in: a street you took dozens of times is dozens of fine threads side by side. My Country colours China's provinces in their own outlines on Apple's map: bright orange for this year, pale for the years before, only an outline where you haven't been, with how many in all and how many this year. For other nationalities it outlines the country and marks the cities you went to. It's left out in a year you didn't go back.
+- The full list of sights, under All on the Footprints page, can be narrowed to the hundred places worth a lifetime or to one country, with the number in each. It works together with search.
+- Playing back a route, the dot on the map is now a figure in three dimensions: someone walking or running, a cyclist pedalling, a car with its lights on, a metro or train of several cars, a boat or a plane. It turns the way the road turns, and the cars of a train follow one another round the bend. Steps and wheels keep to the distance covered, and the figure changes as your way of travelling does.
+
 **Changed**
 
+- The maps of your year in footprints choose how much of the world to show: China with only the provinces you went to lit for a year spent there, the region for countries close together, the whole world when they lie far apart. Every country has its flag, every city a light and every province a white point on its capital, matching the numbers beside them.
+- The cards for the year, the roads travelled and the places visited are redrawn. The roads now include flights and long ways between cities, with the streets you covered in several countries each on a tile of their own; the places have a line for each country, and city names no longer break across lines.
+- The list of weekly recaps is redesigned as a journal: the latest week's roads across a map at the top, then a line for every other week with its roads in a small picture, its dates and distance, and the cities you went to or the places you don't go to every week.
+- During playback the route is drawn as amber light behind the figure. The map moves in to the first street before it sets off, then follows smoothly, higher for long stretches and lower for short ones. A long flight no longer takes most of the time, and short stretches stay long enough to be seen. At the end the map climbs smoothly back to the whole route. You can drag the map at any time; pause and play again, and it goes back to following. The hybrid and satellite maps are flat during playback, without the signs of shops.
 - Adding a missing route now shows the day's recorded tracks and places faintly on the map, so you can see where the record breaks off. The start and the end are two pins: tap the map to put one down, or drag it.
 - A pin near a recorded track or place settles on it and fills in the time you were there; times you set by hand are left alone.
 
 **Fixed**
 
+- The maps of your year in footprints marked only the few countries close together, not matching the number of countries and cities.
+- A walk round the block and back to where it began shrank to a dot on the map and stood still during playback; the whole loop is drawn now.
+- During playback the map showed patches of bare grey as it moved further off or nearer. What it is about to pass is now prepared beforehand.
+- Some places had their country's name for a city ("Thailand"), counted as one city more.
 - The world map in the passport and the year's passport joins countries the way you really travelled between them; every line used to start from the country of your nationality. The ring marks where you actually live, and your nationality stays as it is.
 - Every journey on the passport map has a line of its own instead of lying on top of another: out on one side, back on the other, and a little further out each time you go again; lines from one place fan out at angles of their own.
 - The lines on the Footprints globe also follow the ways you travelled between cities instead of all fanning out from home.

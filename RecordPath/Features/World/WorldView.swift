@@ -41,7 +41,7 @@ struct WorldView: View {
     /// Search opens from its button in the top bar; it isn't hidden above the globe.
     @State private var searching = false
     /// The sights shown: "" for all, "mustSee", or a country's code.
-    @State private var sightFilter = ""
+    @State private var sightFilter = SightFilter.all
     @Namespace private var namespace
 
     var body: some View {
@@ -297,33 +297,9 @@ struct WorldView: View {
         }
     }
 
-    /// What the sights can be narrowed to: the places worth a lifetime, then each country
-    /// with sights in it, most first. Only offered when there's a choice to make.
-    private var sightFilters: [(id: String, title: String)] {
-        let sights = insights.landmarks
-        var options: [(String, String)] = []
-        if sights.contains(where: { MustSee.place(for: $0) != nil }) {
-            options.append(("mustSee", String(localized: "此生必去", bundle: .appLanguage)))
-        }
-        let byCountry = Dictionary(grouping: sights.compactMap(\.countryCode), by: { $0 }).mapValues(\.count)
-        if byCountry.count > 1 {
-            for code in byCountry.keys.sorted(by: { byCountry[$0]! > byCountry[$1]! }) {
-                options.append((code, "\(String.flag(for: code)) \(WorldInsights.countryName(code: code, fallback: nil))"))
-            }
-        }
-        return options.isEmpty ? [] : [("", String(localized: "route.span.all", defaultValue: "全部", bundle: .appLanguage))] + options
-    }
-
-    private var filteredSights: [Stay] {
-        switch sightFilter {
-        case "": insights.landmarks
-        case "mustSee": insights.landmarks.filter { MustSee.place(for: $0) != nil }
-        case let code: insights.landmarks.filter { $0.countryCode == code }
-        }
-    }
-
     private var landmarks: some View {
-        let filters = sightFilters
+        let filters = SightFilter.options(insights.landmarks)
+        let shown = sightFilter.narrowing(insights.landmarks)
         return VStack(alignment: .leading, spacing: 12) {
             NightHeader(title: "景点") {
                 NavigationLink(value: PlacesList.landmarks) {
@@ -333,38 +309,10 @@ struct WorldView: View {
                     }
                 }
             }
-            if filters.count > 1 {
-                ScrollView(.horizontal) {
-                    HStack(spacing: 20) {
-                        ForEach(filters, id: \.id) { option in
-                            Button {
-                                withAnimation(Theme.quick) { sightFilter = option.id }
-                            } label: {
-                                // Words, the one chosen lit and underlined in gold: a quiet
-                                // choice that leaves the pictures below to speak.
-                                let on = sightFilter == option.id
-                                Text(verbatim: option.title)
-                                    .font(.subheadline.weight(on ? .semibold : .regular))
-                                    .foregroundStyle(on ? Color.white : FootprintNight.secondary)
-                                    .padding(.vertical, 6)
-                                    .overlay(alignment: .bottom) {
-                                        Capsule().fill(FootprintNight.glow)
-                                            .frame(height: 2)
-                                            .opacity(on ? 1 : 0)
-                                    }
-                                    .contentShape(.rect)
-                            }
-                            .buttonStyle(.plain)
-                        }
-                    }
-                }
-                .scrollIndicators(.hidden)
-                .scrollClipDisabled()
-                .sensoryFeedback(.selection, trigger: sightFilter)
-            }
+            if filters.count > 1 { SightFilterBar(options: filters, selection: $sightFilter) }
             ScrollView(.horizontal) {
                 HStack(spacing: 12) {
-                    ForEach(filteredSights.prefix(20)) { stay in
+                    ForEach(shown.prefix(20)) { stay in
                         NavigationLink(value: PlaceAround(stay)) { SightPoster(stay: stay) }
                             .buttonStyle(PressableStyle())
                             .scrollTransition(.interactive, axis: .horizontal) { content, phase in

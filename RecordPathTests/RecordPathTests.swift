@@ -47,6 +47,12 @@ struct SimplificationTests {
     @Test func cornersAreKept() {
         let leg1 = (0...50).map { point(31.2 + Double($0) * 0.0001, 121.4, Double($0)) }
         let leg2 = (1...50).map { point(31.205, 121.4 + Double($0) * 0.0001, 50 + Double($0)) }
+        // Round a block and back to the door, and out past the end and back: all of it stays.
+        func at(_ latitude: Double, _ longitude: Double) -> TrackPoint {
+            TrackPoint(latitude: latitude, longitude: longitude, altitude: 0, speed: 1, accuracy: 5, timestamp: Date(timeIntervalSinceReferenceDate: 0))
+        }
+        #expect([at(1, 103), at(1, 103.002), at(1.002, 103.002), at(1.002, 103), at(1, 103)].simplified(tolerance: 3).count == 5)
+        #expect([at(1, 103), at(1, 103.005), at(1, 103.001)].simplified(tolerance: 3).count == 3)
         let simplified = (leg1 + leg2).simplified(tolerance: 3)
         #expect(simplified.count == 3)
     }

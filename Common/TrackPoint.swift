@@ -133,12 +133,16 @@ extension Array where Element == TrackPoint {
             guard end > start + 1 else { continue }
             let (x1, y1) = xy(self[start]), (x2, y2) = xy(self[end])
             let dx = x2 - x1, dy = y2 - y1
-            let length = Swift.max((dx * dx + dy * dy).squareRoot(), 0.0001)
+            let square = dx * dx + dy * dy
             var maxDistance = 0.0
             var index = start
             for i in (start + 1)..<end {
                 let (x0, y0) = xy(self[i])
-                let d = abs(dy * x0 - dx * y0 + x2 * y1 - y2 * x1) / length
+                // From the stretch itself, not the endless line through it: on a walk that comes
+                // back to where it began, or past it, every point would count as on that line.
+                let t = square > 0 ? Swift.min(1, Swift.max(0, ((x0 - x1) * dx + (y0 - y1) * dy) / square)) : 0
+                let east = x0 - x1 - t * dx, north = y0 - y1 - t * dy
+                let d = (east * east + north * north).squareRoot()
                 if d > maxDistance { maxDistance = d; index = i }
             }
             if maxDistance > meters {

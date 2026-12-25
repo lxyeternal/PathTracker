@@ -123,9 +123,11 @@ struct PlacesListView: View {
     private var summaries = PlaceSummaries.shared
     @State private var search = ""
     @State private var selected: Stay?
+    @State private var filter = SightFilter.all
 
     var body: some View {
         let insights = summaries.world
+        let sights = list == .landmarks ? filter.narrowing(insights.landmarks).filter(matches) : []
         Group {
             switch list {
             case .frequent:
@@ -149,7 +151,7 @@ struct PlacesListView: View {
             case .landmarks:
                 ScrollView {
                     LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)], spacing: 12) {
-                        ForEach(insights.landmarks.filter(matches)) { stay in
+                        ForEach(sights) { stay in
                             NavigationLink(value: PlaceAround(stay)) { SightCard(stay: stay, width: nil) }
                                 .buttonStyle(PressableStyle())
                         }
@@ -157,11 +159,21 @@ struct PlacesListView: View {
                     .padding(.horizontal)
                     .padding(.bottom, 24)
                 }
+                // From the top again for each choice, however far down the last one was.
+                .id(filter)
+                .safeAreaBar(edge: .top) {
+                    let options = SightFilter.options(insights.landmarks)
+                    if options.count > 1 {
+                        SightFilterBar(options: options, selection: $filter, showsCounts: true)
+                            .padding(.horizontal)
+                            .padding(.bottom, 8)
+                    }
+                }
             }
         }
         .overlay {
             if !search.isEmpty && (list == .frequent ? insights.frequentPlaces.filter({ matches($0.representative) }).isEmpty
-                                                     : insights.landmarks.filter(matches).isEmpty) {
+                                                     : sights.isEmpty) {
                 ContentUnavailableView.search(text: search)
             }
         }

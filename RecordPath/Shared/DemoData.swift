@@ -650,6 +650,174 @@ extension DemoData {
         try? context.save()
     }
 
+    /// This year lived in Singapore with journeys to three continents: eleven countries and
+    /// regions, a change of planes in a twelfth, roads on record in five of them, and one place
+    /// with only its country for a city. The year before was spent at home.
+    static func yearAbroad(in context: ModelContext) {
+        let calendar = Calendar.current
+        let year = calendar.component(.year, from: Date())
+        func at(_ year: Int, _ month: Int, _ day: Int, _ hour: Double) -> Date {
+            (calendar.date(from: DateComponents(year: year, month: month, day: day)) ?? Date()).addingTimeInterval(hour * 3600)
+        }
+        func stay(_ code: String, _ city: String, _ region: String?, _ lat: Double, _ lon: Double, from start: Date, to end: Date) {
+            guard start < Date() else { return }
+            let stay = Stay(arrival: start, coordinate: CLLocationCoordinate2D(latitude: lat, longitude: lon))
+            stay.departure = min(end, Date())
+            (stay.city, stay.placeName, stay.region, stay.countryCode) = (CityName.readable(city, at: stay.location, in: code), city, region, code)
+            stay.country = appLocale.regionName(code)
+            stay.tagState = .tagged
+            context.insert(stay)
+        }
+        // A loop of streets, so each place's roads have a shape.
+        func road(_ lat: Double, _ lon: Double, _ size: Double, _ seed: Int, at start: Date, mode: MovementMode) {
+            var generator = SeededNumbers(seed: UInt64(seed))
+            var (y, x) = (lat, lon)
+            var points: [TrackPoint] = []
+            for step in 0..<60 {
+                let along = Double.random(in: -1...1, using: &generator) * size
+                if step.isMultiple(of: 2) { y += along } else { x += along }
+                points.append(TrackPoint(latitude: y, longitude: x, altitude: 0, speed: 8, accuracy: 8, timestamp: start.addingTimeInterval(Double(step) * 60)))
+            }
+            context.insert(TrackChunk(points: points, mode: mode, tripID: nil))
+        }
+        func flight(_ a: (Double, Double), _ b: (Double, Double), at start: Date, hours: Double) {
+            let points = (0...40).map { step in
+                let t = Double(step) / 40
+                return TrackPoint(latitude: a.0 + (b.0 - a.0) * t, longitude: a.1 + (b.1 - a.1) * t, altitude: 10_000, speed: 240,
+                                  accuracy: 30, timestamp: start.addingTimeInterval(hours * 3600 * t))
+            }
+            context.insert(TrackChunk(points: points, mode: .flying, tripID: nil))
+        }
+        // With `-yearOnly CN` or `-yearOnly MY,TH`, only the journeys there; a year in China alone is lived in Shanghai.
+        let only = UserDefaults.standard.string(forKey: "yearOnly").map { Set($0.split(separator: ",").map(String.init)) }
+        let inChina = only == ["CN"]
+        let home = inChina ? (31.215, 121.440) : (1.340, 103.706)
+        func atHome(from start: Date, to end: Date) {
+            if inChina { stay("CN", "上海", "中国上海", home.0, home.1, from: start, to: end) } else { stay("SG", "新加坡", "新加坡", home.0, home.1, from: start, to: end) }
+        }
+        // Provinces from the years before, one of them gone back to.
+        for (month, city, region, lat, lon) in [(3, "北京", "中国北京", 39.90, 116.40), (4, "西安", "中国陕西西安", 34.34, 108.94), (5, "成都", "中国四川成都", 30.57, 104.07),
+                                                (6, "昆明", "中国云南昆明", 25.04, 102.71), (7, "杭州", "中国浙江杭州", 30.27, 120.15)] {
+            stay("CN", city, region, lat, lon, from: at(year - 1, month, 3, 9), to: at(year - 1, month, 6, 9))
+        }
+        atHome(from: at(year - 1, 9, 1, 9), to: at(year - 1, 12, 30, 9))
+        // Month, day, then the cities in order with a day and a half in each.
+        let journeys: [(Int, Int, [(String, String, String?, Double, Double)])] = [
+            (1, 20, [("CN", "上海", "中国上海", 31.23, 121.47), ("CN", "苏州", "中国江苏苏州", 31.30, 120.58), ("CN", "南京", "中国江苏南京", 32.06, 118.80),
+                     ("CN", "杭州", "中国浙江杭州", 30.27, 120.15), ("CN", "宁波", "中国浙江宁波", 29.87, 121.54), ("CN", "合肥", "中国安徽合肥", 31.82, 117.23)]),
+            (3, 2, [("MY", "新山", nil, 1.49, 103.74), ("MY", "马六甲", nil, 2.19, 102.25), ("MY", "吉隆坡", nil, 3.14, 101.69), ("MY", "怡保", nil, 4.60, 101.08)]),
+            (4, 6, [("DE", "法兰克福", nil, 50.11, 8.68), ("DE", "海德堡", nil, 49.40, 8.67), ("DE", "慕尼黑", nil, 48.14, 11.58),
+                    ("AT", "萨尔茨堡", nil, 47.80, 13.05), ("AT", "因斯布鲁克", nil, 47.27, 11.39), ("CH", "苏黎世", nil, 47.38, 8.54),
+                    ("CH", "卢塞恩", nil, 47.05, 8.31), ("CH", "因特拉肯", nil, 46.69, 7.86), ("CH", "日内瓦", nil, 46.20, 6.14),
+                    ("FR", "里昂", nil, 45.76, 4.84), ("FR", "巴黎", nil, 48.86, 2.35), ("DE", "科隆", nil, 50.94, 6.96), ("DE", "柏林", nil, 52.52, 13.40)]),
+            (6, 10, [("BR", "圣保罗", nil, -23.55, -46.63), ("BR", "里约热内卢", nil, -22.91, -43.17), ("BR", "伊瓜苏", nil, -25.55, -54.58)]),
+            (8, 3, [("AU", "悉尼", nil, -33.87, 151.21), ("AU", "堪培拉", nil, -35.28, 149.13), ("AU", "墨尔本", nil, -37.81, 144.96)]),
+            (9, 20, [("TH", "普吉", nil, 7.89, 98.39), ("TH", "Thailand", nil, 8.45, 99.1), ("TH", "Pak Phayun District", nil, 7.35, 100.32), ("TH", "合艾", nil, 7.01, 100.47)]),
+            (11, 25, [("HK", "香港", "香港", 22.30, 114.17), ("CN", "深圳", "中国广东深圳", 22.54, 114.06), ("CN", "中山", "中国广东中山", 22.52, 113.39),
+                      ("CN", "珠海", "中国广东珠海", 22.27, 113.58), ("CN", "广州", "中国广东广州", 23.13, 113.26)]),
+        ]
+        var back = at(year, 1, 1, 9)
+        for (index, whole) in journeys.enumerated() {
+            let journey = (whole.0, whole.1, whole.2.filter { only?.contains($0.0) ?? true })
+            guard !journey.2.isEmpty else { continue }
+            var arrival = at(year, journey.0, journey.1, 15)
+            atHome(from: back, to: arrival.addingTimeInterval(-14 * 3600))
+            for day in 1...6 { road(home.0, home.1, 0.012, index * 10 + day, at: back.addingTimeInterval(Double(day) * 86_400), mode: .cycling) }
+            var last = home
+            for (place, stop) in journey.2.enumerated() {
+                // Out to Brazil by way of a change of planes in Santiago.
+                if stop.1 == "圣保罗" {
+                    stay("CL", "圣地亚哥", nil, -33.39, -70.79, from: arrival.addingTimeInterval(-5 * 3600), to: arrival.addingTimeInterval(-4.6 * 3600))
+                }
+                stay(stop.0, stop.1, stop.2, stop.3, stop.4, from: arrival, to: arrival.addingTimeInterval(30 * 3600))
+                if place == 0 { flight(last, (stop.3, stop.4), at: arrival.addingTimeInterval(-10 * 3600), hours: 9) }
+                if ["慕尼黑", "苏黎世", "悉尼", "上海", "吉隆坡", "里约热内卢"].contains(stop.1) {
+                    for hour in [3.0, 8] { road(stop.3, stop.4, 0.015, index * 100 + place * 7 + Int(hour), at: arrival.addingTimeInterval(hour * 3600), mode: .automotive) }
+                }
+                last = (stop.3, stop.4)
+                arrival = arrival.addingTimeInterval(36 * 3600)
+            }
+            back = arrival.addingTimeInterval(12 * 3600)
+            flight(last, home, at: arrival.addingTimeInterval(-3 * 3600), hours: 12)
+        }
+        atHome(from: back, to: Date())
+        // At home: to work and back, the shops and the park, the same streets again and again.
+        let habits: [([(Double, Double)], Int)] = [
+            ([(0, 0), (0, 0.012), (-0.010, 0.020), (-0.022, 0.024), (-0.030, 0.046)], 150), ([(0, 0), (0.006, 0.002), (0.008, 0.010)], 90),
+            ([(0, 0), (0, 0.012), (0.012, 0.018), (0.020, 0.034)], 24), ([(0, 0), (-0.006, -0.004), (-0.012, 0.004), (-0.004, 0.008), (0, 0)], 40),
+            ([(-0.030, 0.046), (-0.040, 0.050), (-0.044, 0.062)], 12)]
+        var generator = SeededNumbers(seed: 7)
+        for (corners, count) in habits {
+            for time in 0..<count {
+                let start = at(year, 1, 2, 8).addingTimeInterval(Double(time) / Double(count) * 340 * 86_400)
+                guard start < Date() else { continue }
+                let way = time.isMultiple(of: 2) ? corners : corners.reversed()
+                var points: [TrackPoint] = []
+                for (a, b) in zip(way, way.dropFirst()) {
+                    for step in 0..<12 {
+                        let t = Double(step) / 12
+                        points.append(TrackPoint(latitude: home.0 + a.0 + (b.0 - a.0) * t + .random(in: -0.00005...0.00005, using: &generator),
+                                                 longitude: home.1 + a.1 + (b.1 - a.1) * t + .random(in: -0.00005...0.00005, using: &generator),
+                                                 altitude: 0, speed: 4, accuracy: 8, timestamp: start.addingTimeInterval(Double(points.count) * 30)))
+                    }
+                }
+                context.insert(TrackChunk(points: points, mode: .cycling, tripID: nil))
+            }
+        }
+        try? context.save()
+    }
+
+    /// Yesterday by every way there is: an hour going round a few streets on foot, then a run, a
+    /// ride, a car, the metro, a ferry and a train, and at the end a long flight and a short walk.
+    /// In place of what the sample day had.
+    static func everyWay(in context: ModelContext) {
+        let day = Calendar.current.date(byAdding: .day, value: -1, to: Calendar.current.startOfDay(for: Date())) ?? Date()
+        let next = day.addingTimeInterval(24 * 3600)
+        try? context.delete(model: TrackChunk.self, where: #Predicate { $0.startDate < next && $0.endDate > day })
+        try? context.delete(model: Stay.self, where: #Predicate { $0.arrival < next && $0.arrival >= day })
+        var clock = day.addingTimeInterval(8 * 3600)
+        // Launched with "48.86,2.35" after -everyWay: from there instead.
+        let arguments = ProcessInfo.processInfo.arguments
+        let place = arguments.firstIndex(of: "-everyWay").flatMap { $0 + 1 < arguments.count ? arguments[$0 + 1].split(separator: ",").compactMap { Double($0) } : nil } ?? []
+        var here = place.count == 2 ? (place[0], place[1]) : (1.3010, 103.8380)
+        func go(_ corners: [(Double, Double)], minutes: Double, _ mode: MovementMode) {
+            let stops = [here] + corners.map { (here.0 + $0.0, here.1 + $0.1) }
+            let steps = 24
+            var points: [TrackPoint] = []
+            for (index, pair) in zip(stops, stops.dropFirst()).enumerated() {
+                for step in 0..<steps {
+                    let t = Double(step) / Double(steps)
+                    points.append(TrackPoint(latitude: pair.0.0 + (pair.1.0 - pair.0.0) * t, longitude: pair.0.1 + (pair.1.1 - pair.0.1) * t, altitude: 0, speed: 1, accuracy: 8,
+                                             timestamp: clock.addingTimeInterval(minutes * 60 * (Double(index) + t) / Double(corners.count))))
+                }
+            }
+            clock.addTimeInterval(minutes * 60)
+            here = stops.last!
+            points.append(TrackPoint(latitude: here.0, longitude: here.1, altitude: 0, speed: 1, accuracy: 8, timestamp: clock))
+            context.insert(TrackChunk(points: points, mode: mode, tripID: nil))
+        }
+        let block = [(0.0, 0.002), (0.002, 0.002), (0.002, 0.0), (0.004, 0.0), (0.004, 0.003), (0.001, 0.003), (0.001, -0.001), (0.0, 0.0)]
+        go(block, minutes: 60, .walking)
+        go([(0.004, 0.0), (0.004, 0.006)], minutes: 10, .running)
+        go([(0.008, 0.004), (0.006, 0.016)], minutes: 20, .cycling)
+        go([(0.02, -0.01), (0.05, 0.02)], minutes: 25, .automotive)
+        go([(-0.03, 0.01), (-0.07, -0.02)], minutes: 25, .subway)
+        go([(-0.02, 0.03), (-0.01, 0.08)], minutes: 40, .boat)
+        go([(0.06, 0.0), (0.2, -0.1)], minutes: 60, .train)
+        go([(6, -1), (48, -92)], minutes: 11 * 60, .flying)
+        go([(0.002, 0.003), (0.004, 0.001)], minutes: 15, .walking)
+        try? context.save()
+    }
+
+    private struct SeededNumbers: RandomNumberGenerator {
+        private var state: UInt64
+        init(seed: UInt64) { state = seed &* 0x9E37_79B9_7F4A_7C15 | 1 }
+        mutating func next() -> UInt64 {
+            state ^= state << 13; state ^= state >> 7; state ^= state << 17
+            return state
+        }
+    }
+
     /// Made-up travels over the last few years, a few days in each of many cities around the
     /// world, as if found from photos: enough countries and cities to fill the rows on Places.
     /// Added once, on top of whatever is there.
