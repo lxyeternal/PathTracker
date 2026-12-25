@@ -81,7 +81,7 @@
 
   /* Phones */
   .phone { position: relative; width: 300px; aspect-ratio: 540 / 1174; border-radius: 48px; padding: 10px; background: linear-gradient(145deg, #2c2f3d, #0f1018); box-shadow: 0 40px 90px rgba(0,0,0,.55), inset 0 0 0 1.5px rgba(255,255,255,.12); }
-  .phone img { width: 100%; height: 100%; object-fit: cover; border-radius: 39px; }
+  .phone img, .phone video { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: 39px; }
   .phone::after { content: ""; position: absolute; top: 20px; left: 50%; width: 92px; height: 26px; transform: translateX(-50%); border-radius: 20px; background: #000; }
   .hero .phones { position: relative; height: 640px; }
   .hero .phones .phone { position: absolute; }
@@ -191,6 +191,8 @@
   .numbers div { border-top: 1px solid var(--line); padding-top: 18px; }
   .numbers b { display: block; font: 700 clamp(36px, 5vw, 54px)/1 var(--sans); font-variant-numeric: tabular-nums; background: linear-gradient(120deg, #fff, var(--gold)); -webkit-background-clip: text; background-clip: text; color: transparent; }
   .numbers span { color: var(--muted); font-size: 15px; }
+  .year .more { margin-top: 120px; }
+  .year h3 { font: 700 clamp(26px, 3.2vw, 36px)/1.35 var(--serif); margin: 0; }
 
   /* Privacy */
   .privacy { text-align: center; }
@@ -293,8 +295,8 @@
       <p class="soon reveal d3">免费 · 没有广告和内购 · 需要 iOS 26<br>简体中文 · 繁體中文 · English · 日本語</p>
     </div>
     <div class="phones">
-      <div class="phone p1"><img src="images/timeline.jpg?v=c601b9ad" alt="时间线" width="540" height="1174"></div>
-      <div class="phone p2"><img src="images/day.jpg?v=712321b0" alt="今天" width="540" height="1174" fetchpriority="high"></div>
+      <div class="phone p1"><img src="images/timeline.jpg?v=90e73dcf" alt="时间线" width="540" height="1174"></div>
+      <div class="phone p2"><img src="images/day.jpg?v=c1e3bcbc" alt="今天" width="540" height="1174" fetchpriority="high"></div>
     </div>
   </div>
   <div class="scroll-hint">向下滑动</div>
@@ -315,8 +317,26 @@
       </ul>
     </div>
     <div class="stage reveal d1">
-      <div class="phone"><img src="images/day.jpg?v=712321b0" alt="今天"></div>
-      <div class="phone small"><img src="images/trip.jpg?v=6e1215de" alt="旅程"></div>
+      <div class="phone"><img src="images/day.jpg?v=c1e3bcbc" alt="今天"></div>
+      <div class="phone small"><img src="images/trip.jpg?v=141afbec" alt="旅程"></div>
+    </div>
+  </div>
+</section>
+
+<section id="replay">
+  <div class="wrap split flip">
+    <div class="reveal">
+      <p class="eyebrow">路线回放</p>
+      <h2>走过的路，<br>再走一遍给你看</h2>
+      <p class="section-lead">走路的人迈着步子，骑车的人蹬着车，汽车开着灯，地铁有好几节车厢。路往哪边拐，它们就朝哪边转，身后留下一道光。</p>
+      <ul class="points">
+        <li><span class="dot"></span><span><b>镜头跟着走</b>，先靠近第一条街，再平稳地跟上去，放完升回整条路线；中途随时可以拖动地图。</span></li>
+        <li><span class="dot" style="background:var(--gold);box-shadow:0 0 12px var(--gold)"></span><span><b>远近自己调</b>，路近就低低地跟着，路远就升高，长途飞行也不会占掉大半时间。</span></li>
+        <li><span class="dot" style="background:var(--teal);box-shadow:0 0 12px var(--teal)"></span><span><b>漏掉的一段能补上</b>，当天的轨迹淡淡铺在底下，拖动起点和终点两根针，中间的路就接上了。</span></li>
+      </ul>
+    </div>
+    <div class="stage reveal d1">
+      <div class="phone"><video id="replay-film" src="images/replay.mp4?v=922bcfa5" poster="images/replay.jpg?v=bfc487d4" width="540" height="1174" muted loop playsinline preload="none" aria-label="路线回放：地铁、步行、汽车和骑行，沿着街道走过上海的一天"></video></div>
     </div>
   </div>
 </section>
@@ -331,15 +351,15 @@
   </div>
   <div class="gallery reveal d1">
     <div class="track" id="track">
-      <figure><div class="phone"><img loading="lazy" src="images/roads.jpg?v=aa93e3ea" alt=""></div><figcaption>走过的每一条路</figcaption></figure>
-      <figure><div class="phone"><img loading="lazy" src="images/passport.jpg?v=8acb2642" alt=""></div><figcaption>会自己盖章的护照</figcaption></figure>
-      <figure><div class="phone"><img loading="lazy" src="images/seals.jpg?v=adc0998a" alt=""></div><figcaption>三十四枚省份印</figcaption></figure>
-      <figure><div class="phone"><img loading="lazy" src="images/city-stamps.jpg?v=f0be82be" alt=""></div><figcaption>城市纪念章</figcaption></figure>
-      <figure><div class="phone"><img loading="lazy" src="images/must-see.jpg?v=0a50ce39" alt=""></div><figcaption>此生必去</figcaption></figure>
-      <figure><div class="phone"><img loading="lazy" src="images/country.jpg?v=cc1f27d7" alt=""></div><figcaption>每一个国家</figcaption></figure>
-      <figure><div class="phone"><img loading="lazy" src="images/globe.jpg?v=d413d325" alt=""></div><figcaption>一颗发光的地球</figcaption></figure>
-      <figure><div class="phone"><img loading="lazy" src="images/four-corners.jpg?v=8eb2333a" alt=""></div><figcaption>你到过的最东南西北</figcaption></figure>
-      <figure><div class="phone"><img loading="lazy" src="images/places.jpg?v=be847212" alt=""></div><figcaption>你的足迹</figcaption></figure>
+      <figure><div class="phone"><img loading="lazy" src="images/roads.jpg?v=9a4373e4" alt=""></div><figcaption>走过的每一条路</figcaption></figure>
+      <figure><div class="phone"><img loading="lazy" src="images/passport.jpg?v=f2bda7f8" alt=""></div><figcaption>会自己盖章的护照</figcaption></figure>
+      <figure><div class="phone"><img loading="lazy" src="images/seals.jpg?v=9112169e" alt=""></div><figcaption>三十四枚省份印</figcaption></figure>
+      <figure><div class="phone"><img loading="lazy" src="images/city-stamps.jpg?v=073f912f" alt=""></div><figcaption>城市纪念章</figcaption></figure>
+      <figure><div class="phone"><img loading="lazy" src="images/must-see.jpg?v=fb65ebbe" alt=""></div><figcaption>此生必去</figcaption></figure>
+      <figure><div class="phone"><img loading="lazy" src="images/country.jpg?v=c2752be8" alt=""></div><figcaption>每一个国家</figcaption></figure>
+      <figure><div class="phone"><img loading="lazy" src="images/globe.jpg?v=45fb3203" alt=""></div><figcaption>一颗发光的地球</figcaption></figure>
+      <figure><div class="phone"><img loading="lazy" src="images/four-corners.jpg?v=16457822" alt=""></div><figcaption>你到过的最东南西北</figcaption></figure>
+      <figure><div class="phone"><img loading="lazy" src="images/places.jpg?v=8d8ee210" alt=""></div><figcaption>你的足迹</figcaption></figure>
       <figure><div class="phone"><img loading="lazy" src="images/stamp-ceremony.jpg?v=6787e42d" alt=""></div><figcaption>每一次第一次，都有仪式</figcaption></figure>
     </div>
   </div>
@@ -390,9 +410,9 @@
       </div>
     </div>
     <div class="stage trio-phones">
-      <div class="phone reveal"><img src="images/stories.jpg?v=739c9d93" alt="你的故事" loading="lazy"></div>
-      <div class="phone reveal d1"><img src="images/journey.jpg?v=5873c295" alt="318 国道" loading="lazy"></div>
-      <div class="phone reveal d2"><img src="images/year-tiles.jpg?v=18492957" alt="你的过去一年" loading="lazy"></div>
+      <div class="phone reveal"><img src="images/stories.jpg?v=7a84bac9" alt="你的故事" loading="lazy"></div>
+      <div class="phone reveal d1"><img src="images/journey.jpg?v=450a9435" alt="318 国道" loading="lazy"></div>
+      <div class="phone reveal d2"><img src="images/year-tiles.jpg?v=a9d9c2e2" alt="你的过去一年" loading="lazy"></div>
     </div>
   </div>
 </section>
@@ -410,7 +430,7 @@
           <h3>签证夹</h3>
           <p>相机对准签证页，国家、类型、入境次数和有效期自动读出来。申根 90/180 天按你真实去过的日子算，到期前会提醒。识别只在手机上完成。按你的国籍，还列出这本护照免签能去的国家和地区，每一处能待几天。</p>
         </div>
-        <div class="phone"><img src="images/visa.jpg?v=19de3106" alt="签证夹" loading="lazy"></div>
+        <div class="phone"><img src="images/visa.jpg?v=0caf7586" alt="签证夹" loading="lazy"></div>
       </article>
       <article class="reveal d1">
         <div>
@@ -447,17 +467,31 @@
     <div class="reveal">
       <p class="eyebrow">年度足迹</p>
       <h2>一年，<br>一个故事</h2>
-      <p class="section-lead">到了年底，漫迹会把这一年讲给你听：去了多少座城市、走了多远、最常去哪里、最远到过哪里。年度海报、今年的护照、走过的路和去过的地点，挑几张分享给想分享的人。</p>
+      <p class="section-lead">到了年底，漫迹会把这一年讲给你听：去了多少座城市、走了多远、最常去哪里、最远到过哪里。年度海报、今年的护照、走过的路和去过的地方，挑几张分享给想分享的人。</p>
       <div class="numbers" id="numbers">
-        <div><b data-to="16">0</b><span>座城市</span></div>
-        <div><b data-to="4382">0</b><span>公里</span></div>
-        <div><b data-to="301">0</b><span>天的足迹</span></div>
-        <div><b data-to="23">0</b><span>枚奖牌</span></div>
+        <div><b data-to="41">0</b><span>座城市</span></div>
+        <div><b data-to="5373">0</b><span>公里</span></div>
+        <div><b data-to="359">0</b><span>天的足迹</span></div>
+        <div><b data-to="14">0</b><span>枚奖牌</span></div>
       </div>
     </div>
     <div class="stage reveal d1">
-      <div class="phone"><img src="images/year.jpg?v=9a0f95f1" alt="年度足迹"></div>
-      <div class="phone small"><img src="images/milestones.jpg?v=78684fed" alt="奖牌"></div>
+      <div class="phone"><img src="images/year.jpg?v=f5a6c3a5" alt="年度足迹"></div>
+      <div class="phone small"><img src="images/milestones.jpg?v=637cbe20" alt="奖牌"></div>
+    </div>
+  </div>
+  <div class="wrap split more">
+    <div class="reveal">
+      <h3>住的城市，自己的国家，<br>也各有一页</h3>
+      <ul class="points">
+        <li><span class="dot"></span><span><b>常住地</b>，这一年在住的城市走过的每一趟路。同一条路走了几十次，就是几十根并排的细线。</span></li>
+        <li><span class="dot" style="background:var(--gold);box-shadow:0 0 12px var(--gold)"></span><span><b>我的国家</b>，按省份上色：今年去过的亮橘色，以前去过的浅色，还没去的只有轮廓。</span></li>
+        <li><span class="dot" style="background:var(--teal);box-shadow:0 0 12px var(--teal)"></span><span><b>每周回顾</b>，不用等到年底：最近一周的路线铺在顶部的地图上，往下每周一行。</span></li>
+      </ul>
+    </div>
+    <div class="stage reveal d1">
+      <div class="phone"><img src="images/year-home.jpg?v=c22c0981" alt="常住地" loading="lazy"></div>
+      <div class="phone small"><img src="images/year-country.jpg?v=4a16d5b8" alt="我的国家" loading="lazy"></div>
     </div>
   </div>
 </section>
@@ -597,6 +631,19 @@
     });
   }, { threshold: .18 });
   document.querySelectorAll('.reveal').forEach(function (el) { seen.observe(el); });
+
+  // The replay plays while it is on screen. Where motion is reduced, or the browser won't start it by itself, it gets a play button.
+  (function () {
+    var film = document.getElementById('replay-film');
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) { film.controls = true; return; }
+    new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (!entry.isIntersecting) { film.pause(); return; }
+        var started = film.play();
+        if (started) started.catch(function (error) { if (error.name === 'NotAllowedError') film.controls = true; });
+      });
+    }, { threshold: .35 }).observe(film);
+  })();
 </script>
 <script>
 (function () {

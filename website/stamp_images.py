@@ -6,7 +6,7 @@ import re
 from pathlib import Path
 
 SITE = Path(__file__).resolve().parent
-LINK = re.compile(r'(images/[\w./-]+\.(?:jpg|jpeg|png|webp|svg))(\?v=[0-9a-f]+)?')
+LINK = re.compile(r'(images/[\w./-]+\.(?:jpg|jpeg|png|webp|svg|mp4))(\?v=[0-9a-f]+)?')
 
 
 def tag(match):
