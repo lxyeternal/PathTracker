@@ -68,6 +68,7 @@
 <p align="center">
   <img src="docs/images/day-en.jpg" width="190" alt="A day's route">
   <img src="docs/images/timeline-en.jpg" width="190" alt="Timeline">
+  <img src="docs/images/replay-en.webp" width="190" alt="Route replay">
   <img src="docs/images/stats-en.jpg" width="190" alt="Stats">
 </p>
 
@@ -78,9 +79,9 @@
 | **How you got there** | The iPhone's motion coprocessor, step count and your speed tell walking, running, cycling, driving, subway, train and flying apart, each drawn in its own colour. It looks at the whole journey: a subway at its stations, a red light or a jam stay one ride. A train starts or ends at a railway station, and a flight runs between two airports. A stretch with no signal is filled in from the phone's own motion history and drawn dashed; it's a subway only when both ends are near a station. (From 1.1.2) |
 | **Where you were** | A few minutes in one place becomes a stay, named as the shop, sight, city and country it is. When it gets one wrong, change it yourself: home, school, work, a sight, a mall, a restaurant, a café, nightlife, a park, a museum, entertainment, sports, lodging, medical or transit, each with its own icon; change it once and later visits to the same spot follow. How long a stop has to last to count as a visit can be set in Settings, from 5 to 30 minutes. |
 | **Easy on the battery** | Location sleeps while the phone is still. After ten minutes in one place GPS turns off entirely, replaced by a 150 m geofence that wakes it when you leave. In the background the stats are worked out at most every five minutes, not after every stretch saved. |
-| **Timeline** | Each day runs down a fine line: the times in the margin, each place a node on it with the photos you took there, and each journey a single line saying how you went, how far and how long, with the route traced beside it. Turn on Past Routes to see the roads you've taken around there on other days, beneath today's. A journey that arrives after midnight belongs to the day it set off, which then ends at the home or hotel it reached; a night at home or in a hotel shows on both days. Where recording broke off, Add a Route appears: between two places, in the middle of a journey, where a route stops well short of the next place, or over midnight, with the start, end, times and way of travel filled in from either side. Walking, cycling and driving follow the roads, others are a straight line, dashed on the map, and the route joins the ones before and after it when they're the same way of travel. Touch and hold a break to let it be. (Breaks found by themselves from 1.1.8) |
+| **Timeline** | Each day runs down a fine line: the times in the margin, each place a node on it with the photos you took there, and each journey a single line saying how you went, how far and how long, with the route traced beside it. Turn on Past Routes to see the roads you've taken around there on other days, beneath today's. A journey that arrives after midnight belongs to the day it set off, which then ends at the home or hotel it reached; a night at home or in a hotel shows on both days. Where recording broke off, Add a Route appears: between two places, in the middle of a journey, where a route stops well short of the next place, or over midnight, with the start, end, times and way of travel filled in from either side. Walking, cycling and driving follow the roads, others are a straight line, dashed on the map, and the route joins the ones before and after it when they're the same way of travel. While you add it, the day's record shows faintly on the map; the start and end are two pins to put down with a tap or drag, and near a recorded track they settle on it and fill in the time. Touch and hold a break to let it be. (Breaks found by themselves from 1.1.8) |
 | **Change a visit's times, merge two** | When the arrival or departure isn't right, tap Edit on the place's page to change it, as far as the places and routes before and after allow. One time at a place recorded as two visits can be merged there too, keeping the notes and photos of both. (From 1.1.9) |
-| **Route replay** | Tap Replay on a day's map and the route is drawn in the order you travelled it, with each place appearing as you reach it. Time spent standing still is skipped; pause it or drag the bar. A trip's map replays the same way. (From 1.0.10) |
+| **Route replay** | Tap Replay on the map of a day or a trip: the map moves in to the first street, then goes the whole way with you. You're a figure walking or running in step, a cyclist pedalling, a car with its lights on, a subway or train whose cars follow one another round the bend, a boat or a plane, and it turns the way the road turns. A line of amber light stays behind it and each place appears as you reach it; at the end the map climbs back to the whole route. Time spent standing still is skipped. Pause it, drag the bar, or move the map as it plays. (Redesigned in 1.2.0) |
 | **Told when recording stops** | If iOS closes Waytrace while it is recording on the move, or you swipe it away, a notification comes within about 15 minutes and opening it carries on; a pause longer than two hours gets one reminder too. Turn it on under Notifications in Settings; it needs location access set to Always. (From 1.1.0) |
 
 **Bring back the past from Photos**: the places your photos and videos were taken fill in where you went before the app existed. New users can do it in the last step of onboarding or from the Trips tab, and the passport opens as the years of stamps land. Run it again any time from Settings; only new places are added. Everything is read on the phone; photos are never uploaded.
@@ -121,10 +122,10 @@ The file is named `Waytrace-Timeline-YYYY-MM-DD.json` and currently has `schemaV
   <img src="docs/images/immersive-globe-en.jpg" width="170" alt="The immersive globe">
   <img src="docs/images/places-rows-en.jpg" width="170" alt="Passport, visa wallet, places for a lifetime and the blind box">
   <img src="docs/images/country-en.jpg" width="170" alt="Country page">
-  <img src="docs/images/routes.jpg" width="170" alt="Every road">
+  <img src="docs/images/routes-en.jpg" width="170" alt="Every road">
 </p>
 
-- **One night sky**: Places opens on a globe, with your countries, cities, sights and days written beneath it. Countries are shown by their flags and cities as satellite views; the passport and stamps, the visa wallet, Places for a Lifetime and the blind box each have a row. Sights can be filtered by the lifetime lists or by country. The figures under the globe switch between World and China, with how much you have explored (of 243 countries and regions, or of China's 361 cities at prefecture level and above) and how far you have travelled, in times around the Earth or across China (from 1.1.0).
+- **One night sky**: Places opens on a globe, with your countries, cities, sights and days written beneath it. Countries are shown by their flags and cities as satellite views; the passport and stamps, the visa wallet, Places for a Lifetime and the blind box each have a row. Sights can be filtered by the lifetime lists or by country, with the number in each, and together with search. The figures under the globe switch between World and China, with how much you have explored (of 243 countries and regions, or of China's 361 cities at prefecture level and above) and how far you have travelled, in times around the Earth or across China (from 1.1.0).
 - **The immersive globe**: tap the globe, or pull down at the top of the page, for the Earth full screen. From far out it shows lights and flags, with the countries you've visited outlined; closer, city names and the routes you travelled, and a tap on a city flies into it; closer still, the places one by one, with a photo where there is one, each opening its page.
 - **Countries and regions**: filter by continent (All · Asia · Europe…), search, and sort by days, most recent or earliest, so a long list never means endless scrolling.
 - **Country pages**: the country outlined (the app draws no borders for mainland China, Hong Kong, Macao or Taiwan), each city you visited a glow of light, then the country's entry stamps and every city's stamp.
@@ -137,7 +138,7 @@ The file is named `Waytrace-Timeline-YYYY-MM-DD.json` and currently has `schemaV
 
 <p align="center">
   <img src="docs/images/passport-en.jpg" width="170" alt="Passport">
-  <img src="docs/images/passport-map-en.jpg" width="170" alt="The countries you've been to">
+  <img src="docs/images/passport-map-en.jpg" width="170" alt="The world map inside the passport">
   <img src="docs/images/seals-en.jpg" width="170" alt="Province seals">
   <img src="docs/images/city-stamps-en.jpg" width="170" alt="City stamps">
   <img src="docs/images/four-corners-en.jpg" width="170" alt="Four corners">
@@ -146,6 +147,7 @@ The file is named `Waytrace-Timeline-YYYY-MM-DD.json` and currently has `schemaV
 The places you've been aren't a number. They're stamps, pressed one by one into a passport you can leaf through.
 
 - **Entry and exit stamps**: each country in its own script (日本国, 대한민국, SCHWEIZ · SUISSE), with the real date and the airport or border crossing; leaving adds an exit stamp, "stayed 9 days". Your home country doesn't stamp you: it issues the passport.
+- **Your world on the first page**: the countries you've visited are coloured in and joined the way you really travelled between them. Every journey has a line of its own, out on one side and back on the other, and a ring marks where you live. (From 1.2.0)
 - **The countries you've been to, on a map**: under the passport is a dark map where each country you've visited is outlined and lit, with its flag standing on it and your cities as points of light. Switch between continents, or open it full screen.
 - **Province seals**: China's 34 provinces, each a cinnabar seal with its one-character name: 沪, 粤, 蜀, 黔, 滇, 秦, 陇… laid out roughly where they are.
 - **City stamps**: one for every city, **with the path you walked on your first day there drawn in the middle**, so no two people's Shanghai stamp look alike. About 150 well-known cities have their own design: 北京 · 京华, 京都 · 古都, PARIS · LA VILLE LUMIÈRE.
@@ -259,7 +261,10 @@ At the bottom of Stats, a set of cards about you:
 - **Traveller portrait**: from the past year, are you a night walker, a city collector or a curious explorer? The portrait is a ring of 24 rays, brighter in the hours you set out in most, with your own numbers, ready to share.
 - **How far you've come**: the distance you've travelled on the ground laid along the Grand Canal, China's Highway 318, the Silk Road or Route 66, lighting up each town you pass, each with a line about it.
 - **Firsts**: first time abroad, first time in each country, each city and at each place for a lifetime, year by year, each with a picture: your own photo from there when you have one, otherwise the flag or a small map. Only firsts about places: a history found in photos can't know your first flight or first night away. And the ends of your map: furthest north, south, east, west and from home.
-- **Your year**: page by page like a story, with glowing city maps, a turning dotted globe, your longest day's route, a wall of photos and a page of **this year's passport**, ending in a poster to share.
+- **Weekly recap**: a journal of your weeks. The latest week's roads lie across the map at the top, then a line for each week before it, with its roads in a small picture, its dates and distance, and the cities you went to. (Redesigned in 1.2.0)
+- **Your year**: page by page like a story. The maps choose how much of the world to show, from one country to all of it; then come a turning dotted globe, a year of steps, your longest day's route, a wall of photos and **this year's passport**. It ends in a poster, every road and where you've been, each ready to share. Two pages are new in 1.2.0:
+  - **Home**: every journey you made this year in the city you live in. A street you took dozens of times is dozens of fine threads side by side.
+  - **My country**: for Chinese travellers, the provinces coloured in on Apple's map, bright orange for this year and pale for the years before, with how many in all; for everyone else, their country outlined with the cities they went to.
 
 Below them is **How you live** (redesigned in 1.1.9):
 
@@ -268,11 +273,15 @@ Below them is **How you live** (redesigned in 1.1.9):
 - **Not been in a while**: places you used to go to often and haven't lately, with a photo you took there and how long it has been.
 
 <p align="center">
-  <img src="docs/images/story-en.jpg" width="170" alt="Your story">
-  <img src="docs/images/year-en.jpg" width="170" alt="Your year">
-  <img src="docs/images/globe-en.jpg" width="170" alt="Distance">
-  <img src="docs/images/milestones-en.jpg" width="170" alt="Milestones">
-  <img src="docs/images/stamp-ceremony.jpg" width="170" alt="Set complete">
+  <img src="docs/images/year-en.jpg" width="190" alt="Your year">
+  <img src="docs/images/year-home-en.jpg" width="190" alt="Home">
+  <img src="docs/images/year-country-en.jpg" width="190" alt="My country">
+  <img src="docs/images/globe-en.jpg" width="190" alt="Distance">
+  <br>
+  <img src="docs/images/story-en.jpg" width="190" alt="Your story">
+  <img src="docs/images/weeks-en.jpg" width="190" alt="Weekly recap">
+  <img src="docs/images/milestones-en.jpg" width="190" alt="Milestones">
+  <img src="docs/images/stamp-ceremony.jpg" width="190" alt="Set complete">
 </p>
 
 ---

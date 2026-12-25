@@ -67,19 +67,21 @@
 
 ### 此版本的新增内容 What's New（4000）
 新增
-• 备份与恢复：在“设置 › 数据管理”里，把轨迹、到访、旅程、照片、签证、护照样式和想去的地方存成一个文件。换手机后选这个文件就能恢复，只补上缺少的记录，现有的不会改动。
-• 到访记录可以改到达和离开的时间。
-• 同一个地方被记成了两条，可以合并成一条，随记和照片都会留下。
+• 回放轨迹时，地图上的圆点换成了立体的小人和车：走路、跑步的人迈着步子，骑车的人蹬着车，汽车开着灯，地铁和火车有好几节车厢，还有船和飞机。路往哪边拐，它就朝哪边转。
+• 年度足迹多了两页。“常住地”画出这一年在住的城市走过的每一趟路；“我的国家”按省份上色，今年去过和以前去过的一眼分清。
+• 足迹页的全部景点，可以按此生必去和国家筛选，和搜索一起用。
 
 调整
-• 用久了、照片和记录多了以后，各个页面更流畅，旅程、统计、年度报告、里程碑和路线回放改善最明显。
-• 统计页“生活的样子”重新设计：生活半径和走得最多的路画在真实地图上，住过和待得最久的城市合成一张，好久没去的地方配上照片。
-• 停留期间定位漂移出来的短路线，不再单独出现在时间线上。
+• 回放时镜头先拉近到第一条街，再平稳地跟着走，放完升回整条路线；回放中可以随时拖动地图。
+• 年度足迹的地图按去过的地方自动选范围，年度海报、走过的路和去过的地方三张卡重做。
+• 每周回顾重做：最近一周的路线铺在顶部的地图上，往下每周一行。
+• 补一段路时，地图上淡淡画出当天已有的轨迹，起点和终点是两根针，可以直接拖。
 
 修复
-• 去过足迹或旅程页之后，后台不停重画、拖慢整个 app。
-• “找到的旅行”和“离家最远”每次打开可能不同。
-• “数据管理”里点“删除所有数据”没有反应，整理轨迹之后看不到结果。
+• 护照、年度护照和足迹页地球上的连线，改成你真实走过的行程，每次行程各画一条。
+• 绕一圈回到起点的路，在地图上不再缩成一个点。
+• 年度足迹的地图和国家、城市的数量对不上。
+• 有些地方的城市显示成了国家名，被多算成一座城市。
 
 ---
 
@@ -136,19 +138,21 @@ About battery: continued use of location in the background can decrease battery 
 
 ### What's New (4000)
 New
-• Backup and restore: in Settings › Manage Data, save your tracks, visits, trips, photos, visas, passport style and places to go in one file. On a new phone, choose the file to restore. Only missing records are added, and what you have stays as it is.
-• Change when you arrived at and left a place.
-• Merge one time at a place that was recorded as two visits, keeping the notes and photos of both.
+• Route replay has a figure in place of the dot: walking or running in step, pedalling a bike, driving with the lights on, riding a subway or train of several cars, on a boat or a plane. It turns the way the road turns.
+• Year in Footprints has two more pages. Home draws every journey you made this year in the city you live in; My Country shows where you went in your own country, with China's provinces coloured for this year and before.
+• All your sights can be narrowed to Places for a Lifetime or one country, together with search.
 
 Changed
-• Pages stay smooth with years of records and photos. Trips, Stats, the year report, milestones and route replay gain the most.
-• "How you live" on the Stats page is redesigned: your everyday radius and most travelled way on a real map, the cities you lived in and stayed longest in on one card, and places you haven't been to in a while with a photo.
-• A short route drawn by drifting location during a visit no longer shows on the timeline by itself.
+• During replay the map moves in to the first street, follows smoothly, and climbs back to the whole route at the end. You can drag it at any time.
+• The maps of your year choose how much of the world to show, and the poster, Every Road and Where You've Been are redrawn.
+• Weekly Recap is redesigned: the latest week's roads across a map at the top, then a line for each week before it.
+• Add a Route shows the day's record faintly on the map, and the start and end are two pins you can drag.
 
 Fixed
-• After visiting Footprints or Trips, pages kept redrawing in the background and slowed the app.
-• The trips found and "farthest from home" could change each time the app was opened.
-• Delete All Data did nothing when tapped, and the result of tidying tracks never showed.
+• Lines in the passport, the year's passport and on the globe follow the journeys you really made, each with a line of its own.
+• A walk round the block and back no longer shrinks to a dot on the map.
+• The maps of your year didn't match the number of countries and cities.
+• Some places had their country's name for a city and were counted as one city more.
 
 ---
 
@@ -205,19 +209,21 @@ Fixed
 
 ### 此版本的新增內容 What's New（4000）
 新增
-• 備份與還原：在「設定 › 資料管理」裡，把軌跡、到訪、旅程、照片、簽證、護照樣式和想去的地方存成一個檔案。換手機後選這個檔案就能還原，只補上缺少的記錄，現有的不會改動。
-• 到訪記錄可以改到達和離開的時間。
-• 同一個地方被記成了兩條，可以合併成一條，隨記和照片都會留下。
+• 重播路線時，地圖上的圓點換成了立體的小人和車：走路、跑步的人邁著步子，騎車的人踩著車，汽車開著燈，地鐵和火車有好幾節車廂，還有船和飛機。路往哪邊彎，它就朝哪邊轉。
+• 年度足跡多了兩頁。「常住地」畫出這一年在住的城市走過的每一趟路；「我的國家」按省份上色，今年去過和以前去過的一眼分清。
+• 足跡頁的全部景點，可以按此生必去和國家篩選，和搜尋一起用。
 
 調整
-• 用久了、照片和記錄多了以後，各個頁面更流暢，旅程、統計、年度回顧、里程碑和路線重播改善最明顯。
-• 統計頁「生活的樣子」重新設計：生活半徑和走得最多的路畫在真實地圖上，住過和待得最久的城市合成一張，好久沒去的地方配上照片。
-• 停留期間定位漂移出來的短路線，不再單獨出現在時間軸上。
+• 重播時鏡頭先拉近到第一條街，再平穩地跟著走，播完升回整條路線；重播中可以隨時拖動地圖。
+• 年度足跡的地圖按去過的地方自動選範圍，年度海報、走過的路和去過的地方三張卡重做。
+• 每週回顧重做：最近一週的路線鋪在頂部的地圖上，往下每週一行。
+• 補一段路時，地圖上淡淡畫出當天已有的軌跡，起點和終點是兩根針，可以直接拖。
 
 修復
-• 去過足跡或旅程頁之後，背景不停重畫、拖慢整個 app。
-• 「找到的旅行」和「離家最遠」每次打開可能不同。
-• 「資料管理」裡點「刪除所有資料」沒有反應，整理軌跡之後看不到結果。
+• 護照、年度護照和足跡頁地球上的連線，改成你真實走過的行程，每次行程各畫一條。
+• 繞一圈回到起點的路，在地圖上不再縮成一個點。
+• 年度足跡的地圖和國家、城市的數量對不上。
+• 有些地方的城市顯示成了國家名，被多算成一座城市。
 
 ---
 
@@ -274,19 +280,21 @@ Waytraceは独自のサーバを持ちません。ルート、場所、旅、写
 
 ### 新機能 What's New（4000）
 新機能
-• バックアップと復元：「設定 › データ管理」で、ルート、訪問、旅、写真、ビザ、パスポートのスタイル、行きたい場所をひとつのファイルに保存できます。新しいiPhoneでは、そのファイルを選ぶだけで復元。足りない記録だけを追加し、今ある記録は変わりません。
-• 訪問の到着と出発の時刻を変更できます。
-• 同じ場所がふたつの訪問に分かれて記録されたとき、ひとつにまとめられます。メモと写真は両方とも残ります。
+• ルートのリプレイで、地図の点が立体の人や乗り物になりました。歩く人や走る人は足を運び、自転車はペダルをこぎ、車はライトをつけ、地下鉄や列車は何両もつながって曲がります。船と飛行機もあります。道の曲がるほうへ、いっしょに向きを変えます。
+• 「1年の足あと」に2ページ増えました。「住んでいる街」は、この一年に暮らした街で通ったすべての道。「わたしの国」は、国籍のある国で行った場所。中国なら省ごとに、今年とこれまでを色分けします。
+• 足あとの名所の一覧を、「一生に一度は行きたい場所」や国で絞り込めます。検索といっしょに使えます。
 
 変更
-• 記録や写真が増えても、各画面が滑らかに動きます。旅、統計、一年のレポート、マイルストーン、ルートの再生で特に改善しました。
-• 統計の「暮らしのかたち」を新しくしました。生活圏とよく通る道を実際の地図に描き、住んだ都市と長く過ごした都市を1枚にまとめ、しばらく行っていない場所には写真が付きます。
-• 滞在中の位置情報のずれでできた短いルートは、タイムラインに単独で表示されなくなりました。
+• リプレイでは、地図がまず最初の通りに近づき、なめらかについて行き、最後にルート全体へ戻ります。途中でも地図を動かせます。
+• 「1年の足あと」の地図は、行った場所に合わせて範囲が決まります。年間ポスター、通った道、訪れた場所のカードも新しくしました。
+• 「週ごとの振り返り」を新しくしました。いちばん新しい週のルートが上の地図に広がり、その下に1週ずつ並びます。
+• 「ルートを追加」の地図に、その日の記録がうっすらと表示されます。出発地と到着地は2本のピンで、ドラッグして動かせます。
 
 修正
-• 足あとや旅の画面を開いたあと、裏で描画が続いてアプリ全体が重くなる問題を修正しました。
-• 見つかった旅行と「自宅から最も遠い場所」が、開くたびに変わることがある問題を修正しました。
-• 「すべてのデータを削除」をタップしても反応しない問題と、「ルートを整理」の結果が表示されない問題を修正しました。
+• パスポート、今年のパスポート、足あとの地球儀の線が、実際の移動のとおりになりました。旅ごとに1本ずつ描かれます。
+• ひと回りして出発地に戻る道が、地図上で点になってしまう問題を修正しました。
+• 「1年の足あと」の地図と、国や都市の数が合わない問題を修正しました。
+• 都市の名前が国名になり、都市がひとつ多く数えられることがある問題を修正しました。
 
 ---
 

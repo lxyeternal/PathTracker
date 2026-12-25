@@ -282,6 +282,14 @@ enum DemoData {
         "第一次去日本。浅草寺人很多，伏见稻荷的千本鸟居一路爬到山顶。":
             "First time in Japan. Sensō-ji was packed; at Fushimi Inari the thousand torii go all the way up the hill.",
         "和导师聊了论文的第二章，下周前把图重画一遍。": "Talked through chapter two of the thesis with my supervisor. Redraw the figures before next week.",
+        // The cities of -yearAbroad.
+        "新加坡": "Singapore", "香港": "Hong Kong", "西安": "Xi'an", "成都": "Chengdu", "昆明": "Kunming", "苏州": "Suzhou", "南京": "Nanjing",
+        "宁波": "Ningbo", "合肥": "Hefei", "深圳": "Shenzhen", "中山": "Zhongshan", "珠海": "Zhuhai", "广州": "Guangzhou",
+        "新山": "Johor Bahru", "马六甲": "Malacca", "吉隆坡": "Kuala Lumpur", "怡保": "Ipoh", "普吉": "Phuket", "合艾": "Hat Yai",
+        "法兰克福": "Frankfurt", "海德堡": "Heidelberg", "慕尼黑": "Munich", "科隆": "Cologne", "柏林": "Berlin",
+        "萨尔茨堡": "Salzburg", "因斯布鲁克": "Innsbruck", "苏黎世": "Zurich", "卢塞恩": "Lucerne", "因特拉肯": "Interlaken", "日内瓦": "Geneva",
+        "里昂": "Lyon", "巴黎": "Paris", "圣地亚哥": "Santiago", "圣保罗": "São Paulo", "里约热内卢": "Rio de Janeiro", "伊瓜苏": "Foz do Iguaçu",
+        "悉尼": "Sydney", "堪培拉": "Canberra", "墨尔本": "Melbourne",
     ]
 
     /// The same in Japanese, for the Japanese store screenshots.

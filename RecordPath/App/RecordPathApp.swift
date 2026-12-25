@@ -107,10 +107,6 @@ final class AppServices {
         if ProcessInfo.processInfo.arguments.contains("-demoWorld") { DemoData.worldTravels(in: container.mainContext) }
         // Launched with -demoYears: a year before this one in another city, for the stats page's stories of everyday life.
         if ProcessInfo.processInfo.arguments.contains("-demoYears") { DemoData.earlierYears(in: container.mainContext) }
-        // Launched with -demoNames en, ja, zh-Hant (or zh): the sample data's names in that language.
-        if let flag = ProcessInfo.processInfo.arguments.firstIndex(of: "-demoNames"), flag + 1 < ProcessInfo.processInfo.arguments.count {
-            DemoData.rename(to: ProcessInfo.processInfo.arguments[flag + 1], in: container.mainContext)
-        }
         // Launched with -photoSpreadSample: yesterday's places with one, two, three and six photos.
         if ProcessInfo.processInfo.arguments.contains("-photoSpreadSample") { DemoData.photoSpread(in: container.mainContext) }
         // And on the sample trip's days, for its album.
@@ -130,6 +126,10 @@ final class AppServices {
         if ProcessInfo.processInfo.arguments.contains("-gapSample") { DemoData.recordingGaps(in: container.mainContext) }
         // Launched with -yearAbroad: a year of journeys to eleven countries, for the year report's maps.
         if ProcessInfo.processInfo.arguments.contains("-yearAbroad") { DemoData.yearAbroad(in: container.mainContext) }
+        // Launched with -demoNames en, ja, zh-Hant (or zh): the sample data's names in that language.
+        if let flag = ProcessInfo.processInfo.arguments.firstIndex(of: "-demoNames"), flag + 1 < ProcessInfo.processInfo.arguments.count {
+            DemoData.rename(to: ProcessInfo.processInfo.arguments[flag + 1], in: container.mainContext)
+        }
         // Launched with -everyWay: yesterday by every way of travelling, for the replay.
         if ProcessInfo.processInfo.arguments.contains("-everyWay") { DemoData.everyWay(in: container.mainContext) }
         // Launched with -splitStaySample: yesterday's time at home was recorded as two visits, to join.
