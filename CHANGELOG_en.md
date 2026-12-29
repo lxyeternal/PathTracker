@@ -10,7 +10,7 @@ What changed in each version of Waytrace: what's new, what was adjusted and what
 
 **New**
 
-- Settings has a Home page that takes several: where you live, your hometown, your parents' place, or any name you give one, which you can change later. Tap one of the places you've slept, or search for an address, neighborhood or city and drag the map to the exact spot. It can be somewhere you haven't been since you got the app: your first visit there is filed as home.
+- Settings has a Home page that takes several: where you live, your hometown, your parents' place, or any name you give one, which you can change later. Tap one of the places you've slept, or search for an address, neighborhood or city and drag the map to the exact spot. It can be somewhere you haven't been since you got the app: your first visit there is filed as home. ([#18](https://github.com/lxyeternal/PathTracker/issues/18))
 - Going back to any of your homes is no longer a trip, and you're no longer asked to save it as one; neither is a city where you change trains on the way from one home to another. Going somewhere from your hometown still is.
 - Trips you kept that were only going home are listed on the Home page, to be removed one by one or all together. Your tracks and places stay.
 - When Today says it looks like you're in some city, you can tell it that you're home.
