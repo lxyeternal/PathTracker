@@ -279,11 +279,7 @@ final class PlaceTagger {
 
     private static func applyNames(of item: MKMapItem, address: MKAddressRepresentations, to stay: Stay) {
         stay.country = address.regionName
-        stay.city = CityName.readable(CityName.normalized(cityName: address.cityName,
-                                                          shortContext: address.cityWithContext(.short),
-                                                          countryCode: address.region?.identifier,
-                                                          regionName: address.regionName),
-                                      at: stay.location, in: address.region?.identifier)
+        stay.city = CityName.of(item, at: stay.location)
         stay.region = address.cityWithContext
         stay.street = CityName.street(item.address?.shortAddress, name: item.name, city: address.cityName)
     }
@@ -612,7 +608,7 @@ final class PlaceTagger {
 enum KnownPlaces {
     static let radius: CLLocationDistance = 150
 
-    static func applyName(to stay: Stay, in context: ModelContext) {
+    static func applyName(to stay: Stay, in context: ModelContext, homes: [Home] = Homes.stored) {
         func nearest(_ stays: [Stay]) -> Stay? {
             stays.min { $0.location.distance(from: stay.location) < $1.location.distance(from: stay.location) }
                 .flatMap { $0.location.distance(from: stay.location) <= radius ? $0 : nil }
@@ -621,6 +617,11 @@ enum KnownPlaces {
         if let match = nearest(named) {
             stay.customName = match.customName
             if let raw = match.categoryRaw, PlaceCategory.chosenRawValues.contains(raw) { stay.categoryRaw = raw }
+        } else if let home = homes.filter({ $0.holds(stay.location) })
+            .min(by: { $0.location.distance(from: stay.location) < $1.location.distance(from: stay.location) }) {
+            // The first time at a home set in Settings.
+            stay.customName = home.name
+            stay.categoryRaw = "home"
         }
         // A mall, a café or a park keeps its own name, so it's found by its type alone.
         guard stay.categoryRaw == nil else { return }
@@ -633,9 +634,13 @@ enum KnownPlaces {
     enum CategoryChange { case keep, set(String), sight, clear }
 
     static func rename(_ stay: Stay, to name: String?, category: CategoryChange, in context: ModelContext) {
+        rename(around: stay.location, to: name, category: category, in: context)
+    }
+
+    static func rename(around location: CLLocation, to name: String?, category: CategoryChange, in context: ModelContext) {
         let trimmed = name?.trimmingCharacters(in: .whitespacesAndNewlines).nilIfEmpty
         let all = (try? context.fetch(FetchDescriptor<Stay>())) ?? []
-        for other in all where other.location.distance(from: stay.location) <= radius {
+        for other in all where other.location.distance(from: location) <= radius {
             other.customName = trimmed
             switch category {
             case .keep: break
@@ -656,6 +661,34 @@ enum KnownPlaces {
         }
         try? context.save()
     }
+
+    /// Visits marked as home under one name are one home this far from each other: each new one
+    /// takes its name from the nearest, so over the years they spread past `radius`.
+    static let homeReach: CLLocationDistance = 500
+
+    /// Everything within reach is home from now on, and the visits that were already part of it
+    /// under another name take the new one.
+    static func markHome(around location: CLLocation, from old: String? = nil, as name: String, in context: ModelContext) {
+        if let old, old != name { for stay in home(around: location, named: old, in: context) { stay.customName = name } }
+        rename(around: location, to: name, category: .set("home"), in: context)
+    }
+
+    /// Home no longer: its visits wait to be given the names the map has for them.
+    static func unmarkHome(around location: CLLocation, named name: String?, in context: ModelContext) {
+        for stay in home(around: location, named: name, in: context) {
+            stay.customName = nil
+            stay.categoryRaw = nil
+            stay.tagState = .pending
+        }
+        try? context.save()
+    }
+
+    private static func home(around location: CLLocation, named name: String?, in context: ModelContext) -> [Stay] {
+        ((try? context.fetch(FetchDescriptor<Stay>(predicate: #Predicate { $0.categoryRaw == "home" }))) ?? []).filter {
+            let apart = $0.location.distance(from: location)
+            return apart <= radius || ($0.customName == name && apart <= homeReach)
+        }
+    }
 }
 
 extension String {
@@ -665,6 +698,13 @@ extension String {
 /// Turns MapKit's city into the city people mean: "London" rather than "City of Westminster,
 /// London", and "Tokyo" rather than one of its 23 wards.
 enum CityName {
+    /// The city something found on the map is in, under the name the app gives it everywhere.
+    static func of(_ item: MKMapItem, at location: CLLocation) -> String? {
+        let address = item.addressRepresentations, code = address?.region?.identifier
+        return readable(normalized(cityName: address?.cityName, shortContext: address?.cityWithContext(.short),
+                                   countryCode: code, regionName: address?.regionName), at: location, in: code)
+    }
+
     /// A Chinese short address is the city and the place run together, even when the place
     /// already starts with the city: "北京北京首都国际机场".
     static func street(_ address: String?, name: String?, city: String?) -> String? {

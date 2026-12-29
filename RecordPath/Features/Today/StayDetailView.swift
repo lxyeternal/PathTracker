@@ -499,6 +499,8 @@ struct StayDetailView: View {
             String(localized: "漫迹会自动识别景点和店铺。没认出来的景点，可以在这里选“景点”。名称和类型会应用到附近 150 米内的所有到访记录。", bundle: .appLanguage)
         case .sight:
             String(localized: "这里会算作景点，出现在旅程和年度足迹里。名称和类型会应用到附近 150 米内的所有到访记录。", bundle: .appLanguage)
+        case .home:
+            String(localized: "回到这里不算旅程。名称和类型会应用到附近 150 米内的所有到访记录。", bundle: .appLanguage)
         default:
             String(localized: "名称和类型会应用到附近 150 米内的所有到访记录。", bundle: .appLanguage)
         }
@@ -530,6 +532,7 @@ struct StayDetailView: View {
             let personal = kind != .none && kind != .sight
             KnownPlaces.rename(stay, to: newName.isEmpty && personal ? kind.name : newName, category: change, in: context)
             if kind == .sight { UserMarkedSights.add(stay) } else if previousKind == .sight { UserMarkedSights.remove(stay) }
+            if kind == .home || previousKind == .home { Homes.shared.placeChanged(at: stay.location, isHome: kind == .home, name: stay.displayName) }
             // Back to automatic: look the place up again for its real category.
             if case .clear = change { tagger?.enqueue() }
         }

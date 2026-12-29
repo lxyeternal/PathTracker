@@ -57,7 +57,7 @@ final class Notifier {
         let id = stay.id
         let others = ((try? context.fetch(FetchDescriptor<Stay>(predicate: #Predicate { $0.id != id }))) ?? [])
             .filter { $0.tagState == .tagged }
-        if let arrival = Self.firstArrival(stay, after: others) {
+        if let arrival = Self.firstArrival(stay, after: others, homes: Homes.stored) {
             var item = Celebrations.Item(id: arrival.id, kind: arrival.kind, title: arrival.title, subtitle: arrival.body,
                                          countryCode: stay.countryCode, latitude: stay.latitude, longitude: stay.longitude, date: stay.arrival)
             switch arrival.kind {
@@ -108,8 +108,9 @@ final class Notifier {
     }
 
     /// What's new about this place compared with everywhere before it: a country, else a
-    /// province, else a city. Nothing for the very first place, which isn't news.
-    static func firstArrival(_ stay: Stay, after others: [Stay]) -> Arrival? {
+    /// province, else a city. Nothing for the very first place, which isn't news, and no "first
+    /// time here" in a town the person set as home before the app ever saw them there.
+    static func firstArrival(_ stay: Stay, after others: [Stay], homes: [Home] = []) -> Arrival? {
         guard !others.isEmpty, let code = stay.countryCode else { return nil }
         if !others.contains(where: { $0.countryCode == code }) {
             let name = WorldInsights.countryName(code: code, fallback: stay.country)
@@ -117,6 +118,7 @@ final class Notifier {
             return Arrival(id: "arrival.\(code)", kind: .country, title: String(localized: "欢迎来到\(name) \(String.flag(for: code))", bundle: .appLanguage),
                            body: String(localized: "这是你去过的第 \(count) 个国家和地区。", bundle: .appLanguage))
         }
+        guard !homes.contains(where: { $0.location.distance(from: stay.location) <= HomeBases.awayDistance }) else { return nil }
         func provinceOf(_ s: Stay) -> Province? { Province.containing(countryCode: s.countryCode, region: s.region, city: s.city) }
         if let province = provinceOf(stay), !others.contains(where: { provinceOf($0) == province }) {
             let lit = Set(others.compactMap { provinceOf($0)?.id }).count + 1

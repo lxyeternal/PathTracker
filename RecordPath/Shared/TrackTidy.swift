@@ -20,6 +20,7 @@ enum ImportedPlaces {
             .map { DateInterval(start: $0.arrival, end: max($0.departure ?? Date(), $0.arrival)) }
         let longest = existing.map(\.duration).max() ?? 0
         let named = (try? context.fetch(FetchDescriptor<Stay>(predicate: #Predicate { $0.customName != nil }))) ?? []
+        let homes = Homes.stored
 
         var added = 0
         for dwell in dwells {
@@ -47,6 +48,9 @@ enum ImportedPlaces {
                match.location.distance(from: here) <= KnownPlaces.radius {
                 stay.customName = match.customName
                 if let raw = match.categoryRaw, PlaceCategory.chosenRawValues.contains(raw) { stay.categoryRaw = raw }
+            } else if let home = homes.first(where: { $0.holds(here) }) {
+                stay.customName = home.name
+                stay.categoryRaw = "home"
             }
             context.insert(stay)
             added += 1

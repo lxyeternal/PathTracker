@@ -163,7 +163,7 @@ struct DayContentView: View {
     @State private var selectedMove: MoveSelection?
     /// A way being put in by hand: between two places, or from scratch.
     @State private var addingRoute: RouteGap?
-    @State private var home: CLLocation?
+    @State private var homes: HomeBases?
     @Environment(\.modelContext) private var context
     @State private var showingFullMap = false
     /// Whether the map was opened by the replay button, to start playing as it opens.
@@ -241,7 +241,7 @@ struct DayContentView: View {
 
     /// Of the cards that can sit above the timeline, the one with most to say today.
     private var todayCard: TodayCard {
-        let prompt = TripSuggestionCard.prompt(stays: stays, home: home, open: openTrips.first { !$0.isRecording }, trips: allTrips)
+        let prompt = TripSuggestionCard.prompt(stays: stays, homes: homes, open: openTrips.first { !$0.isRecording }, trips: allTrips)
         return TodayCard.pick(tripSuggestion: prompt.map { $0.key != tripDismissedKey } ?? false, onThisDay: !memories.isEmpty)
     }
 
@@ -261,7 +261,7 @@ struct DayContentView: View {
                     if isToday {
                         TrackingStatusCard()
                         switch todayCard {
-                        case .tripSuggestion: TripSuggestionCard(todayStays: stays, home: home)
+                        case .tripSuggestion: TripSuggestionCard(todayStays: stays, homes: homes)
                         case .onThisDay:
                             OnThisDayCard(memories: memories)
                                 .transition(.move(edge: .top).combined(with: .opacity))
@@ -312,11 +312,15 @@ struct DayContentView: View {
         }
         .refreshable { await load(force: true) }
         .task(id: day) {
-            if isToday { home = await TripSuggestionCard.homeBase(in: context.container) }
+            if isToday { homes = await HomeBases.find(in: context.container) }
             findMemories()
             await load(force: false)
         }
         .onChange(of: PlaceSummaries.shared.stays.count) { findMemories() }
+        .onChange(of: PlaceSummaries.shared.revision) {
+            guard isToday else { return }
+            Task { homes = await HomeBases.find(in: context.container) }
+        }
         .sheet(item: $selectedStay) { stay in
             StayDetailView(stay: stay, showsDayLink: false)
         }
@@ -338,7 +342,7 @@ struct DayContentView: View {
     /// Where you were on this day in earlier years, for the card on today's page.
     private func findMemories() {
         guard isToday else { return }
-        let found = OnThisDayCard.find(marks: PlaceSummaries.shared, today: Date(), home: home)
+        let found = OnThisDayCard.find(marks: PlaceSummaries.shared, today: Date(), home: homes?.usual)
         withAnimation(Theme.quick) { memories = found }
     }
 

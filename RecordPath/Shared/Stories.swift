@@ -2,8 +2,8 @@ import Foundation
 import CoreLocation
 import SwiftData
 
-/// Where the person lives, as the history tells it: the place they called home, or else the
-/// place they spent the most time at.
+/// Where the person lives, as the history tells it: the place they called home (of several, the
+/// one they are mostly at), or else the place they spent the most time at.
 struct HomeBase: Sendable {
     let latitude: Double
     let longitude: Double
@@ -18,11 +18,24 @@ struct HomeBase: Sendable {
         city.map { names["\(countryCode ?? "")|\($0)"] ?? $0 }
     }
 
-    static func find(in stays: [Stay]) -> HomeBase? {
-        if let home = stays.first(where: { $0.categoryRaw == "home" }) {
-            return HomeBase(latitude: home.latitude, longitude: home.longitude, countryCode: home.countryCode, city: home.city)
+    static func find(in stays: [Stay], now: Date = Date()) -> HomeBase? {
+        let marked = stays.filter { $0.categoryRaw == "home" }
+        guard let newest = marked.max(by: { $0.arrival < $1.arrival }) else { return mostTime(in: stays).map(HomeBase.init) }
+        // Someone may have marked only the home they grew up in and live elsewhere, or have two.
+        // Home is the one near which they have mostly been these two months, or else this year;
+        // where that is nowhere near one, it's the place they are mostly at there.
+        for days in [60.0, 365.0] {
+            let since = now.addingTimeInterval(-days * 86_400)
+            guard let usual = HomeBases.usual(among: stays.filter { $0.arrival >= since }) else { continue }
+            func isNear(_ stay: Stay) -> Bool { stay.location.distance(from: usual) <= HomeBases.awayDistance }
+            if let home = mostTime(in: marked.filter { $0.arrival >= since && isNear($0) }) { return HomeBase(home) }
+            if days == 365, let home = mostTime(in: stays.filter(isNear)) { return HomeBase(home) }
         }
-        // ~200 m cells, weighted by time spent; photo visits have no length and don't count.
+        return HomeBase(newest)
+    }
+
+    /// ~200 m cells, weighted by time spent; photo visits have no length and don't count.
+    private static func mostTime(in stays: [Stay]) -> Stay? {
         var time: [Int64: (TimeInterval, Stay)] = [:]
         for stay in stays where !stay.isRecalled {
             let key = Int64((stay.latitude / 0.002).rounded(.down)) &* 1_000_003 &+ Int64((stay.longitude / 0.002).rounded(.down))
@@ -30,8 +43,13 @@ struct HomeBase: Sendable {
             time[key] = ((time[key]?.0 ?? 0) + duration, time[key]?.1 ?? stay)
         }
         // Two places with as much time: always the same one of them.
-        guard let best = time.max(by: { ($0.value.0, $0.key) < ($1.value.0, $1.key) })?.value.1 else { return nil }
-        return HomeBase(latitude: best.latitude, longitude: best.longitude, countryCode: best.countryCode, city: best.city)
+        return time.max { ($0.value.0, $0.key) < ($1.value.0, $1.key) }?.value.1
+    }
+}
+
+private extension HomeBase {
+    init(_ stay: Stay) {
+        self.init(latitude: stay.latitude, longitude: stay.longitude, countryCode: stay.countryCode, city: stay.city)
     }
 }
 
@@ -91,8 +109,9 @@ struct LifeExtremes: Sendable {
 }
 
 enum LifeFirsts {
-    /// `country` is the person's own: going anywhere else is going abroad.
-    static func find(stays: [Stay], home: HomeBase?, country: String?) -> (firsts: [LifeFirst], extremes: LifeExtremes) {
+    /// `country` is the person's own: going anywhere else is going abroad. The town of any home
+    /// (`homes` are the ones set in Settings) is no city they came to for the first time.
+    static func find(stays: [Stay], home: HomeBase?, country: String?, homes: [Home] = []) -> (firsts: [LifeFirst], extremes: LifeExtremes) {
         let ordered = stays.sorted { $0.arrival < $1.arrival }
         var firsts: [LifeFirst] = []
         var extremes = LifeExtremes()
@@ -111,7 +130,9 @@ enum LifeFirsts {
         var countries = Set<String>(), cities = Set<String>()
         var wentAbroad = false
         let cityNames = CityNames.canonical(for: stays)
-        let homeCity = home?.cityName(in: cityNames)
+        var homeCities = Set([home?.cityName(in: cityNames)].compactMap { $0 })
+        for stay in ordered where stay.categoryRaw == "home" { if let city = CityNames.key(stay).flatMap({ cityNames[$0] }) { homeCities.insert(city) } }
+        for home in homes { if let city = home.city { homeCities.insert(cityNames["\(home.countryCode ?? "")|\(city)"] ?? city) } }
         let passingThrough = StampBook.passingThrough(stays)
         for stay in ordered {
             let counted = !passingThrough.contains(stay.persistentModelID)
@@ -123,7 +144,7 @@ enum LifeFirsts {
                 firsts.append(make(wentAbroad ? .country : .abroad, stay, title: title, place: stay.city))
                 wentAbroad = true
             }
-            if counted, let key = CityNames.key(stay), let city = cityNames[key], city != homeCity,
+            if counted, let key = CityNames.key(stay), let city = cityNames[key], !homeCities.contains(city),
                cities.insert("\(stay.countryCode ?? "")|\(city)").inserted, stay.countryCode == homeCountry || homeCountry == nil {
                 firsts.append(make(.city, stay, title: String(localized: "第一次到\(city)", bundle: .appLanguage), place: nil))
             }
@@ -296,7 +317,8 @@ struct TravellerPortrait: Sendable {
             }
             if let home {
                 let time = recent.reduce(0) { $0 + min($1.duration, 3 * 86_400) }
-                let homeTime = recent.filter { $0.location.distance(from: home.location) < 200 }.reduce(0) { $0 + min($1.duration, 3 * 86_400) }
+                // At any of their homes, not only the one they live in.
+                let homeTime = recent.filter { $0.categoryRaw == "home" || $0.location.distance(from: home.location) < 200 }.reduce(0) { $0 + min($1.duration, 3 * 86_400) }
                 atHome = time > 0 ? homeTime / time : 0
             }
         }

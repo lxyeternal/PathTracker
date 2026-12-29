@@ -82,6 +82,7 @@ final class AppServices {
         ParallelSharing.shared.attach(container)
         RouteAtlas.shared.attach(container)
         Nationality.observeOtherDevices()
+        Homes.shared.observeOtherDevices()
         _ = CloudSync.shared
         tagger.onTagged = { [notifier] stay in
             notifier.placeTagged(stay)
@@ -110,6 +111,11 @@ final class AppServices {
         if ProcessInfo.processInfo.arguments.contains("-blindBoxSample") { BlindBoxStore.shared.addSample() }
         // Launched with -gapSample: yesterday's record breaks twice, to put the ways in by hand.
         if ProcessInfo.processInfo.arguments.contains("-gapSample") { DemoData.recordingGaps(in: container.mainContext) }
+        // Launched with -hometownSample: two visits to the parents' in another city, one of them kept as a
+        // trip, for the homes page. Followed by "today", that is where the person is now.
+        if let flag = ProcessInfo.processInfo.arguments.firstIndex(of: "-hometownSample") {
+            DemoData.hometown(in: container.mainContext, isThere: ProcessInfo.processInfo.arguments.dropFirst(flag + 1).first == "today")
+        }
         // Launched with -yearAbroad: a year of journeys to eleven countries, for the year report's maps.
         if ProcessInfo.processInfo.arguments.contains("-yearAbroad") { DemoData.yearAbroad(in: container.mainContext) }
         // Launched with -demoNames en, ja, zh-Hant (or zh): the sample data's names in that language.

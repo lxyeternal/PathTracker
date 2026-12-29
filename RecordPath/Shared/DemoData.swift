@@ -215,6 +215,44 @@ enum DemoData {
         UserDefaults.standard.set(true, forKey: "debug.demoSteps")
     }
 
+    /// Launched with -hometownSample: two visits to the parents' flat in 芜湖, one of them kept as
+    /// a trip. With "today" after it, the person is there now.
+    @MainActor
+    static func hometown(in context: ModelContext, isThere: Bool) {
+        let today = Calendar.current.startOfDay(for: Date())
+        func place(_ name: String, _ latitude: Double, _ longitude: Double, _ category: MKPointOfInterestCategory?) -> Place {
+            Place(name: name, coordinate: .init(latitude: latitude, longitude: longitude), category: category?.rawValue, city: "芜湖",
+                  country: "中国", code: "CN", region: "中国安徽芜湖")
+        }
+        let flat = place("镜湖花园", 31.3316, 118.3808, nil), station = place("芜湖站", 31.3487, 118.3905, .publicTransport)
+        let lake = place("镜湖公园", 31.3368, 118.3719, .park)
+        func visit(_ place: Place, _ day: Date, _ arrive: Double, _ leave: Double?) {
+            let stay = Stay(arrival: day.addingTimeInterval(arrive * 3600), coordinate: place.coordinate)
+            stay.departure = leave.map { day.addingTimeInterval($0 * 3600) }
+            (stay.placeName, stay.categoryRaw, stay.city, stay.country) = (place.name, place.category, place.city, place.country)
+            (stay.countryCode, stay.region, stay.tagState) = (place.code, place.region, .tagged)
+            context.insert(stay)
+        }
+        for (ago, days) in [(89, 6), (170, 3)] {
+            for index in 0..<days {
+                let day = today.addingTimeInterval(Double(index - ago) * 86_400)
+                visit(index == 0 ? station : lake, day, index == 0 ? 13 : 14, index == 0 ? 13.3 : 16)
+                if index < days - 1 { visit(flat, day, 17.5, 34) }
+            }
+        }
+        let trip = Trip(title: "芜湖之旅", startDate: today.addingTimeInterval(-89 * 86_400 + 13 * 3600))
+        trip.endDate = today.addingTimeInterval(-84 * 86_400 + 16 * 3600)
+        trip.coverEmoji = "🧳"
+        context.insert(trip)
+        if isThere {
+            let since = today.addingTimeInterval(-6 * 3600)
+            for stay in (try? context.fetch(FetchDescriptor<Stay>(predicate: #Predicate { $0.arrival >= since }))) ?? [] { context.delete(stay) }
+            visit(station, today, -5, -4.7)
+            visit(flat, today, -4, nil)
+        }
+        try? context.save()
+    }
+
     /// The sample places, recordings and trip in English, for screenshots of the English app.
     private static let english: [String: String] = [
         "静安公寓": "Jing'an Apartments", "复旦大学邯郸校区": "Fudan University", "江湾体育场": "Jiangwan Stadium",

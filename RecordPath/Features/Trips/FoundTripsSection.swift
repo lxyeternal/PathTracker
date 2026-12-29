@@ -30,7 +30,16 @@ struct FoundTripsSection: View {
                 HStack(alignment: .firstTextBaseline) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("在足迹里找到 \(offered.count) 段旅行").font(.title3.bold())
-                        Text("根据你离开常住地的日子整理出来").font(.subheadline).foregroundStyle(.secondary)
+                        // Going back to a home that isn't known yet looks like a trip: they are set from here.
+                        Button { showingHomes = true } label: {
+                            HStack(spacing: 4) {
+                                Text("根据你离开家的日子整理出来")
+                                Image(systemName: "chevron.right").font(.caption2.weight(.semibold))
+                            }
+                            .font(.subheadline).foregroundStyle(.secondary)
+                            .contentShape(.rect)
+                        }
+                        .buttonStyle(.plain)
                     }
                     Spacer()
                     Button(offered.count > Self.shown ? "查看全部" : "全部收下") {
@@ -69,11 +78,13 @@ struct FoundTripsSection: View {
             .sheet(isPresented: $showingAll) {
                 AllFoundTrips(offered: offered, keep: keep, dismiss: dismiss, keepAll: keepAll)
             }
+            .sheet(isPresented: $showingHomes) { HomesSheet() }
         }
     }
 
     private static let shown = 6
     @State private var showingAll = false
+    @State private var showingHomes = false
 
     private func keep(_ found: TripFinder.Found) {
         withAnimation(Theme.quick) {

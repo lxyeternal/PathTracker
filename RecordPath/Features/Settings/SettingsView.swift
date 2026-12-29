@@ -638,6 +638,7 @@ struct SettingsView: View {
         Celebrations.shared.removeAll()
         BlindBoxStore.shared.removeAll()
         WishPlaces.shared.removeAll()
+        Homes.shared.removeAll()
         notifier.forgetHistory()
         photoImportRun = 0
         DeletedPhotoVisits.clear()

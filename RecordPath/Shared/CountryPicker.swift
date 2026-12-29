@@ -59,6 +59,7 @@ struct CountryChoice: Identifiable, Hashable {
 struct NationalitySection: View {
     var body: some View {
         CardSection {
+            HomesRow()
             NationalityRow(systemImage: "flag.fill")
         } footer: {
             Text("护照的签发国。去这个国家以外的地方才算出国，护照上也不会给它盖入境章。")

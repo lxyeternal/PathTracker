@@ -256,13 +256,19 @@ final class ParallelSharing {
     }
 
     /// This person's footprint days, from the store.
-    nonisolated static func myDays(in container: ModelContainer, hiddenZones: [CLLocation]) -> [String: FootprintDay] {
+    nonisolated static func myDays(in container: ModelContainer, hiddenZones: [CLLocation], homes: [Home] = Homes.stored) -> [String: FootprintDay] {
         let context = ModelContext(container)
         let stays = (try? context.fetch(FetchDescriptor<Stay>())) ?? []
         let chunks = (try? context.fetch(FetchDescriptor<TrackChunk>())) ?? []
         var hidden = hiddenZones
         hidden += stays.filter { ["home", "work", "school"].contains($0.categoryRaw ?? "") }.map(\.location)
         if let home = HomeBase.find(in: stays) { hidden.append(home.location) }
+        hidden += homes.filter { !$0.isArea }.map(\.location)
+        // Of a home known only by its town, wherever a night was spent there may be the house.
+        let towns = homes.filter(\.isArea)
+        hidden += stays.filter { stay in
+            towns.contains { $0.location.distance(from: stay.location) <= HomeBases.awayDistance } && HomeList.nights(stay) > 0
+        }.map(\.location)
 
         var sightings = stays.map { stay in
             FootprintDigest.Sighting(latitude: stay.latitude, longitude: stay.longitude, start: stay.arrival,

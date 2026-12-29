@@ -11,6 +11,7 @@ struct BackupExtras: Codable {
     var passportTheme: String?
     var documents: [TravelDocument]?
     var zones: [PrivacyZone]?
+    var homes: [Home]?
     var wishes: [WishPlace]?
     var tickets: [BlindBox.Ticket]?
     var mustSeeWishes: [String]?
@@ -40,6 +41,7 @@ struct BackupExtras: Codable {
         passportTheme = read(.passportTheme)
         documents = read(.documents)
         zones = read(.zones)
+        homes = read(.homes)
         wishes = read(.wishes)
         tickets = read(.tickets)
         mustSeeWishes = read(.mustSeeWishes)
@@ -66,6 +68,7 @@ struct BackupExtras: Codable {
         extras.passportTheme = PassportStyle.shared.hasChosen ? PassportStyle.shared.theme.rawValue : nil
         extras.documents = TravelDocuments.shared.all
         extras.zones = PrivacyZones.shared.zones
+        extras.homes = Homes.shared.all
         extras.wishes = WishPlaces.shared.all
         extras.tickets = BlindBoxStore.shared.tickets
         extras.mustSeeWishes = list(mustSeeWishesKey)
@@ -97,6 +100,7 @@ struct BackupExtras: Codable {
             PassportStyle.shared.hasChosen = true
         }
         PrivacyZones.shared.restore(zones ?? [])
+        Homes.shared.restore(homes ?? [])
         TravelDocuments.shared.restore(documents ?? [])
         WishPlaces.shared.restore(wishes ?? [])
         BlindBoxStore.shared.restore(tickets ?? [])

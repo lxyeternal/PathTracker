@@ -688,8 +688,8 @@ struct HomeBaseTests {
         let home = try #require(TripSuggestionCard.homeBase(in: context))
         let pudong = Stay(arrival: today, coordinate: CLLocationCoordinate2D(latitude: 31.24, longitude: 121.50))
         let hangzhou = Stay(arrival: today, coordinate: CLLocationCoordinate2D(latitude: 30.25, longitude: 120.15))
-        #expect(!TripSuggestionCard.isAway(pudong, from: home))
-        #expect(TripSuggestionCard.isAway(hangzhou, from: home))
+        #expect(!HomeBases(usual: home).isAway(pudong.location))
+        #expect(HomeBases(usual: home).isAway(hangzhou.location))
     }
 }
 
@@ -1140,6 +1140,9 @@ struct ArrivalNotificationTests {
     @Test func familiarPlacesAndTheVeryFirstPlaceStayQuiet() {
         #expect(Notifier.firstArrival(stay(city: "Shanghai", code: "CN", lat: 31.22, lon: 121.45), after: history) == nil)
         #expect(Notifier.firstArrival(stay(city: "上海", code: "CN", lat: 31.23, lon: 121.47), after: []) == nil)
+        // The town someone grew up in, set as home before the app ever saw them there.
+        let suzhou = stay(city: "苏州", region: "中国江苏苏州", code: "CN", lat: 31.30, lon: 120.58)
+        #expect(Notifier.firstArrival(suzhou, after: history, homes: [Home(name: "老家", latitude: 31.42, longitude: 120.90)]) == nil)
     }
 }
 
@@ -2587,7 +2590,7 @@ struct VisaFreeTests {
 }
 
 struct TripPromptTests {
-    private let home = CLLocation(latitude: 30.66, longitude: 104.06) // 成都
+    private let homes = HomeBases(usual: CLLocation(latitude: 30.66, longitude: 104.06)) // 成都
     private let base = Date(timeIntervalSince1970: 1_796_000_000)
 
     private func stay(_ code: String, _ city: String, _ lat: Double, _ lon: Double, hour: Double) -> Stay {
@@ -2603,7 +2606,7 @@ struct TripPromptTests {
         let airport = stay("MY", "Sepang", 2.74, 101.70, hour: 14)
         let phuket = stay("TH", "อ.ถลาง", 8.11, 98.31, hour: 18)
         let beach = stay("TH", "普吉", 7.89, 98.30, hour: 19)
-        guard case .start(_, let first, _, _)? = TripSuggestionCard.prompt(stays: [kl, airport, phuket, beach], home: home, open: nil) else {
+        guard case .start(_, let first, _, _)? = TripSuggestionCard.prompt(stays: [kl, airport, phuket, beach], homes: homes, open: nil) else {
             Issue.record("no prompt"); return
         }
         #expect(first === phuket)
@@ -2613,14 +2616,14 @@ struct TripPromptTests {
         let trip = Trip(title: "Sepang之旅", startDate: base.addingTimeInterval(-86_400))
         let airport = stay("MY", "Sepang", 2.74, 101.70, hour: 14)
         let phuket = stay("TH", "อ.ถลาง", 8.11, 98.31, hour: 18)
-        guard case .moveOn(_, let city, let landed)? = TripSuggestionCard.prompt(stays: [airport, phuket], home: home, open: trip) else {
+        guard case .moveOn(_, let city, let landed)? = TripSuggestionCard.prompt(stays: [airport, phuket], homes: homes, open: trip) else {
             Issue.record("no prompt"); return
         }
         #expect(landed === phuket)
         #expect(city == ContentText.pick("普吉", "Phuket"))
         // A flight within one country is the same trip.
         let penang = stay("MY", "槟城", 5.41, 100.33, hour: 18)
-        #expect(TripSuggestionCard.prompt(stays: [airport, penang], home: home, open: trip) == nil)
+        #expect(TripSuggestionCard.prompt(stays: [airport, penang], homes: homes, open: trip) == nil)
     }
 
     @Test func homeAgainOffersToEndTheTrip() {
@@ -2628,7 +2631,7 @@ struct TripPromptTests {
         let bangkok = stay("TH", "曼谷", 13.75, 100.50, hour: 8)
         let landed = stay("CN", "成都", 30.57, 103.95, hour: 14)
         let flat = stay("CN", "成都", 30.66, 104.06, hour: 16)
-        guard case .end(_, let arrived)? = TripSuggestionCard.prompt(stays: [bangkok, landed, flat], home: home, open: trip) else {
+        guard case .end(_, let arrived)? = TripSuggestionCard.prompt(stays: [bangkok, landed, flat], homes: homes, open: trip) else {
             Issue.record("no prompt"); return
         }
         #expect(arrived === landed)
@@ -2639,7 +2642,7 @@ struct TripPromptTests {
         let landed = stay("CN", "成都", 30.57, 103.95, hour: 14)
         let flat = stay("CN", "成都", 30.66, 104.06, hour: 16)
         // Back home with no trip: offered whole, ending on landing.
-        guard case .start(_, let first, _, let back)? = TripSuggestionCard.prompt(stays: [phuket, landed, flat], home: home, open: nil) else {
+        guard case .start(_, let first, _, let back)? = TripSuggestionCard.prompt(stays: [phuket, landed, flat], homes: homes, open: nil) else {
             Issue.record("no prompt"); return
         }
         #expect(first === phuket)
@@ -2647,7 +2650,7 @@ struct TripPromptTests {
         // Once a trip holds it, nothing more is offered.
         let trip = Trip(title: "普吉之旅", startDate: base.addingTimeInterval(-3 * 86_400))
         trip.endDate = landed.arrival
-        #expect(TripSuggestionCard.prompt(stays: [phuket, landed, flat], home: home, open: nil, trips: [trip]) == nil)
+        #expect(TripSuggestionCard.prompt(stays: [phuket, landed, flat], homes: homes, open: nil, trips: [trip]) == nil)
     }
 
     @Test func aCityInAScriptTheAppCantShowTakesTheKnownName() {

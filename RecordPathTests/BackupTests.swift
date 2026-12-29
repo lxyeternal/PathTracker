@@ -229,11 +229,12 @@ struct BackupTests {
         var extras = BackupExtras()
         extras.documents = [TravelDocument(kind: .visa, country: "JP", number: "X1", issued: start, expires: start.addingTimeInterval(1e7))]
         extras.zones = [PrivacyZone(name: "家", latitude: 31, longitude: 121)]
+        extras.homes = [Home(name: "老家", latitude: 30.8, longitude: 106.1, city: "南充", countryCode: "CN")]
         extras.mustSeeDates = ["west-lake": start]
         extras.visitMinutes = 15
         let data = try BackupFile.encoder.encode(extras)
         let back = try BackupFile.decoder.decode(BackupExtras.self, from: data)
-        #expect(back.documents == extras.documents && back.zones == extras.zones)
+        #expect(back.documents == extras.documents && back.zones == extras.zones && back.homes == extras.homes)
         #expect(back.mustSeeDates == extras.mustSeeDates && back.visitMinutes == 15 && back.wishes == nil)
         var json = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
         json["documents"] = [["kind": "somethingNew"]]

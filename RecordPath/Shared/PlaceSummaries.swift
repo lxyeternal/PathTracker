@@ -293,6 +293,7 @@ final class PlaceSummaries {
             travelledPrint = print ^ (seen.sum &* 31)
             guard print != shown || travelledPrint != known else { return }
 
+            let homes = Homes.stored
             let home = HomeBase.find(in: all)
             travelled = (MilestoneProgress(stays: all, movements: chunks.filter { $0.mode != .flying }.map { ($0.startDate, $0.distance) }),
                          TravellerPortrait(stays: all, chunks: chunks, home: home))
@@ -300,7 +301,7 @@ final class PlaceSummaries {
 
             let cityNames = CityNames.canonical(for: all)
             let stamps = StampBook(stays: all)
-            let life = LifeFirsts.find(stays: all, home: home, country: stamps.home)
+            let life = LifeFirsts.find(stays: all, home: home, country: stamps.home, homes: homes)
             let pending = TagState.pending.rawValue
             let visits = all.map {
                 TripFinder.Visit(arrival: $0.arrival, departure: $0.departure ?? $0.arrival, latitude: $0.latitude,
@@ -315,7 +316,7 @@ final class PlaceSummaries {
                 stamps: stamps,
                 dots: MapDot.dots(for: all),
                 legs: LongLeg.find(zip(all, visits).filter { !passingThrough.contains($0.0.persistentModelID) }.map(\.1)),
-                foundTrips: TripFinder.find(visits),
+                foundTrips: TripFinder.find(visits, homes: HomeArea.all(marked: all, set: homes)),
                 home: home, firsts: life.0, extremes: life.1,
                 echoes: Echoes.find(stays: all, home: home),
                 unnamed: all.count { $0.tagStateRaw == pending })
@@ -323,13 +324,19 @@ final class PlaceSummaries {
     }
 
     /// Changes with anything the summaries are told from: the places themselves, the day it is,
-    /// the language names are in and the passport held.
+    /// the language names are in, the passport held and the homes set.
     nonisolated static func print(of stays: [Stay], now: Date = Date()) -> UInt64 {
         var hash = StableHash()
         hash.mix(Calendar.current.startOfDay(for: now))
         hash.mix(TimeZone.current.identifier)
         hash.mix(appLocale.identifier)
         hash.mix(Nationality.code)
+        for home in Homes.stored {
+            hash.mix(home.id.uuidString)
+            hash.mix(home.name)
+            hash.mix(home.latitude)
+            hash.mix(home.longitude)
+        }
         for stay in stays {
             hash.mix(stay.id.uuidString)
             hash.mix(stay.arrival)

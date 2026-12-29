@@ -6,6 +6,20 @@ What changed in each version of Waytrace: what's new, what was adjusted and what
 
 ---
 
+## Next version
+
+**New**
+
+- Settings has a Home page that takes several: where you live, your hometown, your parents' place, or any name you give one, which you can change later. Tap one of the places you've slept, or search for an address, neighborhood or city and drag the map to the exact spot. It can be somewhere you haven't been since you got the app: your first visit there is filed as home.
+- Going back to any of your homes is no longer a trip, and you're no longer asked to save it as one; neither is a city where you change trains on the way from one home to another. Going somewhere from your hometown still is.
+- Trips you kept that were only going home are listed on the Home page, to be removed one by one or all together. Your tracks and places stay.
+- When Today says it looks like you're in some city, you can tell it that you're home.
+
+**Changed**
+
+- Choosing Home as the type under Edit on a place makes it one of your homes too, under any name you write.
+- Your firsts no longer include cities where you have a home, and Parallel Footprints never shares anything within 2 km of a home set in Settings.
+
 ## 1.2.0 · 2026-12-25
 
 **New**
