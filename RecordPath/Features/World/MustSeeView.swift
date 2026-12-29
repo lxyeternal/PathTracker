@@ -570,54 +570,6 @@ private struct LitGrid: View {
     }
 }
 
-/// The way in, on the Places tab.
-struct MustSeeCard: View {
-    private var progress = MustSeeProgress.shared
-    private var summaries = PlaceSummaries.shared
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            HStack {
-                VStack(alignment: .leading, spacing: 3) {
-                    Text("此生必去").font(.title3.bold()).foregroundStyle(.white)
-                    Text("中国与世界，各一百处值得一去的地方").font(.subheadline).foregroundStyle(.white.opacity(0.7))
-                }
-                Spacer()
-                Image(systemName: "chevron.forward").font(.footnote.weight(.semibold)).foregroundStyle(.white.opacity(0.5))
-            }
-            HStack(spacing: 12) {
-                tally("中国", count: progress.count(.china), lit: MustSeeView.filled(progress.count(.china), of: 100))
-                tally("世界", count: progress.count(.world), lit: MustSeeView.filled(progress.count(.world), of: 100))
-            }
-        }
-        .padding(18)
-        .background(
-            LinearGradient(colors: [Color(red: 0.08, green: 0.09, blue: 0.2), Color(red: 0.2, green: 0.14, blue: 0.32)],
-                           startPoint: .topLeading, endPoint: .bottomTrailing),
-            in: .card
-        )
-        .task(id: summaries.revision) { await progress.update() }
-    }
-
-    private func tally(_ title: LocalizedStringKey, count: Int, lit: [Bool]) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(alignment: .firstTextBaseline, spacing: 4) {
-                Text(title).font(.subheadline.weight(.semibold)).foregroundStyle(.white.opacity(0.8))
-                Spacer()
-                Text(verbatim: "\(count)")
-                    .font(.system(.title2, design: .rounded, weight: .bold))
-                    .foregroundStyle(LinearGradient(colors: [Color(red: 1, green: 0.86, blue: 0.5), .orange], startPoint: .top, endPoint: .bottom))
-                    .contentTransition(.numericText())
-                Text(verbatim: "/100").font(.caption.weight(.semibold)).foregroundStyle(.white.opacity(0.4))
-            }
-            MiniLitGrid(lit: lit)
-        }
-        .padding(12)
-        .frame(maxWidth: .infinity)
-        .background(.white.opacity(0.06), in: .tile)
-    }
-}
-
 struct MiniLitGrid: View {
     let lit: [Bool]
 

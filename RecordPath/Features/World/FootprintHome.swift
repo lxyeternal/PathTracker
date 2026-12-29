@@ -723,47 +723,6 @@ struct NightHeader<Trailing: View>: View {
     }
 }
 
-/// One of the things you collect along the way: the passport, the visas, the places worth a
-/// lifetime and the blind box. Four of them side by side, alike, each with its own small picture.
-struct CollectionTile<Art: View>: View {
-    let title: LocalizedStringKey
-    let value: String
-    let note: String
-    @ViewBuilder var art: Art
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            art
-                .frame(height: 64, alignment: .leading)
-            Spacer(minLength: 12)
-            Text(value)
-                .font(.system(size: 22, weight: .semibold, design: .rounded))
-                .foregroundStyle(.white)
-                .monospacedDigit()
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
-            Text(title)
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(.white)
-                .padding(.top, 2)
-            Text(note)
-                .font(.caption)
-                .foregroundStyle(FootprintNight.secondary)
-                .lineLimit(1)
-                .minimumScaleFactor(0.85)
-                .padding(.top, 1)
-        }
-        .padding(16)
-        .frame(maxWidth: .infinity, minHeight: 186, alignment: .leading)
-        .background {
-            RoundedRectangle.card
-                .fill(LinearGradient(colors: [.white.opacity(0.075), .white.opacity(0.035)], startPoint: .top, endPoint: .bottom))
-                .overlay(RoundedRectangle.card.strokeBorder(FootprintNight.hairline, lineWidth: 0.5))
-        }
-        .contentShape(.card)
-    }
-}
-
 /// The four collections, two by two.
 struct FootprintCollections: View {
     let book: StampBook
@@ -915,10 +874,6 @@ struct FootprintCollections: View {
         }
     }
 
-    private var stampCount: Int {
-        book.passport.filter { $0.kind == .entry }.count + book.provinces.count + book.cities.count + book.specials.count
-    }
-
     private var entriesNote: String {
         String(localized: "入境 \(book.passport.filter { $0.kind == .entry }.count)", bundle: .appLanguage)
     }
@@ -973,11 +928,6 @@ struct FootprintCollections: View {
     }
 
     private var litCount: Int { (MustSeeView.showsChina ? mustSee.count(.china) : 0) + mustSee.count(.world) }
-
-    private var boxNote: String {
-        boxes.waiting.isEmpty ? String(localized: "抽一个目的地", bundle: .appLanguage)
-            : String(localized: "待出发的登机牌", bundle: .appLanguage)
-    }
 
     private var visaStack: some View {
         let sorted = documents.sorted
@@ -1035,26 +985,6 @@ private struct WideRow<Art: View, Words: View, Trailing: View>: View {
                 .overlay(RoundedRectangle.card.strokeBorder(FootprintNight.hairline, lineWidth: 0.5))
         }
         .contentShape(.card)
-    }
-}
-
-/// How many of the two hundred places are lit, as a thin gold ring.
-private struct MustSeeRing: View {
-    let fraction: Double
-
-    var body: some View {
-        ZStack {
-            Circle().stroke(.white.opacity(0.1), lineWidth: 5)
-            Circle()
-                .trim(from: 0, to: max(0.015, min(1, fraction)))
-                .stroke(AngularGradient(colors: [Color(red: 1, green: 0.86, blue: 0.5), .orange, Color(red: 1, green: 0.86, blue: 0.5)], center: .center),
-                        style: StrokeStyle(lineWidth: 5, lineCap: .round))
-                .rotationEffect(.degrees(-90))
-            Image(systemName: "star.fill")
-                .font(.system(size: 18))
-                .foregroundStyle(LinearGradient(colors: [Color(red: 1, green: 0.86, blue: 0.5), .orange], startPoint: .top, endPoint: .bottom))
-        }
-        .frame(width: 58, height: 58)
     }
 }
 

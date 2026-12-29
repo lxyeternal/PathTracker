@@ -5,33 +5,6 @@ import LinkPresentation
 
 struct ParallelRoute: Hashable {}
 
-/// On 你的故事: the friend whose footprints crossed yours the most, or an invitation.
-struct ParallelCard: View {
-    @State private var sharing = ParallelSharing.shared
-
-    var body: some View {
-        let mutual = sharing.friends.filter { $0.state == .mutual }
-        NavigationLink(value: ParallelRoute()) {
-            StoryCard(label: String(localized: "平行足迹", bundle: .appLanguage), tint: .teal) {
-                HStack(alignment: .center, spacing: 16) {
-                    Text(mutual.isEmpty
-                         ? String(localized: "邀请一个朋友，看看你们的足迹在哪里交汇。", bundle: .appLanguage)
-                         : String(localized: "和 \(ListFormatter.localizedString(byJoining: mutual.prefix(3).map(\.name))) 的足迹", bundle: .appLanguage))
-                        .font(.system(.title3, design: .serif, weight: .bold)).foregroundStyle(.primary)
-                        .multilineTextAlignment(.leading)
-                        .fixedSize(horizontal: false, vertical: true)
-                    Spacer(minLength: 0)
-                    // The two paths lie on the card's own night, with no frame of their own.
-                    CrossingPaths(framed: false)
-                        .frame(width: 84, height: 84)
-                }
-            }
-        }
-        .buttonStyle(PressableStyle())
-        .task { if ParallelSharing.shared.hasConsented { await sharing.refresh() } }
-    }
-}
-
 /// Two paths, one warm and one cool, meeting in the middle.
 struct CrossingPaths: View {
     var framed = true

@@ -19,8 +19,6 @@ struct DayMapScreen: View {
     @State private var replay = RouteReplay()
     /// Opened to watch the route being drawn: it starts by itself.
     var startsReplay = false
-    /// Where in the route it starts, 0…1.
-    var replayFrom = 0.0
 
     private var modes: [MovementMode] {
         MovementMode.allCases.filter { mode in chunks.contains { $0.mode == mode } }
@@ -81,7 +79,6 @@ struct DayMapScreen: View {
                     // After the map has settled on the route, not while it is still zooming in.
                     try? await Task.sleep(for: .milliseconds(700))
                     guard !Task.isCancelled else { return }
-                    if replayFrom > 0 { replay.seek(to: replayFrom) }
                     replay.toggle()
                 }
                 .onChange(of: styleChoice) { replay.style = styleChoice }

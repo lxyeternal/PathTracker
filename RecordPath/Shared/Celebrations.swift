@@ -157,12 +157,6 @@ final class Celebrations {
     }
 
     #if DEBUG
-    /// Everything waiting in the passport, as if the ceremony had been closed straight away.
-    func postponeAll() {
-        for index in pending.indices where pending[index].isCeremony { pending[index].isWaiting = true }
-        save()
-    }
-
     /// One of each, for trying the ceremonies out.
     func addSamples() {
         let now = Date().timeIntervalSince1970

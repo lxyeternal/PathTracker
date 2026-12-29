@@ -88,58 +88,6 @@ enum DemoData {
     private static let daxing = Place(name: "北京大兴国际机场", coordinate: .init(latitude: 39.5085, longitude: 116.4043),
                                       category: poi.airport.rawValue, city: "北京", country: "中国", code: "CN", region: "中国北京北京")
 
-    /// Yesterday's places with one, two, three and six photos posted, to see how a place lays
-    /// out its photos by how many there are.
-    @MainActor
-    static func photoSpread(in context: ModelContext) {
-        let calendar = Calendar.current
-        guard let yesterday = calendar.date(byAdding: .day, value: -1, to: calendar.startOfDay(for: Date())) else { return }
-        let start = yesterday, end = calendar.startOfDay(for: Date())
-        let stays = ((try? context.fetch(FetchDescriptor<Stay>(predicate: #Predicate { $0.arrival >= start && $0.arrival < end },
-                                                               sortBy: [SortDescriptor(\.arrival)]))) ?? [])
-        let skies = SamplePhoto.skies
-        for (stay, count) in zip(stays.dropFirst(), [1, 2, 3, 6]) {
-            for index in 0..<count {
-                let colours = skies[(index + count) % skies.count]
-                let size = index % 2 == 0 ? CGSize(width: 1200, height: 900) : CGSize(width: 900, height: 1200)
-                guard let data = SamplePhoto.jpeg(size: size, from: colours.0, to: colours.1, diagonal: true,
-                                                  sun: CGRect(x: size.width * 0.6, y: size.height * 0.15, width: size.width * 0.22, height: size.width * 0.22),
-                                                  sunAlpha: 0.35, ground: 0.72, groundAlpha: 0.25) else { continue }
-                let photo = TripPhoto(imageData: data, takenAt: stay.arrival.addingTimeInterval(Double(index) * 300), coordinate: stay.coordinate)
-                photo.stay = stay
-                context.insert(photo)
-            }
-        }
-        try? context.save()
-    }
-
-    /// Photos posted on the sample trip's days, one, two, three and six, so its album shows
-    /// each way a day's photos are laid out.
-    @MainActor
-    static func tripPhotoSpread(in context: ModelContext) {
-        let marker = "🗻"
-        guard let trip = (try? context.fetch(FetchDescriptor<Trip>(predicate: #Predicate { $0.coverEmoji == marker })))?.first,
-              (trip.photos ?? []).isEmpty else { return }
-        let stays = (try? context.fetch(FetchDescriptor<Stay>())) ?? []
-        let days = TripAlbum.days(of: trip.interval, stays: stays)
-        let skies = SamplePhoto.skies
-        for (day, count) in zip(days, [1, 2, 3, 6]) {
-            guard let place = day.places.last(where: { $0.arrival >= day.interval.start }) ?? day.places.first else { continue }
-            for index in 0..<count {
-                let colours = skies[(index + count + 2) % skies.count]
-                let size = index % 2 == 0 ? CGSize(width: 1200, height: 900) : CGSize(width: 900, height: 1200)
-                guard let data = SamplePhoto.jpeg(size: size, from: colours.0, to: colours.1, diagonal: true,
-                                                  sun: CGRect(x: size.width * 0.2, y: size.height * 0.2, width: size.width * 0.2, height: size.width * 0.2),
-                                                  sunAlpha: 0.35, ground: 0.7, groundAlpha: 0.25) else { continue }
-                let taken = max(place.arrival, day.interval.start).addingTimeInterval(Double(index) * 300)
-                let photo = TripPhoto(imageData: data, takenAt: taken, coordinate: place.coordinate)
-                photo.trip = trip
-                context.insert(photo)
-            }
-        }
-        try? context.save()
-    }
-
     /// A photo posted at the first place in each country abroad, so a passport stamp's page
     /// has a picture from its first day.
     @MainActor
@@ -152,7 +100,7 @@ enum DemoData {
             let hue = CGFloat(StampSeed.of(code) % 360) / 360
             guard let data = SamplePhoto.jpeg(size: size,
                                               from: SamplePhoto.colour(hue: hue, saturation: 0.55, brightness: 0.85),
-                                              to: SamplePhoto.colour(hue: hue + 0.12, saturation: 0.7, brightness: 0.45), diagonal: false,
+                                              to: SamplePhoto.colour(hue: hue + 0.12, saturation: 0.7, brightness: 0.45),
                                               sun: CGRect(x: size.width * 0.62, y: size.height * 0.14, width: 220, height: 220),
                                               sunAlpha: 0.4, ground: 0.7, groundAlpha: 0.3) else { continue }
             let photo = TripPhoto(imageData: data, takenAt: stay.arrival.addingTimeInterval(600), coordinate: stay.coordinate)
@@ -491,62 +439,6 @@ private extension CLLocationCoordinate2D {
 
 #if DEBUG
 extension DemoData {
-    /// A visit to 灵隐寺 two years before the sample trip to Hangzhou, so that day's visit is a
-    /// return after years away, to try how one shows on the timeline.
-    @MainActor
-    static func reunion(in context: ModelContext) {
-        guard let trip = try? context.fetch(FetchDescriptor<Stay>(predicate: #Predicate { $0.placeName == "灵隐寺" })).first else { return }
-        let stay = Stay(arrival: trip.arrival.addingTimeInterval(-760 * 86_400), coordinate: lingyin.coordinate)
-        stay.departure = stay.arrival.addingTimeInterval(5400)
-        stay.placeName = trip.placeName
-        stay.city = trip.city
-        stay.country = trip.country
-        stay.countryCode = trip.countryCode
-        stay.categoryRaw = trip.categoryRaw
-        stay.isLandmark = true
-        stay.tagState = .tagged
-        context.insert(stay)
-        try? context.save()
-    }
-
-    /// Today away, for trying the trip card: "start" a morning in Kuala Lumpur and an evening
-    /// landed in Phuket; "moveOn" the same with a trip already open; "end" back home in Shanghai
-    /// from Bangkok with one open.
-    @MainActor
-    static func tripPrompt(_ kind: String, in context: ModelContext) {
-        let today = Calendar.current.startOfDay(for: Date())
-        try? context.delete(model: Stay.self, where: #Predicate { $0.arrival >= today })
-        try? context.delete(model: Trip.self, where: #Predicate { $0.endDate == nil })
-        let now = Date()
-        func add(_ city: String, _ code: String, _ lat: Double, _ lon: Double, hoursAgo: Double, for hours: Double?) {
-            let stay = Stay(arrival: now.addingTimeInterval(-hoursAgo * 3600), coordinate: .init(latitude: lat, longitude: lon))
-            stay.departure = hours.map { stay.arrival.addingTimeInterval($0 * 3600) }
-            stay.city = city
-            stay.countryCode = code
-            stay.country = Locale.current.regionName(code)
-            stay.tagState = .tagged
-            context.insert(stay)
-        }
-        if kind == "end" {
-            add("曼谷", "TH", 13.75, 100.50, hoursAgo: 9, for: 3)
-            add("上海", "CN", pudong.coordinate.latitude, pudong.coordinate.longitude, hoursAgo: 2, for: 0.5)
-            add("上海", "CN", home.coordinate.latitude, home.coordinate.longitude, hoursAgo: 1, for: nil)
-        } else {
-            add("吉隆坡", "MY", 3.14, 101.69, hoursAgo: 9, for: 3)
-            add("Sepang", "MY", 2.74, 101.70, hoursAgo: 4, for: 1.5)
-            add("อ.ถลาง", "TH", 8.11, 98.31, hoursAgo: 1, for: nil)
-        }
-        if kind != "start" {
-            let trip = Trip(title: kind == "end" ? "曼谷之旅" : "Sepang 雪兰莪州之旅", startDate: now.addingTimeInterval(-3 * 86_400))
-            trip.coverEmoji = "🧳"
-            context.insert(trip)
-        }
-        try? context.save()
-    }
-
-    /// A morning in Singapore yesterday: a stop at Raffles Place, then the MRT to Bishan, which
-    /// underground left only a fix at each end.
-    @MainActor
     /// Yesterday as the record breaks: the night at home ends only as the next place begins
     /// (GPS woke on the way), and the walk on from there loses ten minutes partway.
     static func recordingGaps(in context: ModelContext) {
@@ -576,86 +468,6 @@ extension DemoData {
         walk(from: 1.3438, to: 1.3500, at: out, minutes: 12)
         walk(from: 1.3560, to: 1.3610, at: out.addingTimeInterval(22 * 60), minutes: 10)
         place("Jurong Point", 1.3611, 103.7062, out.addingTimeInterval(33 * 60), out.addingTimeInterval(2 * 3600))
-    }
-
-    /// Yesterday, one evening at home recorded as two visits with a weak fix between them, the
-    /// second with words of its own, then a walk to a shop.
-    static func splitStay(in context: ModelContext) {
-        let day = Calendar.current.date(byAdding: .day, value: -1, to: Calendar.current.startOfDay(for: Date())) ?? Date()
-        func at(_ hour: Double) -> Date { day.addingTimeInterval(hour * 3600) }
-        func place(_ name: String, _ latitude: Double, _ arrival: Date, _ departure: Date, note: String? = nil) {
-            let stay = Stay(arrival: arrival, coordinate: CLLocationCoordinate2D(latitude: latitude, longitude: 103.7060))
-            stay.departure = departure
-            stay.placeName = name
-            stay.city = "Singapore"
-            stay.country = "Singapore"
-            stay.countryCode = "SG"
-            stay.tagState = .tagged
-            stay.note = note
-            context.insert(stay)
-        }
-        func walk(_ from: Double, _ to: Double, _ start: Date, _ end: Date) {
-            let points = (0...40).map { step in
-                TrackPoint(latitude: from + (to - from) * Double(step) / 40, longitude: 103.7060, altitude: 0, speed: 1, accuracy: 10,
-                           timestamp: start.addingTimeInterval(end.timeIntervalSince(start) * Double(step) / 40))
-            }
-            context.insert(TrackChunk(points: points, mode: .walking, tripID: nil))
-        }
-        place("Home", 1.3400, at(9), at(12))
-        walk(1.3400, 1.3412, at(12), at(12.1))
-        place("Home", 1.3402, at(12.25), at(15), note: "午后下了一场雨")
-        walk(1.3402, 1.3490, at(15), at(15.4))
-        place("Corner Shop", 1.3490, at(15.4), at(17))
-        try? context.save()
-    }
-
-    static func singaporeMetro(in context: ModelContext) {
-        let day = Calendar.current.date(byAdding: .day, value: -1, to: Calendar.current.startOfDay(for: Date())) ?? Date()
-        let raffles = CLLocationCoordinate2D(latitude: 1.28393, longitude: 103.85143)
-        let bishan = CLLocationCoordinate2D(latitude: 1.35092, longitude: 103.84826)
-        let board = day.addingTimeInterval(9 * 3600), leave = board.addingTimeInterval(19 * 60)
-        for (name, coordinate, arrival, departure) in [("Raffles Place", raffles, board.addingTimeInterval(-3600), board),
-                                                       ("Bishan", bishan, leave, leave.addingTimeInterval(2 * 3600))] {
-            let stay = Stay(arrival: arrival, coordinate: coordinate)
-            stay.departure = departure
-            stay.placeName = name
-            stay.city = "Singapore"
-            stay.country = "Singapore"
-            stay.countryCode = "SG"
-            stay.tagState = .tagged
-            context.insert(stay)
-        }
-        let ends = [(raffles, board), (CLLocationCoordinate2D(latitude: 1.3005, longitude: 103.8455), board.addingTimeInterval(240)), (bishan, leave)]
-        let points = ends.map { TrackPoint(latitude: $0.0.latitude, longitude: $0.0.longitude, altitude: 0, speed: 0, accuracy: 30, timestamp: $0.1) }
-        context.insert(TrackChunk(points: points, mode: .subway, tripID: nil))
-
-        // Later, Bishan to Marina Bay recorded in three pieces, with two stops at stations
-        // that weren't visits: lay the first on its line, left at Marina Bay, to take in the rest.
-        let marinaBay = CLLocationCoordinate2D(latitude: 1.2763, longitude: 103.8546)
-        let toaPayoh = CLLocationCoordinate2D(latitude: 1.3327, longitude: 103.8474)
-        let newton = CLLocationCoordinate2D(latitude: 1.3127, longitude: 103.8381)
-        let away = leave.addingTimeInterval(2 * 3600)
-        let pieces: [(CLLocationCoordinate2D, CLLocationCoordinate2D, TimeInterval, MovementMode)] = [
-            (bishan, toaPayoh, 0, .subway), (toaPayoh, newton, 8 * 60, .automotive), (newton, marinaBay, 16 * 60, .automotive)]
-        for (from, to, offset, mode) in pieces {
-            let start = away.addingTimeInterval(offset)
-            let fixes = [TrackPoint(latitude: from.latitude, longitude: from.longitude, altitude: 0, speed: 0, accuracy: 30, timestamp: start),
-                         TrackPoint(latitude: to.latitude, longitude: to.longitude, altitude: 0, speed: 0, accuracy: 30, timestamp: start.addingTimeInterval(4 * 60))]
-            context.insert(TrackChunk(points: fixes, mode: mode, tripID: nil))
-        }
-        for (name, coordinate, arrival, minutes) in [("Toa Payoh", toaPayoh, away.addingTimeInterval(4 * 60), 4.0),
-                                                     ("Newton", newton, away.addingTimeInterval(12 * 60), 4.0),
-                                                     ("Marina Bay", marinaBay, away.addingTimeInterval(20 * 60), 90.0)] {
-            let stay = Stay(arrival: arrival, coordinate: coordinate)
-            stay.departure = arrival.addingTimeInterval(minutes * 60)
-            stay.placeName = name
-            stay.city = "Singapore"
-            stay.country = "Singapore"
-            stay.countryCode = "SG"
-            stay.tagState = .tagged
-            context.insert(stay)
-        }
-        try? context.save()
     }
 
     /// This year lived in Singapore with journeys to three continents: eleven countries and
@@ -912,81 +724,11 @@ extension DemoData {
         }
         try? context.save()
     }
-
-    /// Everyday recording for `days` days before the sample's own month: four places a day, and
-    /// the ways between them in chunks of the size the recorder saves.
-    static func trackStress(in context: ModelContext, days: Int = 180) {
-        let today = Calendar.current.startOfDay(for: Date())
-        let places = [(31.2230, 121.4450, "静安公寓"), (31.2990, 121.5030, "复旦大学邯郸校区"), (31.2400, 121.4900, "外滩"), (31.2100, 121.4000, "天山公园")]
-        for back in 29..<(29 + days) {
-            let day = today.addingTimeInterval(-Double(back) * 86_400)
-            for (index, place) in places.enumerated() {
-                let arrival = day.addingTimeInterval((7 + Double(index) * 4) * 3600)
-                let stay = Stay(arrival: arrival, coordinate: CLLocationCoordinate2D(latitude: place.0, longitude: place.1))
-                stay.departure = arrival.addingTimeInterval(3 * 3600)
-                stay.placeName = place.2
-                (stay.city, stay.region, stay.country, stay.countryCode) = ("上海", "中国上海", "中国", "CN")
-                stay.tagState = .tagged
-                context.insert(stay)
-                let next = places[(index + 1) % places.count], left = arrival.addingTimeInterval(3 * 3600)
-                for part in 0..<4 {
-                    let points = (0...200).map { step -> TrackPoint in
-                        let along = (Double(part) + Double(step) / 200) / 4
-                        let wobble = sin(Double(step + part * 200 + back) * 0.7) * 0.0004
-                        return TrackPoint(latitude: place.0 + (next.0 - place.0) * along + wobble, longitude: place.1 + (next.1 - place.1) * along - wobble,
-                                          altitude: 5, speed: 5, accuracy: 8, timestamp: left.addingTimeInterval(along * 3000))
-                    }
-                    context.insert(TrackChunk(points: points, mode: index % 2 == 0 ? .automotive : .cycling, tripID: nil))
-                }
-            }
-        }
-        let start = today.addingTimeInterval(-40 * 86_400 + 5 * 3600)
-        DrawnRoute.add(DrawnRoute.straight(from: CLLocationCoordinate2D(latitude: 31.21, longitude: 121.40), to: CLLocationCoordinate2D(latitude: 31.22, longitude: 121.44)),
-                       start: start, end: start.addingTimeInterval(1800), mode: .walking, in: context)
-        try? context.save()
-    }
-
-    /// Three made-up days along a shore, saved the way earlier versions imported a GPX file:
-    /// as one line, with the fixes from a far tower and the joins between days left in, and
-    /// no places. For trying "整理轨迹".
-    static func driftedImport(in context: ModelContext) {
-        let firstDay = Calendar.current.startOfDay(for: Date()).addingTimeInterval(-70 * 86_400 + 9 * 3_600)
-        var line: [TrackPoint] = []
-        for day in 0..<3 {
-            // Each day starts from a different town, a few kilometres up the coast.
-            let lat = 24.44 + Double(day) * 0.05, lon = 118.10 + Double(day) * 0.04
-            var seconds = Double(day) * 86_400
-            for step in 0..<240 {
-                // An hour over lunch, when the recorder wrote nothing.
-                if step == 120 { seconds += 3_600 }
-                let along = Double(step) * 12
-                line.append(TrackPoint(latitude: lat + along / 111_320, longitude: lon + sin(along / 500) * 0.002, altitude: 0,
-                                       speed: 0, accuracy: 10, timestamp: firstDay.addingTimeInterval(seconds)))
-                // Every so often the phone took a tower out at sea for where it was.
-                if step % 17 == 9 {
-                    line.append(TrackPoint(latitude: lat - 0.012, longitude: lon + 0.02 + Double(step % 5) * 0.002, altitude: 0,
-                                           speed: 0, accuracy: 10, timestamp: firstDay.addingTimeInterval(seconds + 5)))
-                }
-                seconds += 10
-            }
-        }
-        for start in stride(from: 0, to: line.count, by: 400) {
-            let slice = Array(line[max(0, start - 1)..<min(start + 400, line.count)])
-            context.insert(TrackChunk(points: slice, mode: .walking, tripID: nil))
-        }
-        try? context.save()
-    }
 }
 
 /// The sample photos, drawn with Core Graphics alone. Drawing them through UIKit while the app
 /// is still starting left the window on the system blue instead of the amber accent.
 enum SamplePhoto {
-    static let skies: [(CGColor, CGColor)] = [
-        (rgb(0.19, 0.69, 0.78), rgb(0.35, 0.34, 0.84)), (rgb(1.0, 0.58, 0.0), rgb(1.0, 0.18, 0.33)),
-        (rgb(0.0, 0.78, 0.75), rgb(0.0, 0.48, 1.0)), (rgb(1.0, 0.8, 0.0), rgb(1.0, 0.23, 0.19)),
-        (rgb(0.69, 0.32, 0.87), rgb(0.0, 0.48, 1.0)), (rgb(0.2, 0.78, 0.35), rgb(0.19, 0.69, 0.78)),
-    ]
-
     static func rgb(_ r: CGFloat, _ g: CGFloat, _ b: CGFloat, _ a: CGFloat = 1) -> CGColor {
         CGColor(srgbRed: r, green: g, blue: b, alpha: a)
     }
@@ -1007,7 +749,7 @@ enum SamplePhoto {
 
     /// A sky from one colour to the other, a pale sun and a darker strip of ground; `sun` and
     /// `ground` measured from the top.
-    static func jpeg(size: CGSize, from: CGColor, to: CGColor, diagonal: Bool,
+    static func jpeg(size: CGSize, from: CGColor, to: CGColor,
                      sun: CGRect, sunAlpha: CGFloat, ground: CGFloat, groundAlpha: CGFloat) -> Data? {
         let width = Int(size.width), height = Int(size.height)
         guard let space = CGColorSpace(name: CGColorSpace.sRGB),
@@ -1017,7 +759,7 @@ enum SamplePhoto {
         // Draw with the origin at the top, as the measurements are.
         context.translateBy(x: 0, y: size.height)
         context.scaleBy(x: 1, y: -1)
-        context.drawLinearGradient(gradient, start: .zero, end: CGPoint(x: diagonal ? size.width : 0, y: size.height), options: [])
+        context.drawLinearGradient(gradient, start: .zero, end: CGPoint(x: 0, y: size.height), options: [])
         context.setFillColor(rgb(1, 1, 1, sunAlpha))
         context.fillEllipse(in: sun)
         context.setFillColor(rgb(0, 0, 0, groundAlpha))

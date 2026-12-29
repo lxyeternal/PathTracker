@@ -46,9 +46,6 @@ nonisolated(unsafe) var appLocale: Locale = .autoupdatingCurrent
 /// The localization the app is showing: "zh-Hans", "zh-Hant", "en" or "ja".
 nonisolated(unsafe) var appLocalization = "zh-Hans"
 
-/// Whether the app's Chinese is written in Traditional characters.
-var usesTraditionalChinese: Bool { appLocalization == "zh-Hant" }
-
 extension String {
     /// Simplified Chinese written in Traditional characters, as the system converts it (by
     /// phrase, so 公里 stays 公里 while 里面 becomes 裡面). The app's own names and stories are
@@ -61,9 +58,6 @@ extension String {
         TraditionalText.cache[self] = converted
         return converted
     }
-
-    /// As the app's Chinese is written: unchanged in Simplified, converted in Traditional.
-    var inAppChinese: String { usesTraditionalChinese ? traditional : self }
 }
 
 private enum TraditionalText {

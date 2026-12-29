@@ -553,11 +553,6 @@ struct SettingsView: View {
             Button(String("写入示例体能训练"), systemImage: "figure.outdoor.cycle") {
                 Task { await WorkoutImporter.seedSamples() }
             }
-            Button(String("写入旧版导入的漂移轨迹"), systemImage: "scribble.variable") {
-                DemoData.driftedImport(in: context)
-                RouteAtlas.shared.reset()
-                refreshCounts()
-            }
             Button("预览庆祝动画", systemImage: "sparkles") {
                 Celebrations.shared.addSamples()
                 dismiss()

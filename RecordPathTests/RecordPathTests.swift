@@ -1260,24 +1260,6 @@ struct PhotoFootprintTests {
 
 @MainActor
 struct MapFocusTests {
-    @Test func focusesOnTheRecentBusyRegionNotTheWholeWorld() {
-        let now = Date()
-        func stays(_ count: Int, _ lat: Double, _ lon: Double, daysAgo: Double) -> [Stay] {
-            (0..<count).map { i in
-                Stay(arrival: now.addingTimeInterval(-(daysAgo + Double(i)) * 86_400),
-                     coordinate: CLLocationCoordinate2D(latitude: lat + Double(i) * 0.01, longitude: lon))
-            }
-        }
-        let singapore = stays(40, 1.30, 103.80, daysAgo: 0)
-        let chengdu = stays(8, 30.60, 104.00, daysAgo: 30)
-        let paris = stays(3, 48.85, 2.35, daysAgo: 60)
-        let newYork = stays(3, 40.70, -74.00, daysAgo: 90)
-        let focus = MapDot.focus(MapDot.dots(for: singapore + chengdu + paris + newYork))
-        let lons = focus.map(\.coordinate.longitude)
-        #expect(focus.count == 48)
-        #expect(lons.allSatisfy { $0 > 90 && $0 < 120 })
-    }
-
     @Test func tripMapOpensOnTheTripNotOnHome() {
         let home = CLLocationCoordinate2D(latitude: 1.36, longitude: 103.99)
         let europe = (0..<20).map { CLLocationCoordinate2D(latitude: 46 + Double($0) * 0.2, longitude: 7 + Double($0) * 0.3) }

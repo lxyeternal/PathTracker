@@ -7,8 +7,6 @@ import SwiftUI
 struct StoryCard<Content: View>: View {
     let label: String
     let tint: Color
-    /// Shows that the card opens a page of its own.
-    var opens = true
     @ViewBuilder var content: Content
 
     static var corner: CGFloat { 16 }
@@ -18,9 +16,7 @@ struct StoryCard<Content: View>: View {
             HStack(alignment: .firstTextBaseline) {
                 StoryLabel(text: label)
                 Spacer(minLength: 8)
-                if opens {
-                    Image(systemName: "chevron.forward").font(.footnote.weight(.semibold)).foregroundStyle(.white.opacity(0.4))
-                }
+                Image(systemName: "chevron.forward").font(.footnote.weight(.semibold)).foregroundStyle(.white.opacity(0.4))
             }
             content
         }

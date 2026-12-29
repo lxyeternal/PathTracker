@@ -51,10 +51,6 @@ struct RootView: View {
             try? await Task.sleep(for: .seconds(4))
             await Task.detached(priority: .background) { LeatherGrain.prepare() }.value
         }
-        #if DEBUG
-        .onAppear { HitchLog.shared.navigator = navigator }
-        .fullScreenCover(item: Binding(get: { HitchPages.shared.open }, set: { HitchPages.shared.open = $0 })) { HitchPageHost(page: $0) }
-        #endif
         // Tickets kept from the blind box: photos and other devices can reach them too.
         .task(id: PlaceSummaries.shared.revision) {
             guard !BlindBoxStore.shared.waiting.isEmpty else { return }

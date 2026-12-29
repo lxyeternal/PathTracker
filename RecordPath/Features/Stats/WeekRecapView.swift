@@ -102,27 +102,6 @@ struct WeekTile: View {
     }
 }
 
-/// A week's seven days side by side, Monday first.
-struct WeekBars: View {
-    let daily: [Double]
-    var barWidth: CGFloat = 6
-
-    var body: some View {
-        let most = max(daily.max() ?? 0, 1)
-        GeometryReader { proxy in
-            HStack(alignment: .bottom, spacing: 0) {
-                ForEach(daily.indices, id: \.self) { index in
-                    Capsule()
-                        .fill(daily[index] > 0 ? TrackMap.light : .white.opacity(0.15))
-                        .frame(width: barWidth, height: max(barWidth, proxy.size.height * daily[index] / most))
-                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
-                }
-            }
-        }
-        .accessibilityHidden(true)
-    }
-}
-
 extension WeekRecap {
     /// "12.3 公里 · 8 个地方".
     var summaryLine: String {

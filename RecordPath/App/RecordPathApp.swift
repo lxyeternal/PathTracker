@@ -90,7 +90,6 @@ final class AppServices {
         tagger.onPhotosTagged = { [notifier] in notifier.checkMilestones() }
         PlaceSummaries.shared.onStamps = { [notifier] book in notifier.checkStamps(book) }
         #if DEBUG
-        // Launched with -ceremonySamples: one of each ceremony, for trying them out.
         // Launched with -stressData on an empty store: thousands of places, for checking long lists.
         // -demoData does the same with the sample days alone, for screenshots.
         let empty = (try? container.mainContext.fetchCount(FetchDescriptor<Stay>())) == 0
@@ -99,29 +98,16 @@ final class AppServices {
             if ProcessInfo.processInfo.arguments.contains("-stressData") { DemoData.photoStress(in: container.mainContext) }
             engine.restoreOpenStayAfterSampleData()
         }
-        // Launched with -trackStress as well: half a year of everyday routes, and one put in by hand.
-        if empty, ProcessInfo.processInfo.arguments.contains("-trackStress") { DemoData.trackStress(in: container.mainContext) }
-        if ProcessInfo.processInfo.arguments.contains("-hitchLog") { HitchLog.shared.start(tour: ProcessInfo.processInfo.arguments.contains("-hitchTour")) }
-        HitchPages.shared.openReplay(from: ProcessInfo.processInfo.arguments)
         // Launched with -demoWorld: travels to many countries and cities on top, to fill the rows on Places.
         if ProcessInfo.processInfo.arguments.contains("-demoWorld") { DemoData.worldTravels(in: container.mainContext) }
         // Launched with -demoYears: a year before this one in another city, for the stats page's stories of everyday life.
         if ProcessInfo.processInfo.arguments.contains("-demoYears") { DemoData.earlierYears(in: container.mainContext) }
-        // Launched with -photoSpreadSample: yesterday's places with one, two, three and six photos.
-        if ProcessInfo.processInfo.arguments.contains("-photoSpreadSample") { DemoData.photoSpread(in: container.mainContext) }
-        // And on the sample trip's days, for its album.
-        if ProcessInfo.processInfo.arguments.contains("-photoSpreadSample") { DemoData.tripPhotoSpread(in: container.mainContext) }
         // Launched with -stampPhotoSample: a photo on the first day in each country abroad, for the stamp pages.
         if ProcessInfo.processInfo.arguments.contains("-stampPhotoSample") { DemoData.stampPhotos(in: container.mainContext) }
         // Launched with -sampleVisas: a passport and a few visas, for the wallet's screenshots.
         if ProcessInfo.processInfo.arguments.contains("-sampleVisas") { TravelDocuments.shared.loadSamples() }
         // Launched with -blindBoxSample: a kept ticket reached, to try the arrival.
         if ProcessInfo.processInfo.arguments.contains("-blindBoxSample") { BlindBoxStore.shared.addSample() }
-        if ProcessInfo.processInfo.arguments.contains("-blindBoxReset") { BlindBoxStore.shared.resetToday() }
-        // Launched with -reunionSample: the sample trip's 灵隐寺 becomes a return after two years.
-        if ProcessInfo.processInfo.arguments.contains("-reunionSample") { DemoData.reunion(in: container.mainContext) }
-        // Launched with -metroSample: yesterday morning has a ride on Singapore's MRT to lay on its line.
-        if ProcessInfo.processInfo.arguments.contains("-metroSample") { DemoData.singaporeMetro(in: container.mainContext) }
         // Launched with -gapSample: yesterday's record breaks twice, to put the ways in by hand.
         if ProcessInfo.processInfo.arguments.contains("-gapSample") { DemoData.recordingGaps(in: container.mainContext) }
         // Launched with -yearAbroad: a year of journeys to eleven countries, for the year report's maps.
@@ -132,15 +118,8 @@ final class AppServices {
         }
         // Launched with -everyWay: yesterday by every way of travelling, for the replay.
         if ProcessInfo.processInfo.arguments.contains("-everyWay") { DemoData.everyWay(in: container.mainContext) }
-        // Launched with -splitStaySample: yesterday's time at home was recorded as two visits, to join.
-        if ProcessInfo.processInfo.arguments.contains("-splitStaySample") { DemoData.splitStay(in: container.mainContext) }
-        // Launched with -tripPromptSample start, moveOn or end: today set up for that trip card.
-        if let flag = ProcessInfo.processInfo.arguments.firstIndex(of: "-tripPromptSample"), flag + 1 < ProcessInfo.processInfo.arguments.count {
-            DemoData.tripPrompt(ProcessInfo.processInfo.arguments[flag + 1], in: container.mainContext)
-        }
-        // Launched with -openLastWeek: as if the weekly notification had just been tapped.
-        if ProcessInfo.processInfo.arguments.contains("-openLastWeek") { NotificationJumps.shared.week = WeekRecap.lastWeek().start }
-        // Followed by a kind ("province", "city", ...) for just that one.
+        // Launched with -ceremonySamples: one of each ceremony, for trying them out. Followed by a
+        // kind ("province", "city", ...) for just that one.
         let arguments = ProcessInfo.processInfo.arguments
         if let flag = arguments.firstIndex(of: "-ceremonySamples") {
             Celebrations.shared.pending.forEach(Celebrations.shared.finish)
@@ -149,9 +128,6 @@ final class AppServices {
                 Celebrations.shared.pending.filter { $0.kind != kind }.forEach(Celebrations.shared.finish)
             }
         }
-        // Launched with -ceremonyWaiting as well: the samples as if their ceremony had been
-        // closed at once, waiting in the passport behind its gold dot.
-        if arguments.contains("-ceremonyWaiting") { Celebrations.shared.postponeAll() }
         #endif
         UNUserNotificationCenter.current().delegate = notificationPresenter
         Diagnostics.record(String(format: "launch ready in %.1fs", Date().timeIntervalSince(began)))

@@ -130,12 +130,7 @@ final class LocationEngine {
         static let coarseAccuracy: CLLocationAccuracy = 250
         /// How long a stay lasts before GPS hands over to the geofence. Shorter stops (a red
         /// light, a shop) keep live updates so the next stretch of path starts on time.
-        static let settleAfter: TimeInterval = {
-            #if DEBUG
-            if ProcessInfo.processInfo.arguments.contains("-quickSettle") { return 60 }
-            #endif
-            return 10 * 60
-        }()
+        static let settleAfter: TimeInterval = 10 * 60
         static let fenceRadius: CLLocationDistance = 150
         /// Further than this from the last place with nothing in between is a flight when it
         /// ran between two airports or faster than any train: there's no GPS on a plane, so the

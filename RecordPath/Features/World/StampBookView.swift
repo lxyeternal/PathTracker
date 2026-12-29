@@ -17,58 +17,8 @@ struct StampBookView: View {
         let id = UUID()
         let items: [Celebrations.Item]
     }
-    private var insights: LightUpInsights {
-        var insights = summaries.lightUp
-        #if DEBUG
-        // With -passportSample, a well-travelled album as well, so busy pages can be checked.
-        if ProcessInfo.processInfo.arguments.contains("-passportSample") {
-            let sample: [(String, [String], Int)] = [
-                ("sichuan", ["成都", "乐山"], 6), ("yunnan", ["大理", "丽江"], 8), ("guangdong", ["广州", "深圳"], 4),
-                ("shaanxi", ["西安"], 3), ("xinjiang", ["乌鲁木齐", "喀什"], 9), ("hainan", ["三亚"], 5),
-                ("chongqing", ["重庆"], 3), ("fujian", ["厦门", "泉州"], 4), ("gansu", ["敦煌"], 3),
-            ]
-            for (index, (id, cities, days)) in sample.enumerated() where insights.provinces[id] == nil {
-                var visit = LightUpInsights.Visit()
-                let start = Calendar.current.date(from: DateComponents(year: 2024, month: 1 + index, day: 6)) ?? .now
-                visit.firstVisit = start
-                visit.days = Set((0..<days).compactMap { Calendar.current.date(byAdding: .day, value: $0, to: start) })
-                for (rank, city) in cities.enumerated() { visit.cities[city] = 10 - rank }
-                insights.provinces[id] = visit
-            }
-        }
-        #endif
-        return insights
-    }
-    private var book: StampBook {
-        var book = summaries.stamps
-        #if DEBUG
-        // With -passportSample, enough cities that a country folds past two rows.
-        if ProcessInfo.processInfo.arguments.contains("-passportSample") {
-            let sample: [(String, Double, Double)] = [
-                ("成都", 30.573, 104.066), ("西安", 34.341, 108.940), ("大理", 25.606, 100.267), ("厦门", 24.480, 118.089),
-                ("三亚", 18.253, 109.512), ("重庆", 29.563, 106.551), ("苏州", 31.299, 120.585), ("敦煌", 40.142, 94.662),
-            ]
-            for (index, (city, lat, lon)) in sample.enumerated() where !book.cities.contains(where: { $0.city == city }) {
-                let date = Calendar.current.date(from: DateComponents(year: 2024, month: 1 + index, day: 6)) ?? .now
-                book.cities.append(Stamp(id: "sample.city.\(city)", kind: .city, date: date, countryCode: "CN",
-                                         city: city, latitude: lat, longitude: lon))
-            }
-            // And lines crossed and New Years seen in, so the keepsakes show lit.
-            let specials: [Stamp] = [
-                Stamp(id: "sample.equator", kind: .special, date: Calendar.current.date(from: DateComponents(year: 2025, month: 3, day: 2)) ?? .now,
-                      countryCode: "SG", city: "新加坡", latitude: 1.35, longitude: 103.82, code: "equator", value: "0°00′"),
-                Stamp(id: "sample.arctic", kind: .special, date: Calendar.current.date(from: DateComponents(year: 2025, month: 12, day: 20)) ?? .now,
-                      countryCode: "NO", city: "特罗姆瑟", latitude: 69.65, longitude: 18.96, code: "arctic", value: "66°33′"),
-                Stamp(id: "sample.newyear.2025", kind: .special, date: Calendar.current.date(from: DateComponents(year: 2025, month: 1, day: 1)) ?? .now,
-                      countryCode: "AU", city: "悉尼", latitude: -33.87, longitude: 151.21, code: "newyear.2025", value: "2025"),
-                Stamp(id: "sample.newyear.2026", kind: .special, date: Calendar.current.date(from: DateComponents(year: 2026, month: 1, day: 1)) ?? .now,
-                      countryCode: "CN", city: "杭州", latitude: 30.27, longitude: 120.16, code: "newyear.2026", value: "2026"),
-            ]
-            for stamp in specials where !book.specials.contains(where: { $0.code == stamp.code }) { book.specials.append(stamp) }
-        }
-        #endif
-        return book
-    }
+    private var insights: LightUpInsights { summaries.lightUp }
+    private var book: StampBook { summaries.stamps }
     @State private var scope: Scope
 
     init(opening: Scope = .passport) {
@@ -186,7 +136,7 @@ struct StampBookView: View {
             .presentationDetents([.height(388)])
         }
         .navigationDestination(item: $showCity) { CityDetailView(route: $0) }
-        .navigationDestination(item: $memory) { StampMemoryPage(stamp: $0, passport: passportBook.passport) }
+        .navigationDestination(item: $memory) { StampMemoryPage(stamp: $0, passport: book.passport) }
         .navigationDestination(item: $showDay) { DayPage(day: $0.day) }
     }
 
@@ -247,49 +197,13 @@ struct StampBookView: View {
 
     // MARK: World
 
-    /// Launched with -stampMapCountries "SG,FR,US": the map as someone who went there would see it.
-    private var mapCountries: Set<String> {
-        #if DEBUG
-        let arguments = ProcessInfo.processInfo.arguments
-        if let flag = arguments.firstIndex(of: "-stampMapCountries"), flag + 1 < arguments.count {
-            return Set(arguments[flag + 1].split(separator: ",").map(String.init))
-        }
-        #endif
-        return insights.countries
-    }
-
-    /// Launched with -passportSample: a well-travelled passport, so busy pages can be checked.
-    private var passportBook: StampBook {
-        #if DEBUG
-        if ProcessInfo.processInfo.arguments.contains("-passportSample") {
-            var sample = book
-            let trips: [(String, String, Int)] = [
-                ("TH", "SUVARNABHUMI", 6), ("SG", "CHANGI", 3), ("FR", "CHARLES DE GAULLE", 9), ("IT", "FIUMICINO", 5),
-                ("US", "SAN FRANCISCO", 12), ("KR", "INCHEON", 4), ("AU", "SYDNEY", 10), ("IS", "KEFLAVÍK", 7),
-            ]
-            var date = Calendar.current.date(from: DateComponents(year: 2025, month: 2, day: 8)) ?? .now
-            var stamps: [Stamp] = []
-            for (code, port, days) in trips {
-                let out = date.addingTimeInterval(Double(days) * 86_400)
-                stamps.append(Stamp(id: "sample.in.\(code)", kind: .entry, date: date, countryCode: code, port: port, byAir: true))
-                stamps.append(Stamp(id: "sample.out.\(code)", kind: .exit, date: out, countryCode: code, port: port, byAir: true, days: days))
-                date = out.addingTimeInterval(41 * 86_400)
-            }
-            sample.passport = stamps + book.passport
-            sample.countries.formUnion(trips.map(\.0))
-            return sample
-        }
-        #endif
-        return book
-    }
-
     private var world: some View {
         VStack(alignment: .leading, spacing: 18) {
-            PassportBook(book: passportBook) { stamp in
-                memory = StampMemory.opening(stamp, passport: passportBook.passport)
+            PassportBook(book: book) { stamp in
+                memory = StampMemory.opening(stamp, passport: book.passport)
             }
-            WorldStampMap(visited: mapCountries, countries: summaries.world.countries,
-                          cities: mapCountries == insights.countries ? book.cities : [], continentsVisited: insights.continentsVisited) { openCountry = $0 }
+            WorldStampMap(visited: insights.countries, countries: summaries.world.countries,
+                          cities: book.cities, continentsVisited: insights.continentsVisited) { openCountry = $0 }
                 .padding(.top, 6)
         }
     }

@@ -10,17 +10,8 @@ enum RecordingWatch {
     static var isOn: Bool { UserDefaults.standard.bool(forKey: settingKey) }
 
     /// How long recording may be silent before the notification, and how often it is pushed back.
-    static let delay: TimeInterval = debugDelay ?? 15 * 60
-    static let beat: TimeInterval = debugDelay.map { $0 / 4 } ?? 5 * 60
-    /// Launched with -watchDelay 20: seconds instead of a quarter of an hour, to try it out.
-    private static var debugDelay: TimeInterval? {
-        #if DEBUG
-        let seconds = UserDefaults.standard.double(forKey: "watchDelay")
-        return seconds > 0 ? seconds : nil
-        #else
-        return nil
-        #endif
-    }
+    static let delay: TimeInterval = 15 * 60
+    static let beat: TimeInterval = 5 * 60
     /// An open-ended pause is brought up again after this long.
     static let pauseReminder: TimeInterval = 2 * 3600
 

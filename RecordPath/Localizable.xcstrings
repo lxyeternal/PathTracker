@@ -399,28 +399,6 @@
         }
       }
     },
-    "持%@护照，不用办签证": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No visa needed on a passport of %@"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@のパスポートならビザ不要"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "持%@護照，不用辦簽證"
-          }
-        }
-      }
-    },
     "免签政策随时会变，出发前请以目的地官方信息为准。整理于 %@。": {
       "localizations": {
         "en": {
@@ -1646,40 +1624,6 @@
         }
       }
     },
-    "%lld 枚城市章": {
-      "localizations": {
-        "en": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld city stamp"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld city stamps"
-                }
-              }
-            }
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "都市スタンプ %lld個"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld 枚城市章"
-          }
-        }
-      }
-    },
     "%lld 次": {
       "localizations": {
         "en": {
@@ -2074,28 +2018,6 @@
         }
       }
     },
-    "App 不包含广告、数据分析或第三方追踪 SDK，不会出售或共享你的任何数据。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The app contains no ads, analytics or third-party tracking SDKs, and never sells or shares any of your data."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "このアプリには広告、データ解析、他社のトラッキングSDKは含まれていません。あなたのデータを販売したり共有したりすることはありません。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "App 不包含廣告、資料分析或第三方追蹤 SDK，不會出售或共享你的任何資料。"
-          }
-        }
-      }
-    },
     "Apple 登录": {
       "localizations": {
         "en": {
@@ -2372,50 +2294,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "一步一步，走了"
-          }
-        }
-      }
-    },
-    "一生可能只有一次": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Maybe once in a lifetime"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "一生に一度かもしれない"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "一生可能只有一次"
-          }
-        }
-      }
-    },
-    "一直以来": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "All Time"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "全期間"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "一直以來"
           }
         }
       }
@@ -3080,28 +2958,6 @@
         }
       }
     },
-    "中间的线条，是你第一天在那里走过的路": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The line in the middle is the path you walked on your first day there"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "中央の線は、初めて訪れた日にそこで歩いた道です"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "中間的線條，是你第一天在那裡走過的路"
-          }
-        }
-      }
-    },
     "为这次记录添加照片": {
       "localizations": {
         "en": {
@@ -3388,28 +3244,6 @@
         }
       }
     },
-    "仍在这里": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Still here"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "まだここにいます"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "仍在這裡"
-          }
-        }
-      }
-    },
     "从 %@ 开始记录": {
       "localizations": {
         "en": {
@@ -3428,28 +3262,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "從 %@ 開始記錄"
-          }
-        }
-      }
-    },
-    "从“%@”到“%@”的所有记录，点一条查看那一天。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Every trip from “%1$@” to “%2$@”. Tap one to see that day."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "「%@」から「%@」までのすべての記録です。タップするとその日を表示します。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "從「%@」到「%@」的所有記錄，點一條查看那一天。"
           }
         }
       }
@@ -4402,28 +4214,6 @@
         }
       }
     },
-    "入境 %lld · 省份 %lld · 城市 %lld": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Entries %1$lld · Provinces %2$lld · Cities %3$lld"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "入国 %lld · 省 %lld · 都市 %lld"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "入境 %lld · 省份 %lld · 城市 %lld"
-          }
-        }
-      }
-    },
     "入境 · ARRIVAL": {
       "localizations": {
         "en": {
@@ -5106,28 +4896,6 @@
         }
       }
     },
-    "分享年度足迹": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Share My Year"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "今年の足あとを共有"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "分享年度足跡"
-          }
-        }
-      }
-    },
     "分享明信片": {
       "localizations": {
         "en": {
@@ -5612,28 +5380,6 @@
         }
       }
     },
-    "动态": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Post"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "投稿"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "動態"
-          }
-        }
-      }
-    },
     "北至": {
       "localizations": {
         "en": {
@@ -6044,72 +5790,6 @@
         }
       }
     },
-    "去过的最北、最南、最东、最西，和最高的地方": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The farthest north, south, east and west you've been, and the highest"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "これまでに訪れた最北、最南、最東、最西、そして最も高い場所"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "去過的最北、最南、最東、最西，和最高的地方"
-          }
-        }
-      }
-    },
-    "发布": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Post"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "投稿"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "發佈"
-          }
-        }
-      }
-    },
-    "发布照片和心情": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Post Photos and Thoughts"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "写真と気持ちを投稿"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "發佈照片和心情"
-          }
-        }
-      }
-    },
     "取消": {
       "localizations": {
         "en": {
@@ -6462,28 +6142,6 @@
         }
       }
     },
-    "向左轻扫，翻开护照": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Swipe left to open your passport"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "左にスワイプしてパスポートを開く"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "向左輕掃，翻開護照"
-          }
-        }
-      }
-    },
     "启动中": {
       "localizations": {
         "en": {
@@ -6572,28 +6230,6 @@
         }
       }
     },
-    "国家/地区": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Country/Region"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "国/地域"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "國家/地區"
-          }
-        }
-      }
-    },
     "国家、城市和知名景点会被自动识别。": {
       "localizations": {
         "en": {
@@ -6612,28 +6248,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "國家、城市和知名景點會被自動辨識。"
-          }
-        }
-      }
-    },
-    "国家与地区": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Countries"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "国と地域"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "國家與地區"
           }
         }
       }
@@ -6854,50 +6468,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "在時間線上顯示拍的照片"
-          }
-        }
-      }
-    },
-    "在时间线上点开一个地点，发布照片和心情，它们会收在这里。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Open a place on your timeline to post photos and thoughts. They're collected here."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "タイムラインで場所を開いて写真と気持ちを投稿すると、ここにまとめられます。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "在時間線上點開一個地點，發佈照片和心情，它們會收在這裡。"
-          }
-        }
-      }
-    },
-    "在时间线上点开一个地点，就能发布照片和心情。旅程里添加的照片也会出现在这里。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Open a place on your timeline to post photos and thoughts. Photos added to trips appear here too."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "タイムラインで場所を開くと、写真と気持ちを投稿できます。旅に追加した写真もここに表示されます。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "在時間線上點開一個地點，就能發佈照片和心情。旅程裡加入的照片也會出現在這裡。"
           }
         }
       }
@@ -8774,28 +8344,6 @@
         }
       }
     },
-    "长按拆开 · 今天还能拆 %lld 次": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Press and hold to open · %lld left today"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "長押しして開ける · 今日はあと%lld回"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "長按拆開 · 今天還能拆 %lld 次"
-          }
-        }
-      }
-    },
     "今天的盒子拆完了，明天再来": {
       "localizations": {
         "en": {
@@ -10618,28 +10166,6 @@
         }
       }
     },
-    "如果识别错了，可以在这里改正。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "If this was detected wrongly, correct it here."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "認識が間違っている場合は、ここで修正できます。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "如果辨識錯了，可以在這裡改正。"
-          }
-        }
-      }
-    },
     "始终允许": {
       "localizations": {
         "en": {
@@ -10900,28 +10426,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "從「健康」匯入運動路線"
-          }
-        }
-      }
-    },
-    "“健康”里带路线的体能训练（Apple Watch 记录的户外步行、跑步、骑行等）会变成轨迹，补上安装漫迹之前的里程。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Workouts with a route in Health (outdoor walks, runs and rides recorded on Apple Watch, for one) become tracks, filling in the distance from before you installed Waytrace."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "「ヘルスケア」にあるルート付きのワークアウト（Apple Watchで記録した屋外のウォーキング、ランニング、サイクリングなど）がルートになり、Waytraceをインストールする前の距離を補います。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "「健康」裡帶路線的體能訓練（Apple Watch 記錄的戶外步行、跑步、騎行等）會變成軌跡，補上安裝漫跡之前的里程。"
           }
         }
       }
@@ -11826,28 +11330,6 @@
         }
       }
     },
-    "已经到了": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Reached"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "到着済み"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "已經到了"
-          }
-        }
-      }
-    },
     "已经寄给一年后的自己。": {
       "localizations": {
         "en": {
@@ -11910,28 +11392,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "已自動辨識為景點。名稱和類型會套用到附近 150 米內的所有到訪記錄。"
-          }
-        }
-      }
-    },
-    "已获得": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Earned"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "獲得済み"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "已獲得"
           }
         }
       }
@@ -12376,28 +11836,6 @@
         }
       }
     },
-    "自 %@ 起记录": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Recording since %@"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@から記録"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "自 %@ 起記錄"
-          }
-        }
-      }
-    },
     "张带有地点": {
       "localizations": {
         "en": {
@@ -12680,28 +12118,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "我的省份印"
-          }
-        }
-      }
-    },
-    "所在城市": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "City"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "都市"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "所在城市"
           }
         }
       }
@@ -13330,28 +12746,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "收起"
-          }
-        }
-      }
-    },
-    "收进旅程": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Keep as Trip"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "旅にまとめる"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "收進旅程"
           }
         }
       }
@@ -14138,28 +13532,6 @@
         }
       }
     },
-    "时间范围": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Time Range"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "期間"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "時間範圍"
-          }
-        }
-      }
-    },
     "明天 %@ ": {
       "localizations": {
         "en": {
@@ -14574,28 +13946,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "最早去過"
-          }
-        }
-      }
-    },
-    "最近一次": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Most Recent"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "前回"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "最近一次"
           }
         }
       }
@@ -15058,28 +14408,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "查看全部"
-          }
-        }
-      }
-    },
-    "查看其余 %lld 个": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "See the other %lld"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "残り%lld件を表示"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "查看其餘 %lld 個"
           }
         }
       }
@@ -15656,28 +14984,6 @@
         }
       }
     },
-    "每一年，从哪里开始": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Where each year began"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "毎年、どこから始まったか"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "每一年，從哪裡開始"
-          }
-        }
-      }
-    },
     "每一条路都在地图上": {
       "localizations": {
         "en": {
@@ -16140,28 +15446,6 @@
         }
       }
     },
-    "点一次到访，查看那一天的完整轨迹。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tap a visit to see that day's full tracks."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "訪問をタップすると、その日のルート全体を表示します。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "點一次到訪，查看那一天的完整軌跡。"
-          }
-        }
-      }
-    },
     "点亮": {
       "localizations": {
         "en": {
@@ -16422,28 +15706,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "用照片的拍攝地點，補上以前去過的地方"
-          }
-        }
-      }
-    },
-    "留下这一刻": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Keep this moment"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "この瞬間を残す"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "留下這一刻"
           }
         }
       }
@@ -17042,28 +16304,6 @@
         }
       }
     },
-    "第一次到达新的国家、省份或城市，达成里程碑，以及每周一早上回顾上周。通知在手机上生成，不经过任何服务器。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "When you reach a new country, province or city for the first time, hit a milestone, and every Monday morning for last week. Notifications are made on your iPhone and never go through a server."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "新しい国、省、都市に初めて到着したとき、マイルストーンを達成したとき、そして毎週月曜の朝に先週の振り返りをお知らせします。通知はiPhone上で作成され、サーバを経由することはありません。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "第一次到達新的國家、省份或城市，達成里程碑，以及每週一早上回顧上週。通知在手機上生成，不經過任何伺服器。"
-          }
-        }
-      }
-    },
     "第一次去": {
       "localizations": {
         "en": {
@@ -17236,28 +16476,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "精細：路線最貼合街道，耗電更多，適合徒步和騎行愛好者。"
-          }
-        }
-      }
-    },
-    "系统权限弹窗的语言会在下次打开 App 时更新。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "System permission prompts switch language the next time you open the app."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "システムの許可ダイアログの言語は、次回アプリを開いたときに切り替わります。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "系統權限彈窗的語言會在下次打開 App 時更新。"
           }
         }
       }
@@ -17522,28 +16740,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "繞地球一圈"
-          }
-        }
-      }
-    },
-    "给常去的地方起个名字，比如“家”或“学校”，以后每次到访都会自动用上。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Name places you go often, like “Home” or “School”, and every future visit will use the name."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "よく行く場所に「自宅」や「学校」などの名前を付けると、今後の訪問に自動的に使われます。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "給常去的地方起個名字，比如「家」或「學校」，以後每次到訪都會自動用上。"
           }
         }
       }
@@ -19394,28 +18590,6 @@
         }
       }
     },
-    "还没盖上“%@”": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "“%@” isn’t stamped yet"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "「%@」はまだ押されていません"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "還沒蓋上「%@」"
-          }
-        }
-      }
-    },
     "还没越过日期变更线": {
       "localizations": {
         "en": {
@@ -19478,28 +18652,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "這一刻，想記下點什麼…"
-          }
-        }
-      }
-    },
-    "这一天没有停留记录": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No visits on this day"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "この日の滞在記録はありません"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "這一天沒有停留記錄"
           }
         }
       }
@@ -19696,28 +18848,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "這一年留下的畫面"
-          }
-        }
-      }
-    },
-    "这一年走了多远、去了哪里，可以分享": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "How far you went and where, ready to share"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "この1年でどれだけ進み、どこへ行ったかを共有できます"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "這一年走了多遠、去了哪裡，可以分享"
           }
         }
       }
@@ -20038,28 +19168,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "退出登入"
-          }
-        }
-      }
-    },
-    "适合删除 GPS 漂移产生的乱线。停留记录不受影响。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Useful for removing stray lines caused by GPS drift. Visits aren't affected."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "GPSのずれによる乱れた線の削除に便利です。滞在記録には影響しません。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "適合刪除 GPS 漂移產生的亂線。停留記錄不受影響。"
           }
         }
       }
@@ -20500,28 +19608,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "隱私政策"
-          }
-        }
-      }
-    },
-    "集齐一组城市，盖一枚联合章": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Visit every city in a set to earn its stamp"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "セットの都市をすべて集めると、セットスタンプが押されます"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "集齊一組城市，蓋一枚聯合章"
           }
         }
       }
@@ -21502,28 +20588,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld 年前"
-          }
-        }
-      }
-    },
-    "中国与世界，各一百处值得一去的地方": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "A hundred places in China and a hundred in the world"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "中国と世界、それぞれ100か所の訪れる価値のある場所"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "中國與世界，各一百處值得一去的地方"
           }
         }
       }
@@ -22518,28 +21582,6 @@
         }
       }
     },
-    "地面合计": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "On the ground"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "地上の合計"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "地面合計"
-          }
-        }
-      }
-    },
     "另有飞行": {
       "localizations": {
         "en": {
@@ -22804,28 +21846,6 @@
         }
       }
     },
-    "记下的第一段飞行": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The first flight on record"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "記録された最初のフライト"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "記下的第一段飛行"
-          }
-        }
-      }
-    },
     "飞了 %@ 公里": {
       "localizations": {
         "en": {
@@ -22844,72 +21864,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "飛了 %@ 公里"
-          }
-        }
-      }
-    },
-    "第一次一天走了 %lld 公里": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "First %lld km on foot in a day"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "初めて1日で%lld km歩いた"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "第一次一天走了 %lld 公里"
-          }
-        }
-      }
-    },
-    "第一次凌晨 %lld 点还在路上": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "First time out on the road at %lld a.m."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "初めて午前%lld時にまだ移動中"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "第一次凌晨 %lld 點還在路上"
-          }
-        }
-      }
-    },
-    "第一次在外过夜": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "First night away"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "初めての外泊"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "第一次在外過夜"
           }
         }
       }
@@ -23200,28 +22154,6 @@
         }
       }
     },
-    "这一年走过 %lld 个国家和地区，世界在你脚下变小了。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld countries and regions this year; the world got smaller under your feet."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "この1年で%lldの国と地域を巡り、世界はあなたの足もとで小さくなりました。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "這一年走過 %lld 個國家和地區，世界在你腳下變小了。"
-          }
-        }
-      }
-    },
     "最近三个月去的地方，%@ 是第一次去。": {
       "localizations": {
         "en": {
@@ -23486,28 +22418,6 @@
         }
       }
     },
-    "这一年，你是": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "This year, you're"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "この1年のあなたは"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "這一年，你是"
-          }
-        }
-      }
-    },
     "也放进了此生必去的“想去”": {
       "localizations": {
         "en": {
@@ -23530,116 +22440,6 @@
         }
       }
     },
-    "也是": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Also"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ほかにも"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "也是"
-          }
-        }
-      }
-    },
-    "你的这一年": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Your year"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "あなたの1年"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "你的這一年"
-          }
-        }
-      }
-    },
-    "夜里九点以后走的路": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "After 9 p.m."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "夜9時以降の移動"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "夜裡九點以後走的路"
-          }
-        }
-      }
-    },
-    "早上八点以前走的路": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Before 8 a.m."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "朝8時より前の移動"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "早上八點以前走的路"
-          }
-        }
-      }
-    },
-    "步行和跑步": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Walking and running"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ウォーキングとランニング"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "步行和跑步"
-          }
-        }
-      }
-    },
     "乘车和地铁": {
       "localizations": {
         "en": {
@@ -23658,50 +22458,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "乘車和地鐵"
-          }
-        }
-      }
-    },
-    "最近三个月的新地方": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "New places, past three months"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "この3か月の新しい場所"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "最近三個月的新地方"
-          }
-        }
-      }
-    },
-    "最近三个月在家的时间": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Time at home, past three months"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "この3か月の在宅時間"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "最近三個月在家的時間"
           }
         }
       }
@@ -23816,94 +22572,6 @@
         }
       }
     },
-    "一共 %@。换一条路，继续走吧。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ in all. Pick another road and keep going."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "合計%@。別の道を選んで、歩き続けましょう。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "一共 %@。換一條路，繼續走吧。"
-          }
-        }
-      }
-    },
-    "沿着%@，你走到了%@": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Along %1$@, you've reached %2$@"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@に沿って、%@まで来ました"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "沿著%@，你走到了%@"
-          }
-        }
-      }
-    },
-    "离下一站%@还有 %@": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%2$@ to the next stop, %1$@"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "次の%@まであと%@"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "離下一站%@還有 %@"
-          }
-        }
-      }
-    },
-    "你在地面上走过的 %@，铺在%@上。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The %1$@ you've travelled on the ground, laid along %2$@."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "地上で移動した%@を、%@に重ねました。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "你在地面上走過的 %@，鋪在%@上。"
-          }
-        }
-      }
-    },
     "路线": {
       "localizations": {
         "en": {
@@ -23948,116 +22616,6 @@
         }
       }
     },
-    "常在的城市": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Home city"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "よくいる都市"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "常在的城市"
-          }
-        }
-      }
-    },
-    "所有足迹": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Everywhere"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "すべての足あと"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "所有足跡"
-          }
-        }
-      }
-    },
-    "我的城市": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "My city"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "自分の都市"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "我的城市"
-          }
-        }
-      }
-    },
-    "我的足迹": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "My footprints"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "自分の足あと"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "我的足跡"
-          }
-        }
-      }
-    },
-    "把走过的路画成一张光的海报，常走的路最亮。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Your paths drawn as light; the ones you take most shine brightest."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "歩いた道を光のポスターに。よく通る道ほど明るく輝きます。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "把走過的路畫成一張光的海報，常走的路最亮。"
-          }
-        }
-      }
-    },
     "这段时间还没有路线": {
       "localizations": {
         "en": {
@@ -24076,72 +22634,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "這段時間還沒有路線"
-          }
-        }
-      }
-    },
-    "这段时间还没有轨迹。开着自动记录走一走，光就会出现。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No tracks for this time yet. Go out with recording on and the light will appear."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "この期間のルートはまだありません。自動記録をオンにして出かけると、光が現れます。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "這段時間還沒有軌跡。開著自動記錄走一走，光就會出現。"
-          }
-        }
-      }
-    },
-    "按出行方式上色": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Colour by how you travelled"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "移動手段で色分け"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "按出行方式上色"
-          }
-        }
-      }
-    },
-    "分享这张海报": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Share this poster"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "このポスターを共有"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "分享這張海報"
           }
         }
       }
@@ -24850,28 +23342,6 @@
         }
       }
     },
-    "按地面里程换算，不是你实际到过的地方": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Worked out from your ground distance, not places you've actually been"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "地上の移動距離から換算したもので、実際に訪れた場所ではありません"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "按地面里程換算，不是你實際到過的地方"
-          }
-        }
-      }
-    },
     "约 %@": {
       "localizations": {
         "en": {
@@ -24890,28 +23360,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "約 %@"
-          }
-        }
-      }
-    },
-    "下一站 · %@": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Next stop · %@"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "次の地点 · %@"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "下一站 · %@"
           }
         }
       }
@@ -25000,72 +23448,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "新的國家"
-          }
-        }
-      }
-    },
-    "走路": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "On foot"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "徒歩"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "走路"
-          }
-        }
-      }
-    },
-    "深夜": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Late night"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "深夜"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "深夜"
-          }
-        }
-      }
-    },
-    "在外过夜": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Night away"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "外泊"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "在外過夜"
           }
         }
       }
@@ -26302,28 +24684,6 @@
         }
       }
     },
-    "共享我的足迹给 Ta": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Share My Footprints"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "相手に自分の足あとを共有"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "共享我的足跡給 Ta"
-          }
-        }
-      }
-    },
     "同一个地方": {
       "localizations": {
         "en": {
@@ -26764,28 +25124,6 @@
         }
       }
     },
-    "等 Ta 共享回来": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Waiting for them to share"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "相手の共有を待っています"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "等 Ta 共享回來"
-          }
-        }
-      }
-    },
     "网络不可用，稍后再试。": {
       "localizations": {
         "en": {
@@ -26826,28 +25164,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "還沒有交匯"
-          }
-        }
-      }
-    },
-    "邀请一个朋友，看看你们的足迹在哪里交汇。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Invite a friend and see where your footprints cross."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "友達を招待して、二人の足あとがどこで交わるか見てみましょう。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "邀請一個朋友，看看你們的足跡在哪裡交匯。"
           }
         }
       }
@@ -26914,28 +25230,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "需要登入 iCloud 才能使用平行足跡。"
-          }
-        }
-      }
-    },
-    "和你邀请的朋友互相共享足迹摘要，看看你们在哪里交汇。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Share a footprint summary with friends you invite and see where you crossed."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "招待した友達と足あとの概要を共有し合って、どこで交わったか見てみましょう。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "和你邀請的朋友互相共享足跡摘要，看看你們在哪裡交匯。"
           }
         }
       }
@@ -27378,28 +25672,6 @@
         }
       }
     },
-    "一次入境": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Single entry"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "1回入国"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "一次入境"
-          }
-        }
-      }
-    },
     "两次": {
       "localizations": {
         "en": {
@@ -27418,28 +25690,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "兩次"
-          }
-        }
-      }
-    },
-    "两次入境": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Double entry"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "2回入国"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "兩次入境"
           }
         }
       }
@@ -27572,28 +25822,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "入境次數已經用完"
-          }
-        }
-      }
-    },
-    "全部年份": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "All Years"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "すべての年"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "全部年份"
           }
         }
       }
@@ -27946,28 +26174,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "多次"
-          }
-        }
-      }
-    },
-    "多次入境": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Multiple entries"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "数次入国"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "多次入境"
           }
         }
       }
@@ -28380,28 +26586,6 @@
         }
       }
     },
-    "拍下护照上的签证，记住每张什么时候到期": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Scan the visas in your passport and remember when each one expires"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "パスポートのビザを撮影して、それぞれの期限を覚えておけます"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "拍下護照上的簽證，記住每張什麼時候到期"
-          }
-        }
-      }
-    },
     "持有人": {
       "localizations": {
         "en": {
@@ -28594,28 +26778,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "最近 180 天裡，你在申根區待了 %lld 天，還能再待 %lld 天。"
-          }
-        }
-      }
-    },
-    "最近到期（天）": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Next Expiry (days)"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "直近の期限（日）"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "最近到期（天）"
           }
         }
       }
@@ -29414,28 +27576,6 @@
         }
       }
     },
-    "这张签证已删除": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "This visa was deleted"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "このビザは削除されました"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "這張簽證已刪除"
-          }
-        }
-      }
-    },
     "这里还没有路线": {
       "localizations": {
         "en": {
@@ -29656,28 +27796,6 @@
         }
       }
     },
-    "封面和内页的纸张、底纹会一起换。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The cover changes together with the pages' paper and print."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "表紙と一緒に、中のページの紙と地紋も変わります。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "封面和內頁的紙張、底紋會一起換。"
-          }
-        }
-      }
-    },
     "关闭手电筒": {
       "localizations": {
         "en": {
@@ -29806,28 +27924,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "天前"
-          }
-        }
-      }
-    },
-    "签发地": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Issued In"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "発行地"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "簽發地"
           }
         }
       }
@@ -30306,28 +28402,6 @@
         }
       }
     },
-    "已点亮 · 点一下取消": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lit · tap to undo"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "点灯済み · タップで取り消す"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "已點亮 · 點一下取消"
-          }
-        }
-      }
-    },
     "我去过这里": {
       "localizations": {
         "en": {
@@ -30346,50 +28420,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "我去過這裡"
-          }
-        }
-      }
-    },
-    "是你自己点亮的。以后足迹或照片到了这里，会补上日期。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "You lit this one yourself. If your footprints or photos reach it later, the date will be filled in."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "自分で灯した場所です。あとで足あとや写真がここに届くと、日付が補われます。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "是你自己點亮的。以後足跡或照片到了這裡，會補上日期。"
-          }
-        }
-      }
-    },
-    "去过却没亮？可能那时还没有记录，也没在那里拍照。自己点亮它。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Been here and it isn't lit? It may have been before you were recording, with no photo taken there. Light it yourself."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "行ったのに灯っていませんか？そのころはまだ記録しておらず、そこで写真も撮っていなかったのかもしれません。自分で灯しましょう。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "去過卻沒亮？可能那時還沒有記錄，也沒在那裡拍照。自己點亮它。"
           }
         }
       }
@@ -31508,28 +29538,6 @@
         }
       }
     },
-    "第一次到达新的国家、省份或城市，达成里程碑，以及每周一早上回顾上周。通知在手机上生成，不经过任何服务器。\n\n“记录中断”：在路上记录时漫迹被系统关掉、或被你从后台划掉，约 15 分钟内提醒你打开它；暂停记录超过两小时也会提醒一次。需要定位权限为“始终”。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "When you reach a new country, province or city for the first time, hit a milestone, and every Monday morning for last week. Notifications are made on your iPhone and never go through a server.\n\nRecording stopped: if iOS closes Waytrace while it is recording on the move, or you swipe it away, you're told within about 15 minutes so you can open it again; a pause longer than two hours gets one reminder too. Needs location access set to Always."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "新しい国、省、都市に初めて着いたとき、マイルストーンを達成したとき、そして毎週月曜日の朝に先週の振り返りをお知らせします。通知はiPhone上で作成され、サーバを経由することはありません。\n\n「記録の中断」：移動中の記録時にWaytraceがシステムによって終了されたり、アプリスイッチャーからスワイプして閉じられたりすると、約15分以内に開くようお知らせします。記録の一時停止が2時間を超えたときも1回お知らせします。位置情報の許可が「常に」である必要があります。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "第一次到達新的國家、省份或城市，達成里程碑，以及每週一早上回顧上週。通知在手機上生成，不經過任何伺服器。\n\n「記錄中斷」：在路上記錄時漫跡被系統關掉、或被你從背景劃掉，約 15 分鐘內提醒你打開它；暫停記錄超過兩小時也會提醒一次。需要定位權限為「永遠」。"
-          }
-        }
-      }
-    },
     "已探索世界": {
       "localizations": {
         "en": {
@@ -32004,28 +30012,6 @@
         }
       }
     },
-    "需要处理": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Needs attention"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "対応が必要"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "需要處理"
-          }
-        }
-      }
-    },
     "隐私": {
       "localizations": {
         "en": {
@@ -32293,50 +30279,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "都在有效期內"
-          }
-        }
-      }
-    },
-    "抽一个目的地": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Draw a destination"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "行き先を引く"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "抽一個目的地"
-          }
-        }
-      }
-    },
-    "待出发的登机牌": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Boarding passes waiting"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "出発待ちの搭乗券"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "待出發的登機牌"
           }
         }
       }
@@ -32784,50 +30726,6 @@
         }
       }
     },
-    "GPX 可以导入 AllTrails、Strava、Google Earth 等应用，灵敢足迹等应用导出的 CSV 也可以直接导入。导入时会去掉定位漂移留下的偏移点，停留过的地方会成为到访记录，点亮护照和印章。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "GPX files come from AllTrails, Strava, Google Earth and many other apps, and the CSV that footprint recorders export can be imported as it is. Importing leaves out stray points from GPS drift, and the places a track stopped at become visits that stamp your passport."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "AllTrails、Strava、Google EarthなどのアプリのGPXを読み込めます。足あと記録アプリから書き出したCSVもそのまま読み込めます。読み込み時に位置情報のずれによる外れた点を取り除き、滞在した場所は訪問記録になって、パスポートとスタンプを灯します。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "GPX 可以匯入 AllTrails、Strava、Google Earth 等 App，靈敢足跡等 App 匯出的 CSV 也可以直接匯入。匯入時會去掉定位漂移留下的偏移點，停留過的地方會成為到訪記錄，點亮護照和印章。"
-          }
-        }
-      }
-    },
-    "“整理轨迹”对已有的轨迹做同样的事。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tidy Tracks does the same for the tracks you already have."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "「ルートを整理」は、既存のルートに同じ処理を行います。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "「整理軌跡」對已有的軌跡做同樣的事。"
-          }
-        }
-      }
-    },
     "整理轨迹": {
       "localizations": {
         "en": {
@@ -33234,40 +31132,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "全部地點"
-          }
-        }
-      }
-    },
-    "%lld 次到访": {
-      "localizations": {
-        "en": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld visit"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld visits"
-                }
-              }
-            }
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "訪問%lld回"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld 次到訪"
           }
         }
       }
@@ -33994,72 +31858,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "拆成兩段"
-          }
-        }
-      }
-    },
-    "在这个时间拆开": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Split At"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "この時刻で分ける"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "在這個時間拆開"
-          }
-        }
-      }
-    },
-    "前一段": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "First Part"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "前半"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "前一段"
-          }
-        }
-      }
-    },
-    "后一段": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Second Part"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "後半"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "後一段"
           }
         }
       }
@@ -36028,28 +33826,6 @@
         }
       }
     },
-    "大了 %@": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ wider"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@広く"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "大了 %@"
-          }
-        }
-      }
-    },
     "小了 %@": {
       "localizations": {
         "en": {
@@ -36116,28 +33892,6 @@
         }
       }
     },
-    "次 · 相距 %@": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "times · %@ apart"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "回 · 距離 %@"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "次 · 相距 %@"
-          }
-        }
-      }
-    },
     "好久没去了": {
       "localizations": {
         "en": {
@@ -36194,28 +33948,6 @@
         }
       }
     },
-    "上次去": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Last visit"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "最後に行った日"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "上次去"
-          }
-        }
-      }
-    },
     "这几年都在%@": {
       "localizations": {
         "en": {
@@ -36256,28 +33988,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "從%1$@到%2$@"
-          }
-        }
-      }
-    },
-    "生活的变化": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "How life changed"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "暮らしの移り変わり"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "生活的變化"
           }
         }
       }

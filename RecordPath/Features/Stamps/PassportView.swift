@@ -1215,46 +1215,6 @@ private struct PassportStampPage: View {
     }
 }
 
-// MARK: - The Places card
-
-/// The way into the passport from Places: the closed passport with the latest stamps fanned
-/// beside it.
-struct PassportCard: View {
-    let book: StampBook
-
-    private var latest: [Stamp] {
-        Array((book.passport.filter { $0.kind == .entry } + book.provinces + book.cities).sorted { $0.date > $1.date }.prefix(3))
-    }
-
-    var body: some View {
-        HStack(spacing: 16) {
-            PassportCover(compact: true)
-                .frame(width: 104, height: 73)
-                .shadow(color: .black.opacity(0.2), radius: 6, y: 3)
-            VStack(alignment: .leading, spacing: 4) {
-                Text("护照与印章").font(.headline)
-                Text("入境 \(book.passport.filter { $0.kind == .entry }.count) · 省份 \(book.provinces.count) · 城市 \(book.cities.count)")
-                    .font(.subheadline).foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                ZStack(alignment: .leading) {
-                    ForEach(Array(latest.enumerated()), id: \.element.id) { index, stamp in
-                        StampWithRoute(stamp: stamp)
-                            .frame(width: 52, height: 46)
-                            .rotationEffect(.degrees(stamp.tilt))
-                            .offset(x: CGFloat(index) * 40)
-                    }
-                }
-                .frame(height: 48)
-                .padding(.top, 2)
-            }
-            Spacer(minLength: 0)
-            Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(.tertiary)
-        }
-        .padding(14)
-        .background(.background.secondary, in: .rect(cornerRadius: 14, style: .continuous))
-    }
-}
-
 /// The passport lying open, as a picture to share: the atlas inside the cover above, a page of
 /// stamps below, the cover's leather round both, as the book shows them on the Footprints page.
 struct PassportSpread: View {

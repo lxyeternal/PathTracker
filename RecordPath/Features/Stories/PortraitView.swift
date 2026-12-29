@@ -167,42 +167,6 @@ struct HourDial: View, Animatable {
     }
 }
 
-/// Stands in for the portrait until there's enough of the year to draw one from.
-struct PortraitPlaceholderCard: View {
-    var body: some View {
-        StoryCard(label: String(localized: "旅人画像", bundle: .appLanguage), tint: .mint, opens: false) {
-            HStack(alignment: .center, spacing: 16) {
-                Text("再走一阵子，画像就会出现。")
-                    .font(.system(.title3, design: .serif, weight: .bold)).foregroundStyle(.primary)
-                    .multilineTextAlignment(.leading)
-                    .fixedSize(horizontal: false, vertical: true)
-                Spacer(minLength: 0)
-                // The dial the portrait will have, still dark.
-                HourDial(hours: [], symbol: TravellerPortrait.Archetype.explorer.symbol, tint: .white.opacity(0.5))
-                    .frame(width: 84, height: 84)
-            }
-        }
-    }
-}
-
-struct PortraitCard: View {
-    let portrait: TravellerPortrait
-    @State private var showing = false
-    @State private var drawn = 0.0
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    var body: some View {
-        Button { showing = true } label: { PortraitFace(portrait: portrait, drawn: reduceMotion ? 1 : drawn) }
-            .buttonStyle(PressableStyle())
-            // Lights up once, as it scrolls into view, not while it is still below the screen.
-            .onScrollVisibilityChange(threshold: 0.45) { visible in
-                guard visible, drawn == 0 else { return }
-                withAnimation(.easeOut(duration: 1.5)) { drawn = 1 }
-            }
-            .sheet(isPresented: $showing) { PortraitSheet(portrait: portrait) }
-    }
-}
-
 /// The portrait large, the numbers behind it, and a way to share it.
 struct PortraitSheet: View {
     let portrait: TravellerPortrait

@@ -737,14 +737,6 @@ final class BlindBoxStore {
     }
 
     #if DEBUG
-    /// Today's openings back, for trying things out: `-blindBoxReset`.
-    func resetToday() {
-        openedToday = 0
-        open = nil
-        saveOpen()
-        for key in [Self.dayKey, Self.countKey, Self.recentKey] { UserDefaults.standard.removeObject(forKey: key) }
-    }
-
     /// A kept ticket, for trying the arrival out: `-blindBoxSample`.
     func addSample() {
         guard let place = BlindBox.mustSee(id: "zhangjiajie") ?? MustSee.china.first else { return }

@@ -936,9 +936,6 @@ struct PostcardSheet: View {
                 }
                 .secondaryAction()
             }
-            #if DEBUG
-            Button("调试：一分钟后送达") { send(after: 60) }.font(.footnote)
-            #endif
         }
         .padding(.horizontal, 20)
     }
@@ -1019,9 +1016,7 @@ struct PostcardSheet: View {
         share = PostcardImage.render(current(content))
     }
 
-    private func send() { send(after: nil) }
-
-    private func send(after seconds: TimeInterval?) {
+    private func send() {
         guard sent == nil else { return }
         writing = false
         Task {
@@ -1033,7 +1028,7 @@ struct PostcardSheet: View {
             UIImpactFeedbackGenerator(style: .medium).impactOccurred()
             withAnimation(.easeIn(duration: 0.6)) { sending = true }
             try? await Task.sleep(for: .seconds(0.65))
-            let card = await PostcardMail.send(trip: trip, message: message, design: design, after: seconds)
+            let card = await PostcardMail.send(trip: trip, message: message, design: design)
             UINotificationFeedbackGenerator().notificationOccurred(.success)
             withAnimation(.spring(response: 0.6, dampingFraction: 0.8)) {
                 sent = card
@@ -1096,12 +1091,11 @@ enum PostcardMail {
 
     static func scheduled(for tripID: UUID) -> Postcard? { all.first { $0.tripID == tripID } }
 
-    /// Sends it a year from now, at ten in the morning. `seconds` is for trying it out.
-    static func send(trip: Trip, message: String, design: PostcardDesign? = nil, after seconds: TimeInterval? = nil) async -> Postcard {
+    /// Sends it a year from now, at ten in the morning.
+    static func send(trip: Trip, message: String, design: PostcardDesign? = nil) async -> Postcard {
         let calendar = Calendar.current
         var deliver = calendar.date(byAdding: .year, value: 1, to: Date()) ?? Date()
         deliver = calendar.date(bySettingHour: 10, minute: 0, second: 0, of: deliver) ?? deliver
-        if let seconds { deliver = Date().addingTimeInterval(seconds) }
         let card = Postcard(tripID: trip.id, sent: Date(), deliver: deliver, message: message, design: design)
         save(all.filter { $0.tripID != trip.id } + [card])
         await announce(card, tripTitle: trip.title)

@@ -1631,33 +1631,3 @@ private struct TicketSheet: View {
             .frame(maxWidth: .infinity).frame(height: 34)
     }
 }
-
-// MARK: - The way in
-
-/// On the Places tab.
-struct BlindBoxCard: View {
-    private var store = BlindBoxStore.shared
-
-    var body: some View {
-        HStack(spacing: 16) {
-            MysteryBox(open: 0, glow: 0.2)
-                .scaleEffect(0.42)
-                .frame(width: 84, height: 84)
-            VStack(alignment: .leading, spacing: 3) {
-                Text("旅行盲盒").font(.title3.bold()).foregroundStyle(.white)
-                if store.waiting.isEmpty {
-                    Text("不知道去哪儿？这次让它替你选。").font(.subheadline).foregroundStyle(.white.opacity(0.75))
-                } else {
-                    Text("有 \(store.waiting.count) 张登机牌在等你").font(.subheadline).foregroundStyle(.white.opacity(0.75))
-                }
-            }
-            Spacer(minLength: 0)
-            Image(systemName: "chevron.forward").font(.footnote.weight(.semibold)).foregroundStyle(.white.opacity(0.5))
-        }
-        .padding(.horizontal, 14).padding(.vertical, 10)
-        .background(
-            LinearGradient(colors: [Color(red: 0.07, green: 0.08, blue: 0.18), Color(red: 0.16, green: 0.15, blue: 0.27), Color(red: 0.30, green: 0.21, blue: 0.22)], startPoint: .topLeading, endPoint: .bottomTrailing),
-            in: .card
-        )
-    }
-}
