@@ -67,21 +67,21 @@
 
 ### 此版本的新增内容 What's New（4000）
 新增
-• 回放轨迹时，地图上的圆点换成了立体的小人和车：走路、跑步的人迈着步子，骑车的人蹬着车，汽车开着灯，地铁和火车有好几节车厢，还有船和飞机。路往哪边拐，它就朝哪边转。
-• 年度足迹多了两页。“常住地”画出这一年在住的城市走过的每一趟路；“我的国家”按省份上色，今年去过和以前去过的一眼分清。
-• 足迹页的全部景点，可以按此生必去和国家筛选，和搜索一起用。
+• 可以设置好几个家：现在住的家、老家、父母家，名字自己起。回到任何一个家都不算旅程，以前误收成旅程的回家，也能一次移除。
+• 足迹页和国家、省份、城市的页面里都有“走过的路”：点进去就是那个地方的轨迹，再选哪一次到访、哪一年，或自选起止时间。
+• “省份和城市”：足迹页切到“中国”，点“已探索中国”那一行，就能看到全国哪些城市去过、哪些还没去过。没去过的点一下，可以把以前漏掉的到访补进来。
+• 足迹页的搜索能找到省份和城市。
+• 没有记录的一天也能补一段路。
 
 调整
-• 回放时镜头先拉近到第一条街，再平稳地跟着走，放完升回整条路线；回放中可以随时拖动地图。
-• 年度足迹的地图按去过的地方自动选范围，年度海报、走过的路和去过的地方三张卡重做。
-• 每周回顾重做：最近一周的路线铺在顶部的地图上，往下每周一行。
-• 补一段路时，地图上淡淡画出当天已有的轨迹，起点和终点是两根针，可以直接拖。
+• 打开更快：卡片、地图小图、照片和数字先显示上次的样子，不用从空白等起。
+• 新记录的路线更准：偏出去的点会去掉，人没动时不再乱走，山路的急转弯也记得下来。出门时也更早开始记。
+• “已探索中国”改按全国 391 个城市算，昆山这样的县级市算进它所属的城市。
 
 修复
-• 护照、年度护照和足迹页地球上的连线，改成你真实走过的行程，每次行程各画一条。
-• 绕一圈回到起点的路，在地图上不再缩成一个点。
-• 年度足迹的地图和国家、城市的数量对不上。
-• 有些地方的城市显示成了国家名，被多算成一座城市。
+• 只查到省、没有城市的地点，现在会归到它所在的城市；北京、上海、天津、重庆的乡镇，不再算成另一座城市。
+• 补一段路以后，当天的公里数不再变小。
+• 从另一台设备同步来的地点，到了就会出现在足迹里。
 
 ---
 
@@ -138,21 +138,21 @@ About battery: continued use of location in the background can decrease battery 
 
 ### What's New (4000)
 New
-• Route replay has a figure in place of the dot: walking or running in step, pedalling a bike, driving with the lights on, riding a subway or train of several cars, on a boat or a plane. It turns the way the road turns.
-• Year in Footprints has two more pages. Home draws every journey you made this year in the city you live in; My Country shows where you went in your own country, with China's provinces coloured for this year and before.
-• All your sights can be narrowed to Places for a Lifetime or one country, together with search.
+• Set more than one home: where you live, your hometown, your parents' place, under any name you like. Going back to any of them is no longer a trip, and old trips that were only going home can be removed all at once.
+• Every Road is now on Places and on the page of each country, province and city. It opens on the roads you took there, to be narrowed to one visit, a year or any stretch of time.
+• Provinces & Cities: switch Places to China and tap the line that says how much you've explored to see which cities you've been to and which you haven't. Tap one you haven't to add a visit from before you had the app.
+• Search on Places finds provinces and cities.
+• A day with nothing recorded can have a route added too.
 
 Changed
-• During replay the map moves in to the first street, follows smoothly, and climbs back to the whole route at the end. You can drag it at any time.
-• The maps of your year choose how much of the world to show, and the poster, Every Road and Where You've Been are redrawn.
-• Weekly Recap is redesigned: the latest week's roads across a map at the top, then a line for each week before it.
-• Add a Route shows the day's record faintly on the map, and the start and end are two pins you can drag.
+• Opens faster: cards, small maps, photos and figures start with what you saw last time instead of filling in from blank.
+• New routes are more accurate: stray points are left out, you no longer wander while standing still, and hairpin bends are kept. Setting off is noticed sooner.
+• How much of China you've explored is counted out of 391 cities, with places like Kunshan counted in the city they belong to.
 
 Fixed
-• Lines in the passport, the year's passport and on the globe follow the journeys you really made, each with a line of its own.
-• A walk round the block and back no longer shrinks to a dot on the map.
-• The maps of your year didn't match the number of countries and cities.
-• Some places had their country's name for a city and were counted as one city more.
+• Places known only by their province now belong to the city they're in, and towns of Beijing, Shanghai, Tianjin and Chongqing are no longer cities of their own.
+• Adding a route no longer makes that day's distance smaller.
+• Places synced from another device show up as they arrive.
 
 ---
 
@@ -209,21 +209,21 @@ Fixed
 
 ### 此版本的新增內容 What's New（4000）
 新增
-• 重播路線時，地圖上的圓點換成了立體的小人和車：走路、跑步的人邁著步子，騎車的人踩著車，汽車開著燈，地鐵和火車有好幾節車廂，還有船和飛機。路往哪邊彎，它就朝哪邊轉。
-• 年度足跡多了兩頁。「常住地」畫出這一年在住的城市走過的每一趟路；「我的國家」按省份上色，今年去過和以前去過的一眼分清。
-• 足跡頁的全部景點，可以按此生必去和國家篩選，和搜尋一起用。
+• 可以設定好幾個家：現在住的家、老家、爸媽家，名字自己取。回到任何一個家都不算旅程，以前誤收成旅程的回家，也能一次移除。
+• 足跡頁和國家、省份、城市的頁面裡都有「走過的路」：點進去就是那個地方的軌跡，再選哪一次到訪、哪一年，或自選起訖時間。
+• 「省份和城市」：足跡頁切到「中國」，點「已探索中國」那一行，就能看到哪些城市去過、哪些還沒去過。沒去過的點一下，可以把以前漏掉的到訪補進來。
+• 足跡頁的搜尋能找到省份和城市。
+• 沒有記錄的一天也能補一段路。
 
 調整
-• 重播時鏡頭先拉近到第一條街，再平穩地跟著走，播完升回整條路線；重播中可以隨時拖動地圖。
-• 年度足跡的地圖按去過的地方自動選範圍，年度海報、走過的路和去過的地方三張卡重做。
-• 每週回顧重做：最近一週的路線鋪在頂部的地圖上，往下每週一行。
-• 補一段路時，地圖上淡淡畫出當天已有的軌跡，起點和終點是兩根針，可以直接拖。
+• 打開更快：卡片、地圖小圖、照片和數字先顯示上次的樣子，不用從空白等起。
+• 新記錄的路線更準：偏出去的點會去掉，人沒動時不再亂走，山路的急轉彎也記得下來。出門時也更早開始記。
+• 「已探索中國」改按 391 個城市計算，崑山這樣的縣級市算進它所屬的城市。
 
 修復
-• 護照、年度護照和足跡頁地球上的連線，改成你真實走過的行程，每次行程各畫一條。
-• 繞一圈回到起點的路，在地圖上不再縮成一個點。
-• 年度足跡的地圖和國家、城市的數量對不上。
-• 有些地方的城市顯示成了國家名，被多算成一座城市。
+• 只查到省、沒有城市的地點，現在會歸到它所在的城市；北京、上海、天津、重慶的鄉鎮，不再算成另一座城市。
+• 補一段路以後，當天的公里數不再變小。
+• 從另一台裝置同步來的地點，到了就會出現在足跡裡。
 
 ---
 
@@ -280,21 +280,21 @@ Waytraceは独自のサーバを持ちません。ルート、場所、旅、写
 
 ### 新機能 What's New（4000）
 新機能
-• ルートのリプレイで、地図の点が立体の人や乗り物になりました。歩く人や走る人は足を運び、自転車はペダルをこぎ、車はライトをつけ、地下鉄や列車は何両もつながって曲がります。船と飛行機もあります。道の曲がるほうへ、いっしょに向きを変えます。
-• 「1年の足あと」に2ページ増えました。「住んでいる街」は、この一年に暮らした街で通ったすべての道。「わたしの国」は、国籍のある国で行った場所。中国なら省ごとに、今年とこれまでを色分けします。
-• 足あとの名所の一覧を、「一生に一度は行きたい場所」や国で絞り込めます。検索といっしょに使えます。
+• 自宅をいくつでも設定できます。今の家、実家、両親の家など、名前は自由です。どの家に帰っても旅には数えません。帰省だけだった以前の旅は、まとめて取り除けます。
+• 足あとのページと、国・省・都市のページに「通った道」が加わりました。開くとその場所で通った道が表示され、訪問ごと、年ごと、または好きな期間で絞り込めます。
+• 「省と都市」：足あとを「中国」に切り替えて「中国の踏破率」の行をタップすると、訪れた都市とまだの都市がひと目でわかります。まだの都市をタップすれば、記録されていない以前の訪問を追加できます。
+• 足あとの検索で、省と都市も見つかります。
+• 記録のない日にも、ルートを追加できます。
 
 変更
-• リプレイでは、地図がまず最初の通りに近づき、なめらかについて行き、最後にルート全体へ戻ります。途中でも地図を動かせます。
-• 「1年の足あと」の地図は、行った場所に合わせて範囲が決まります。年間ポスター、通った道、訪れた場所のカードも新しくしました。
-• 「週ごとの振り返り」を新しくしました。いちばん新しい週のルートが上の地図に広がり、その下に1週ずつ並びます。
-• 「ルートを追加」の地図に、その日の記録がうっすらと表示されます。出発地と到着地は2本のピンで、ドラッグして動かせます。
+• 起動が速くなりました。カードや小さな地図、写真、数字は、前回の表示から始まります。
+• 新しく記録するルートがより正確になりました。大きく外れた点を取り除き、止まっているあいだの揺れを距離に数えず、山道の急カーブも残します。出発にも早く気づきます。
+• 中国の踏破率は391都市で計算するようになりました。昆山のような県級市は、属する都市に数えます。
 
 修正
-• パスポート、今年のパスポート、足あとの地球儀の線が、実際の移動のとおりになりました。旅ごとに1本ずつ描かれます。
-• ひと回りして出発地に戻る道が、地図上で点になってしまう問題を修正しました。
-• 「1年の足あと」の地図と、国や都市の数が合わない問題を修正しました。
-• 都市の名前が国名になり、都市がひとつ多く数えられることがある問題を修正しました。
+• 省までしかわからなかった場所が、実際にある都市に入るようになりました。北京、上海、天津、重慶の郊外の町を別の都市として数えることもなくなりました。
+• ルートを追加すると、その日の距離が短くなることがある問題を修正しました。
+• 別のデバイスから同期された場所が、届くとすぐに足あとに表示されます。
 
 ---
 
