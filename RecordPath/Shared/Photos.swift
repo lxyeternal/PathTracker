@@ -36,19 +36,36 @@ extension CGSize {
     }
 }
 
+extension TripPhoto {
+    /// The picture, read and decoded away from the main thread: each is a file of half a megabyte, and a page shows dozens.
+    @MainActor
+    func picture(_ decode: @escaping @Sendable (Data) -> UIImage?) async -> UIImage? {
+        guard let container = modelContext?.container else { return imageData.flatMap(decode) }
+        let id = persistentModelID
+        let made = await ImageDecoder.runWhileWanted { () -> UIImage? in
+            let photo = try? ModelContext(container).fetch(FetchDescriptor<TripPhoto>(predicate: #Predicate { $0.persistentModelID == id })).first
+            return photo?.imageData.flatMap(decode)
+        }
+        // One posted a moment ago may not be in the store yet; one deleted meanwhile must not be read.
+        guard made == nil, !Task.isCancelled, modelContext != nil, !isDeleted, let data = imageData else { return made }
+        return await ImageDecoder.runWhileWanted { decode(data) }
+    }
+}
+
 /// A stored photo as a square thumbnail, decoded off the main thread and cached.
 struct PhotoThumbnail: View {
     let photo: TripPhoto
     var cornerRadius: CGFloat = 0
     /// Off to fill whatever frame it's given.
     var square = true
-    /// The longest side decoded, in pixels: larger where the photo is shown large.
+    /// How large it is decoded, in pixels: more where the photo is shown large.
     var pixels: CGFloat = 360
-    @State private var image: UIImage?
+    @State private var loaded: (key: String, image: UIImage)?
 
-    private static let cache = NSCache<NSString, UIImage>()
+    private var key: String { "\(photo.id)|\(Int(pixels))|\(square)" }
 
     var body: some View {
+        let key = key, image = Thumbnails.ready(key) ?? (loaded?.key == key ? loaded?.image : nil)
         Color.secondary.opacity(0.15)
             .aspectRatio(square ? 1 : nil, contentMode: square ? .fit : .fill)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -59,14 +76,12 @@ struct PhotoThumbnail: View {
             }
             .clipped()
             .clipShape(.rect(cornerRadius: cornerRadius, style: .continuous))
-            .task(id: "\(photo.id)|\(pixels)") {
-                let key = "\(photo.id)|\(pixels)" as NSString
-                let pixels = pixels
-                if let cached = Self.cache.object(forKey: key) { image = cached; return }
-                guard let data = photo.imageData else { return }
-                let thumbnail = await ImageDecoder.run { UIImage(data: data)?.preparingThumbnail(of: CGSize(width: pixels, height: pixels)) }
-                if let thumbnail { Self.cache.setObject(thumbnail, forKey: key) }
-                withAnimation(Theme.quick) { image = thumbnail }
+            .task(id: key) {
+                if let ready = Thumbnails.ready(key) { loaded = (key, ready); return }
+                let pixels = pixels, square = square
+                guard let made = await photo.picture({ ImageDecoder.thumbnail($0, pixels: pixels, fillsSquare: square) }) else { return }
+                Thumbnails.keep(made, for: key)
+                withAnimation(Theme.quick) { loaded = (key, made) }
             }
     }
 }
@@ -192,8 +207,8 @@ private struct ZoomableImage: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .task(id: photo.id) {
-            guard let data = photo.imageData else { return }
-            image = await Task.detached { UIImage(data: data) }.value
+            // Ready to draw: left to the first frame, a whole photo holds up the swipe to it.
+            image = await photo.picture { UIImage(data: $0)?.preparingForDisplay() }
         }
     }
 }

@@ -192,7 +192,7 @@ struct MilestoneProgress {
 
     /// Each kind's milestones from the dates things first happened: the 10th country is reached
     /// the day it was first visited.
-    init(stays: [Stay], movements: [(date: Date, distance: Double)]) {
+    init(stays: [Stay], movements: [(date: Date, distance: Double)], basics: PlaceBasics? = nil) {
         let calendar = Calendar.current
         var firsts: [Milestone.Kind: [First]] = [:]
 
@@ -202,8 +202,8 @@ struct MilestoneProgress {
         var cityFirst: [String: Date] = [:]
         var cityNamesByKey: [String: String] = [:]
         var days = Set<Date>()
-        let cityNames = CityNames.canonical(for: stays)
-        let passingThrough = StampBook.passingThrough(stays)
+        let basics = basics ?? PlaceBasics(stays)
+        let cityNames = basics.cityNames, passingThrough = basics.passingThrough
         for stay in stays {
             days.formUnion(calendar.days(in: DateInterval(start: stay.arrival, end: max(stay.departure ?? Date(), stay.arrival))))
             // A blip across a border is a day recorded, not a country or city reached.

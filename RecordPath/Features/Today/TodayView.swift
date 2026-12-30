@@ -236,7 +236,7 @@ struct DayContentView: View {
     private var chunks: [TrackChunk] { timeline.chunks }
     /// A journey counts in full on the day it set off, like its row in the timeline.
     private func trackedDistance(_ chunks: [TrackChunk]) -> Double {
-        chunks.reduce(0) { $0 + $1.distance } + (isToday ? timelineMemo.distance(of: engine.pendingPoints) : 0)
+        chunks.reduce(0) { $0 + $1.distance } + (isToday ? timelineMemo.distance(of: engine.livePoints) : 0)
     }
 
     /// Of the cards that can sit above the timeline, the one with most to say today.
@@ -328,11 +328,11 @@ struct DayContentView: View {
             MoveDetailView(move: selection.move, from: selection.from, to: selection.to)
         }
         .sheet(item: $addingRoute) { gap in
-            AddRouteSheet(gap: gap, day: day, places: stays, chunks: chunks, livePoints: isToday ? engine.pendingPoints : [])
+            AddRouteSheet(gap: gap, day: day, places: stays, chunks: chunks, livePoints: isToday ? engine.livePoints : [])
         }
         .fullScreenCover(isPresented: $showingFullMap) {
             DayMapScreen(title: Format.dayTitle(day), chunks: chunks, stays: stays,
-                         livePoints: isToday ? engine.pendingPoints : [],
+                         livePoints: isToday ? engine.livePoints : [],
                          subtitle: day.formatted(.dateTime.year().month().day().weekday(.wide).locale(appLocale)),
                          startsReplay: opensReplay)
                 .navigationTransition(.zoom(sourceID: "map", in: mapNamespace))
@@ -363,7 +363,7 @@ struct DayContentView: View {
                 // Two fingers pinch and move it where it is; a tap opens it full screen.
                 // The "you are here" dot keeps GPS running for as long as the map is on screen,
                 // so it only shows while you're on the move and GPS is on anyway.
-                HeroMap(chunks: chunks, stays: stays, livePoints: isToday ? engine.pendingPoints : [],
+                HeroMap(chunks: chunks, stays: stays, livePoints: isToday ? engine.livePoints : [],
                         showsUser: isToday && engine.activity == .moving,
                         moved: $mapMoved, recentre: mapRecentre, focus: mapFocus(in: entries))
                     .equatable()
@@ -511,11 +511,18 @@ struct DayContentView: View {
             .padding(.horizontal, 8)
     }
 
-    /// How far the day went, large, and under it the steps and the places. Distance is the
-    /// recorded total when there's a track, else what the phone counted on foot.
+    /// The recorded total when there's a track, else what the phone counted on foot. A way put in by hand is only
+    /// a part of a day that wasn't recorded: the day doesn't get shorter by it.
+    private func distance(_ chunks: [TrackChunk]) -> Double {
+        let tracked = trackedDistance(chunks), walked = activity?.walkingDistance ?? 0
+        guard tracked > 0 else { return walked }
+        let isRecorded = (isToday && !engine.pendingPoints.isEmpty) || !chunks.allSatisfy(DrawnRoute.isDrawn)
+        return isRecorded ? tracked : max(tracked, walked)
+    }
+
+    /// How far the day went, large, and beside it the steps and the places.
     private func figures(chunks: [TrackChunk], stays: [Stay]) -> some View {
-        let tracked = trackedDistance(chunks)
-        let distance = tracked > 0 ? tracked : (activity?.walkingDistance ?? 0)
+        let distance = distance(chunks)
         // "10.3公里" and "10.3 km" alike: the number large, its unit small beside it.
         let text = Format.distance(distance)
         return HStack(alignment: .center, spacing: 16) {
@@ -610,6 +617,10 @@ struct DayContentView: View {
             Label(isToday ? "今天的故事刚刚开始" : "没有记录", systemImage: "figure.walk.departure")
         } description: {
             Text(isToday ? "带着手机出发吧，停留超过几分钟的地方会出现在这里。" : "这一天没有记录到轨迹或停留。")
+        } actions: {
+            // The phone was off or left at home: the way can still be put in by hand.
+            Button("补一段路", systemImage: "plus") { addingRoute = .open }
+                .secondaryAction()
         }
         .padding(.vertical, 24)
     }

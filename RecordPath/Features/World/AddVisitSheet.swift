@@ -37,12 +37,17 @@ struct AddVisitSheet: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var context
     @Environment(\.placeTagger) private var tagger
-    @State private var query = ""
+    @State private var query: String
     @State private var completer = WishPlaceSearch.Completer()
     @State private var resolving: MKLocalSearchCompletion?
     @State private var failed = false
     @State private var picked: MKMapItem?
     @State private var day = Date()
+
+    /// Starting from a name, when it is already known where.
+    init(query: String = "") {
+        _query = State(initialValue: query)
+    }
 
     var body: some View {
         NavigationStack {
@@ -75,7 +80,7 @@ struct AddVisitSheet: View {
                 }
             }
             .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: Text("城市、景点、地名"))
-            .onChange(of: query) { _, text in completer.search(text) }
+            .onChange(of: query, initial: true) { _, text in completer.search(text) }
             .navigationTitle("添加去过的地方")
             .solidSheetBarWhenScrolled()
             .navigationBarTitleDisplayMode(.inline)

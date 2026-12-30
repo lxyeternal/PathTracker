@@ -294,7 +294,7 @@ struct SightPictureView: View {
             .task(id: "\(Int(proxy.size.width))x\(Int(proxy.size.height))") {
                 guard case let .own(asset) = picture, proxy.size.width > 0 else { return }
                 let size = CGSize(width: proxy.size.width * scale, height: proxy.size.height * scale)
-                for await next in AssetLoader.images(for: asset, size: size) { image = next }
+                for await next in AssetLoader.images(for: asset, size: size) { image = next.image }
             }
         }
         .accessibilityHidden(true)

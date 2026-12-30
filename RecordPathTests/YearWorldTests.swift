@@ -265,5 +265,14 @@ struct YearWorldTests {
         // The museum sets its week apart; home is never named.
         #expect(stories[1].places == ["美术馆"])
         #expect(stories.allSatisfy { !$0.places.contains("家") })
+
+        // Its map is kept as drawn only for as long as it shows the same: not with a city more in it, nor with a road.
+        stays.append(at("寒山寺", "苏州", 31.31, 120.57, 2, day: 4, hours: 6))
+        let later = WeekStory.tell((0..<6).map { WeekRecap.make(week: week($0), stays: stays, lines: []) }, lines: [])
+        #expect(later[2].looks != stories[2].looks && later[0].looks == stories[0].looks)
+        let road = AtlasLine(mode: .walking, start: week(0).start.addingTimeInterval(40_000), distance: 800,
+                             levels: Array(repeating: [SIMD2(31.23, 121.47), SIMD2(31.24, 121.48)], count: 3))
+        let walked = WeekStory.tell(recaps, lines: [road])
+        #expect(walked[0].looks != stories[0].looks && walked[1].looks == stories[1].looks)
     }
 }

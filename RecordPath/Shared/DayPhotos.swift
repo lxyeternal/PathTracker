@@ -34,6 +34,12 @@ enum DayPhotos {
         return assets(in: interval).filter { belongs(photoAt: $0.location, to: place, locatedOnly: locatedOnly) }
     }
 
+    /// The same, looked up away from the main thread: a large library takes long enough to be felt, and a day has
+    /// a dozen places asking.
+    static func taken(in interval: DateInterval, near place: CLLocation) async -> [PHAsset] {
+        await Task.detached(priority: .userInitiated) { assets(in: interval, near: place) }.value
+    }
+
     /// Photos (not screenshots) taken during the interval, oldest first.
     static func assets(in interval: DateInterval) -> [PHAsset] {
         guard canRead else { return [] }
@@ -47,6 +53,9 @@ enum DayPhotos {
         return locatedOnly ? all.filter { $0.location != nil } : all
     }
 
+    /// What each place's row showed last, so a day gone back to doesn't open without its photos and then make room.
+    @MainActor static var seen: [UUID: [PHAsset]] = [:]
+
     static func interval(of stay: Stay) -> DateInterval {
         DateInterval(start: stay.arrival, end: max(stay.departure ?? Date(), stay.arrival))
     }
@@ -55,10 +64,16 @@ enum DayPhotos {
 struct AssetThumbnail: View {
     let asset: PHAsset
     let side: CGFloat
-    @State private var image: UIImage?
+    @State private var loaded: (asset: String, image: UIImage)?
     @Environment(\.displayScale) private var scale
 
+    /// An edited photo is another picture.
+    private var key: String {
+        "\(asset.localIdentifier)|\(asset.modificationDate?.timeIntervalSince1970 ?? 0)|\(Int(side * scale))"
+    }
+
     var body: some View {
+        let key = key, image = Thumbnails.ready(key) ?? (loaded?.asset == asset.localIdentifier ? loaded?.image : nil)
         Color.secondary.opacity(0.15)
             .frame(width: side, height: side)
             .overlay {
@@ -68,10 +83,12 @@ struct AssetThumbnail: View {
             }
             .clipShape(.rect(cornerRadius: side * 0.12, style: .continuous))
             // Asks again if the size settles later, so a tile laid out small doesn't stay blurry.
-            .task(id: "\(asset.localIdentifier)|\(side)") {
+            .task(id: key) {
                 guard side > 0 else { return }
+                if let ready = Thumbnails.ready(key) { loaded = (asset.localIdentifier, ready); return }
                 for await next in AssetLoader.images(for: asset, size: CGSize(width: side * scale, height: side * scale)) {
-                    image = next
+                    if next.isWhole { Thumbnails.keep(next.image, for: key) }
+                    loaded = (asset.localIdentifier, next.image)
                 }
             }
             .accessibilityLabel("照片")
@@ -142,16 +159,16 @@ private struct AssetPage: View {
 }
 
 enum AssetLoader {
-    /// A blurry preview at once, then the full one (from iCloud if need be).
-    static func images(for asset: PHAsset, size: CGSize) -> AsyncStream<UIImage> {
+    /// A blurry preview at once, then the whole picture (from iCloud if need be).
+    static func images(for asset: PHAsset, size: CGSize) -> AsyncStream<(image: UIImage, isWhole: Bool)> {
         AsyncStream { continuation in
             let options = PHImageRequestOptions()
             options.isNetworkAccessAllowed = true
             options.deliveryMode = .opportunistic
             options.resizeMode = .fast
             let id = cache.requestImage(for: asset, targetSize: size, contentMode: .aspectFill, options: options) { image, info in
-                if let image { continuation.yield(image) }
                 let degraded = (info?[PHImageResultIsDegradedKey] as? Bool) ?? false
+                if let image { continuation.yield((image, !degraded)) }
                 if !degraded || image == nil { continuation.finish() }
             }
             continuation.onTermination = { _ in cache.cancelImageRequest(id) }

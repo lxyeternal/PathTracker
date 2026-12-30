@@ -164,6 +164,6 @@ final class LiveRecording {
             saved = chunks.reduce(0) { $0 + $1.distance }
             savedDistance = (trip.id, saved)
         }
-        return saved + TrackPoint.distance(of: engine.pendingPoints)
+        return saved + TrackPoint.distance(of: engine.livePoints)
     }
 }

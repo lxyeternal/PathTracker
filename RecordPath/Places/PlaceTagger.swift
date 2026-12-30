@@ -15,8 +15,6 @@ final class PlaceTagger {
     private var needsAnotherPass = false
     /// Told about each place once it has been named.
     var onTagged: ((Stay) -> Void)?
-    /// Told once a batch of photo visits has been named, since one call per photo would be thousands.
-    var onPhotosTagged: (() -> Void)?
     private let log = Logger(subsystem: "PathTracker", category: "PlaceTagger")
     private let pedometer = CMPedometer()
     /// The best GPS accuracy seen while each recorded stay was found, by stay id. Only kept
@@ -321,7 +319,6 @@ final class PlaceTagger {
             }
         }
         try? context.save()
-        onPhotosTagged?()
 
         var geocoded = 0
         var finished = true
@@ -345,7 +342,6 @@ final class PlaceTagger {
         try? context.save()
         _ = await PhotoFootprints.consolidate(in: context)
         UserDefaults.standard.set(true, forKey: consolidatedKey)
-        onPhotosTagged?()
         Diagnostics.record("photoTag named=\(waiting.count - unnamed.count) geocoded=\(unnamed.count)")
         return finished
     }

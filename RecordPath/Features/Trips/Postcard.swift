@@ -194,8 +194,8 @@ struct PostcardPhoto: Identifiable, Equatable {
         let lines = (away.isEmpty ? chunks : away).filter { $0.mode != .flying }.map {
             RouteImage.Line(coordinates: $0.points.simplified(tolerance: 20).map(\.coordinate), color: .orange)
         }
-        return await RouteImage.render(lines, size: CGSize(width: 450, height: 300), dark: false, key: "postcard-\(trip.id)",
-                                       minimumSpan: 2_000, lineWidth: 4)
+        return await RouteImage.kept(lines, size: CGSize(width: 450, height: 300), dark: false, key: "postcard-\(trip.id)",
+                                     minimumSpan: 2_000, lineWidth: 4)
     }
 }
 

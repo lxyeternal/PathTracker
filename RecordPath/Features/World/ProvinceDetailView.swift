@@ -16,9 +16,11 @@ struct ProvinceDetailView: View {
     @State private var recentre = 0
     @State private var openedPlace: PlaceVisits?
     @State private var openedCity: CityRoute?
+    @State private var roads: RoadsHere?
 
     init(province: Province) {
         self.province = province
+        _roads = State(initialValue: RoadsHere.ready("province|\(province.id)"))
     }
 
     private var visit: LightUpInsights.Visit? { summaries.lightUp.provinces[province.id] }
@@ -47,7 +49,9 @@ struct ProvinceDetailView: View {
                         .padding(.horizontal, 4)
                         .padding(.top, -8)
 
+                        if let roads { RoadsRow(roads: roads) }
                         if !cities.isEmpty { NightCitiesRow(cities: cities) }
+                        CitiesToGo(province: province)
                         if !landmarks.isEmpty { NightSightsRow(sights: landmarks) }
                         VStack(alignment: .leading, spacing: 14) { StintsByYear(stints: stints) }
                     }
@@ -84,6 +88,8 @@ struct ProvinceDetailView: View {
         places = told?.places ?? 0
         let runs = await summaries.grouped(mine).stints
         if !Task.isCancelled { stints = runs }
+        let found = await RoadsHere.find(.province, id: "province|\(province.id)", name: province.name) { $0.provinceID == province.id }
+        if !Task.isCancelled { withAnimation(roads == nil ? Theme.quick : nil) { roads = found } }
     }
 
     /// The country it is in, behind its flag.

@@ -391,15 +391,15 @@ struct FootprintExplorer: View {
             var found: [Place] = []
             for dot in picked {
                 guard !Task.isCancelled, let stay = PlaceSummaries.shared.stay(dot.id) else { continue }
-                let asset: PHAsset?
+                // Read before the library is asked: the place may be deleted while it answers.
+                let name = stay.displayName, asset: PHAsset?
                 if let known = pictures[dot.id] {
                     asset = known
                 } else {
-                    asset = DayPhotos.assets(in: DayPhotos.interval(of: stay), near: stay.location).first
+                    asset = await DayPhotos.taken(in: DayPhotos.interval(of: stay), near: stay.location).first
                     pictures[dot.id] = .some(asset)
-                    await Task.yield()
                 }
-                found.append(Place(id: dot.id, coordinate: dot.coordinate, name: stay.displayName, asset: asset))
+                found.append(Place(id: dot.id, coordinate: dot.coordinate, name: name, asset: asset))
             }
             if !Task.isCancelled { places = found }
         }

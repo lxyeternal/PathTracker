@@ -434,7 +434,7 @@ struct WorldInsights {
 
     /// With `end`, the insights as they stood then: only what had begun before it, each stay cut
     /// off there, and without the frequent places, which a look back has no use for.
-    init(stays: [Stay], until end: Date? = nil) {
+    init(stays: [Stay], until end: Date? = nil, basics: PlaceBasics? = nil) {
         let calendar = Calendar.current
         let stays = end.map { end in stays.filter { $0.arrival < end } } ?? stays
         var byCountry: [String: CountrySummary] = [:]
@@ -442,9 +442,9 @@ struct WorldInsights {
         var days = Set<Date>()
         var landmarkNames = Set<String>()
         var cityTally: [String: (name: String, code: String, days: Set<Date>, lat: Double, lon: Double, count: Int, last: Date)] = [:]
-        let cityNames = CityNames.canonical(for: stays)
+        let basics = (end == nil ? basics : nil) ?? PlaceBasics(stays)
         // Blips and window-seat photos count as days recorded, not as countries or cities visited.
-        let passingThrough = StampBook.passingThrough(stays)
+        let cityNames = basics.cityNames, passingThrough = basics.passingThrough
 
         for stay in stays {
             let leaving = min(stay.departure ?? Date(), end?.addingTimeInterval(-1) ?? .distantFuture)
@@ -561,16 +561,29 @@ struct WorldInsights {
 /// 25 km are one city, shown under the name that fits the app's language.
 enum CityNames {
     static func key(_ stay: Stay) -> String? {
-        stay.city.map { "\(stay.countryCode ?? "")|\($0)" }
+        city(of: stay).map { "\(stay.countryCode ?? "")|\($0)" }
+    }
+
+    /// The city a place is in, as its lookup named it. Where that got no further than a province of China ("四川"),
+    /// the city its position is in.
+    static func city(of stay: Stay) -> String? {
+        guard stay.countryCode == "CN", stay.city.map(ChinaCities.isOnlyProvince) ?? true,
+              let province = Province.containing(countryCode: "CN", region: stay.region, city: stay.city) else { return stay.city }
+        return ChinaCities.containing(stay.coordinate, province: province, city: nil)?.name ?? stay.city
     }
 
     /// Maps each `key(_:)` to the city name to show.
     static func canonical(for stays: [Stay]) -> [String: String] {
-        struct Name { var name: String; var country: String; var lat = 0.0; var lon = 0.0; var count = 0 }
+        struct Name { var name: String; var country: String; var lat = 0.0; var lon = 0.0; var count = 0; var provinces: Set<Province> = []; var seat: ChinaCity? }
         var names: [String: Name] = [:]
         for stay in stays {
-            guard let key = key(stay), let city = stay.city else { continue }
+            guard let city = city(of: stay) else { continue }
+            let key = "\(stay.countryCode ?? "")|\(city)"
             var entry = names[key] ?? Name(name: city, country: stay.countryCode ?? "")
+            if stay.countryCode == "CN", let province = Province.containing(countryCode: "CN", region: stay.region, city: stay.city) {
+                entry.provinces.insert(province)
+                if entry.seat == nil { entry.seat = ChinaCities.containing(stay.coordinate, province: province, city: city) }
+            }
             entry.lat += stay.latitude
             entry.lon += stay.longitude
             entry.count += 1
@@ -583,9 +596,16 @@ enum CityNames {
         }
 
         // Union names that are the same city.
+        // Beijing, Tianjin, Shanghai and Chongqing are one city each, however far out its towns. What is close to
+        // such a town isn't part of the city for that.
+        var municipality: [String: Province] = [:], towns: Set<String> = []
         let plain = keys.map { key -> String in
-            let name = names[key]!.name
-            return name.count > 2 && name.hasSuffix("市") ? String(name.dropLast()) : name
+            let name = names[key]!.name, provinces = names[key]!.provinces
+            let bare = name.count > 2 && name.hasSuffix("市") ? String(name.dropLast()) : name
+            guard provinces.count == 1, let one = provinces.first, ChinaCities.municipalities.contains(one.id) else { return bare }
+            municipality[key] = one
+            if ![one.chineseName, one.chineseName.traditional, one.englishName].contains(bare) { towns.insert(key) }
+            return one.id
         }
         var parent = Dictionary(uniqueKeysWithValues: keys.map { ($0, $0) })
         func root(_ k: String) -> String { var k = k; while let p = parent[k], p != k { k = p }; return k }
@@ -595,7 +615,10 @@ enum CityNames {
                 // at the edge of a big city is more than 25 km from its middle.
                 if plain[i] == plain[j] { parent[root(keys[j])] = root(keys[i]); continue }
                 // Cheap check first: 25 km is well under 0.3° of latitude.
-                guard abs(centers[i].location.coordinate.latitude - centers[j].location.coordinate.latitude) < 0.3 else { continue }
+                guard abs(centers[i].location.coordinate.latitude - centers[j].location.coordinate.latitude) < 0.3,
+                      !towns.contains(keys[i]), !towns.contains(keys[j]) else { continue }
+                // Guangzhou and Foshan are two, however close.
+                if let one = names[keys[i]]?.seat, let other = names[keys[j]]?.seat, one != other { continue }
                 if centers[i].location.distance(from: centers[j].location) < 25_000 { parent[root(keys[j])] = root(keys[i]) }
             }
         }
@@ -610,6 +633,7 @@ enum CityNames {
             if fitting.isEmpty, let index = keys.firstIndex(of: group[0]), let city = WorldCities.near(centers[index].location) {
                 best = ContentText.pick(city.chinese, city.english)
             }
+            if let city = municipality[group[0]], fitting.isEmpty || group.allSatisfy({ municipality[$0] == city }) { best = city.name }
             // Names not yet rewritten in the app's script still read in it.
             if let index = keys.firstIndex(of: group[0]), let rewritten = inAppScript(best, countryCode: centers[index].country) { best = rewritten }
             // "上海", "京都", "成田": one way for every city, not "上海市" beside "东京".

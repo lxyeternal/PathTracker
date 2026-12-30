@@ -69,7 +69,7 @@ struct StampBook {
 
     init() {}
 
-    init(stays: [Stay], nationality: String? = Nationality.code) {
+    init(stays: [Stay], nationality: String? = Nationality.code, basics: PlaceBasics? = nil) {
         let sorted = stays.filter { $0.countryCode != nil }.sorted { $0.arrival < $1.arrival }
         guard let first = sorted.first else { return }
         since = first.arrival
@@ -82,7 +82,7 @@ struct StampBook {
         residenceByYear = Residence.byYear(runs)
         crossings = Crossing.find(runs, residences: residenceByYear)
         routes = AtlasRoute.lay(crossings, residences: residences)
-        let names = CityNames.canonical(for: sorted)
+        let names = basics?.cityNames ?? CityNames.canonical(for: sorted)
         // An airport by its name, anywhere else by its town as the rest of the app names it.
         func port(_ stay: Stay) -> String? {
             stay.category == .airport ? stay.displayName : (CityNames.key(stay).flatMap { names[$0] } ?? stay.city ?? stay.placeName)
@@ -137,36 +137,39 @@ struct StampBook {
                                 city: stay.city ?? stay.country ?? stay.placeName, latitude: stay.latitude, longitude: stay.longitude,
                                 code: code, value: value))
         }
+        // Read once: a field of a stored place costs far more than comparing it, and these are looked through many times.
+        let now = Date()
+        let spots = sorted.map { (stay: $0, latitude: $0.latitude, longitude: $0.longitude) }
+        let spans = sorted.map { (stay: $0, start: $0.arrival, end: $0.departure ?? now) }
         var crossedEquator = false, crossedDateLine = false, arctic = false, antarctic = false
-        for (previous, stay) in zip(sorted, sorted.dropFirst()) {
+        for (previous, stay) in zip(spots, spots.dropFirst()) {
             // Well clear of the line on both sides, so wobbling near it doesn't count.
             if !crossedEquator, previous.latitude * stay.latitude < 0, abs(previous.latitude) > 0.2 || abs(stay.latitude) > 0.2 {
                 crossedEquator = true
-                add("equator", stay, value: "0°00′")
+                add("equator", stay.stay, value: "0°00′")
             }
             // The short way between them runs across the Pacific's 180th meridian.
             if !crossedDateLine, abs(previous.longitude - stay.longitude) > 180 {
                 crossedDateLine = true
-                add("dateline", stay, value: "180°")
+                add("dateline", stay.stay, value: "180°")
             }
         }
-        for stay in sorted {
-            if !arctic, stay.latitude >= arcticCircle { arctic = true; add("arctic", stay, value: "66°33′N") }
-            if !antarctic, stay.latitude <= -arcticCircle { antarctic = true; add("antarctic", stay, value: "66°33′S") }
+        for spot in spots {
+            if !arctic, spot.latitude >= arcticCircle { arctic = true; add("arctic", spot.stay, value: "66°33′N") }
+            if !antarctic, spot.latitude <= -arcticCircle { antarctic = true; add("antarctic", spot.stay, value: "66°33′S") }
         }
 
         // Where each New Year began: the place you were at midnight, or the nearest to it
         // within a couple of hours, out celebrating between places.
         let calendar = Calendar.current
-        if let first = sorted.first?.arrival {
-            let firstYear = calendar.component(.year, from: first), thisYear = calendar.component(.year, from: Date())
+        if let first = spans.first?.start {
+            let firstYear = calendar.component(.year, from: first), thisYear = calendar.component(.year, from: now)
             for year in max(firstYear, thisYear - 40)...thisYear {
-                guard let midnight = calendar.date(from: DateComponents(year: year, month: 1, day: 1)), midnight <= Date() else { continue }
-                func gap(_ stay: Stay) -> TimeInterval {
-                    let end = stay.departure ?? Date()
-                    return stay.arrival > midnight ? stay.arrival.timeIntervalSince(midnight) : max(0, midnight.timeIntervalSince(end))
+                guard let midnight = calendar.date(from: DateComponents(year: year, month: 1, day: 1)), midnight <= now else { continue }
+                func gap(_ span: (stay: Stay, start: Date, end: Date)) -> TimeInterval {
+                    span.start > midnight ? span.start.timeIntervalSince(midnight) : max(0, midnight.timeIntervalSince(span.end))
                 }
-                guard let stay = sorted.filter({ gap($0) < 2 * 3600 }).min(by: { gap($0) < gap($1) }) else { continue }
+                guard let stay = spans.filter({ gap($0) < 2 * 3600 }).min(by: { gap($0) < gap($1) })?.stay else { continue }
                 result.append(Stamp(id: "special.newyear.\(year)", kind: .special, date: midnight, countryCode: stay.countryCode,
                                     city: stay.displayName, latitude: stay.latitude, longitude: stay.longitude,
                                     code: "newyear.\(year)", value: String(year)))
@@ -174,8 +177,9 @@ struct StampBook {
         }
 
         // The four corners of everywhere you've been: 四至.
-        let named = sorted.filter { $0.city != nil }
-        let corners: [(String, (Stay, Stay) -> Bool, (Stay) -> String)] = [
+        typealias Spot = (stay: Stay, latitude: Double, longitude: Double)
+        let named = spots.filter { $0.stay.city != nil }
+        let corners: [(String, (Spot, Spot) -> Bool, (Spot) -> String)] = [
             ("north", { $0.latitude < $1.latitude }, { Self.degrees($0.latitude, "N", "S") }),
             ("south", { $0.latitude > $1.latitude }, { Self.degrees($0.latitude, "N", "S") }),
             ("east", { $0.longitude < $1.longitude }, { Self.degrees($0.longitude, "E", "W") }),
@@ -183,7 +187,7 @@ struct StampBook {
         ]
         if named.count > 1 {
             for (code, isLess, label) in corners {
-                if let best = named.max(by: isLess) { add("record.\(code)", best, value: label(best)) }
+                if let best = named.max(by: isLess) { add("record.\(code)", best.stay, value: label(best)) }
             }
         }
         return result
@@ -309,6 +313,18 @@ struct StampBook {
             }
         }
         return merged
+    }
+}
+
+/// What nearly every count of countries and cities starts from: the one name each city goes by, and the stays only passing
+/// through. Reading thousands of places is most of the work, so counts made together share one of these.
+struct PlaceBasics {
+    let cityNames: [String: String]
+    let passingThrough: Set<PersistentIdentifier>
+
+    init(_ stays: [Stay]) {
+        cityNames = CityNames.canonical(for: stays)
+        passingThrough = StampBook.passingThrough(stays)
     }
 }
 

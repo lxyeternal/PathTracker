@@ -157,7 +157,7 @@ private struct StayRow: View {
     let isFirst: Bool
     let isLast: Bool
     @Environment(\.dynamicTypeSize) private var typeSize
-    @State private var libraryPhotos: [PHAsset] = []
+    @State private var found: [PHAsset]?
     @State private var viewingAsset: AssetPagerStart?
     @State private var viewingPhoto: TripPhoto?
     /// Coming back after a long time, or a first, kept on the row after its ceremony.
@@ -167,6 +167,8 @@ private struct StayRow: View {
     private var departure: Date? { (rest.last ?? stay).departure }
     private var isHere: Bool { departure == nil }
     private var duration: TimeInterval { (departure ?? Date()).timeIntervalSince(stay.arrival) }
+    /// The photos taken there: as they were the last time this day was open, until the library has answered.
+    private var libraryPhotos: [PHAsset] { found ?? DayPhotos.seen[stay.id] ?? [] }
     private var posted: [TripPhoto] { ([stay] + rest).flatMap { $0.photos ?? [] }.sorted { $0.takenAt < $1.takenAt } }
     private var notes: [String] { ([stay] + rest).compactMap { $0.note?.nilIfEmpty } }
 
@@ -182,7 +184,12 @@ private struct StayRow: View {
         .contentShape(.rect)
         .foregroundStyle(.primary)
         .task(id: "\(stay.arrival.timeIntervalSince1970)-\(departure?.timeIntervalSince1970 ?? 0)") {
-            libraryPhotos = DayPhotos.assets(in: DateInterval(start: stay.arrival, end: max(departure ?? Date(), stay.arrival)), near: stay.location)
+            let id = stay.id
+            let taken = await DayPhotos.taken(in: DateInterval(start: stay.arrival, end: max(departure ?? Date(), stay.arrival)), near: stay.location)
+            guard !Task.isCancelled else { return }
+            if DayPhotos.seen.count > 600 { DayPhotos.seen.removeAll() }
+            DayPhotos.seen[id] = taken
+            found = taken
         }
         .task(id: "\(stay.id)-\(stay.tagStateRaw)-\(PlaceSummaries.shared.revision)") {
             let summaries = PlaceSummaries.shared

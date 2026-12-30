@@ -1,4 +1,5 @@
 import SwiftUI
+import SwiftData
 
 struct RootView: View {
     @AppStorage("onboarding.completed") private var onboardingCompleted = false
@@ -8,6 +9,7 @@ struct RootView: View {
     @State private var ceremony: [Celebrations.Item] = []
     @State private var showingCeremony = false
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.modelContext) private var context
     private var language = LanguageSettings.shared
     private var celebrations = Celebrations.shared
     private var jumps = NotificationJumps.shared
@@ -47,9 +49,18 @@ struct RootView: View {
         }
         .onChange(of: scenePhase, initial: true) { presentCeremonyIfDue() }
         .task(priority: .background) {
-            // Once the first page has settled: the passport's leather, drawn before it is opened.
-            try? await Task.sleep(for: .seconds(4))
-            await Task.detached(priority: .background) { LeatherGrain.prepare() }.value
+            // Once the first page has settled and the places are in: the roads travelled, the cards at the top of the
+            // trip page and the passport's leather, before any of them is opened.
+            try? await Task.sleep(for: .seconds(1.5))
+            await PlaceSummaries.shared.untilTold()
+            guard onboardingCompleted, !Task.isCancelled else { return }
+            await RouteAtlas.shared.warm()
+            await TripCards.warm(in: context)
+            try? await Task.sleep(for: .seconds(2))
+            await Task.detached(priority: .background) {
+                LeatherGrain.prepare()
+                PictureStore.trim()
+            }.value
         }
         // Tickets kept from the blind box: photos and other devices can reach them too.
         .task(id: PlaceSummaries.shared.revision) {

@@ -29,6 +29,7 @@ struct StatsView: View {
     @State private var period: Period = .week
     @State private var daily: [DailyActivity] = []
     @State private var movement: [Date: [MovementMode: Double]] = [:]
+    @State private var hasMovement = false
     @State private var selectedDay: Date?
     @State private var distanceSelection: Date?
     @State private var isLoading = true
@@ -153,9 +154,9 @@ struct StatsView: View {
 
     private func load() async {
         isLoading = true
-        let start = rangeStart
-        let activity = await activityProvider.activity(from: start, days: period.days)
-        let container = context.container, byMonth = period == .year
+        let start = rangeStart, container = context.container, byMonth = period == .year
+        // Health answers in its own time: the distances don't wait for the steps.
+        async let steps = activityProvider.activity(from: start, days: period.days)
         // A year is thousands of stretches: added up in the background.
         let byDay = await Task.detached(priority: .userInitiated) {
             var descriptor = FetchDescriptor<TrackChunk>(predicate: #Predicate { $0.endDate >= start })
@@ -171,8 +172,13 @@ struct StatsView: View {
         }.value
         guard !Task.isCancelled else { return }
         withAnimation(Theme.quick) {
-            daily = activity
             movement = byDay
+            hasMovement = true
+        }
+        let activity = await steps
+        guard !Task.isCancelled else { return }
+        withAnimation(Theme.quick) {
+            daily = activity
             isLoading = false
         }
     }
@@ -182,7 +188,7 @@ struct StatsView: View {
     private var stepsCard: some View {
         Card {
             VStack(alignment: .leading, spacing: 10) {
-                header(title: "步数", symbol: "shoeprints.fill",
+                header(title: "步数", symbol: "shoeprints.fill", isKnown: !daily.isEmpty,
                        value: selectedValue(\.steps).map(Format.steps) ?? Format.steps(averageSteps),
                        caption: snapped(selectedDay).map(dayLabel) ?? String(localized: "日均", bundle: .appLanguage))
                 Chart {
@@ -224,7 +230,7 @@ struct StatsView: View {
         let ground = groundMovement
         return Card {
             VStack(alignment: .leading, spacing: 10) {
-                header(title: "移动距离", symbol: "point.topright.arrow.triangle.backward.to.point.bottomleft.scurvepath",
+                header(title: "移动距离", symbol: "point.topright.arrow.triangle.backward.to.point.bottomleft.scurvepath", isKnown: hasMovement,
                        value: Format.distance(picked.map(groundTotal) ?? totalMovement),
                        caption: picked.map(dayLabel) ?? String(localized: "合计 · 不含飞行", bundle: .appLanguage))
                 Chart {
@@ -423,20 +429,22 @@ struct StatsView: View {
 
     /// At the top of the page: the day it all began, and four numbers written straight on the page.
     private var lifetimeCard: some View {
-        let insights = lifetime
+        let figures = summaries.lifetime
         return VStack(alignment: .leading, spacing: 12) {
             // Says what the four numbers cover, which the page's name alone doesn't.
-            if let first = insights.firstDay {
+            if let first = figures.firstDay {
                 Text("从 \(first.formatted(Date.FormatStyle(date: .long, time: .omitted, locale: appLocale))) 开始记录")
                     .font(.footnote).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.8)
             }
             HStack(alignment: .top, spacing: 10) {
-                DetailFigure(text: "\(insights.countries.count)", splits: false,
+                DetailFigure(text: "\(figures.countries)", splits: false,
                              label: String(localized: "figure.countries", defaultValue: "国家和地区", bundle: .appLanguage))
-                DetailFigure(text: "\(insights.cityCount)", splits: false, label: String(localized: "城市", bundle: .appLanguage))
-                DetailFigure(text: "\(insights.trackedDays)", splits: false, label: String(localized: "记录天数", bundle: .appLanguage))
-                DetailFigure(text: "\(summaries.stays.count)", splits: false, label: String(localized: "到访次数", bundle: .appLanguage))
+                DetailFigure(text: "\(figures.cities)", splits: false, label: String(localized: "城市", bundle: .appLanguage))
+                DetailFigure(text: "\(figures.days)", splits: false, label: String(localized: "记录天数", bundle: .appLanguage))
+                DetailFigure(text: "\(figures.visits)", splits: false, label: String(localized: "到访次数", bundle: .appLanguage))
             }
+            // The first opening of all has nothing to go by yet.
+            .opacity(summaries.isTold || figures.visits > 0 ? 1 : 0)
             // Countries and cities are counted from named places only: say so while a big
             // photo import is still being named, or the numbers look wrong next to the year's.
             if summaries.unnamed > 0 {
@@ -474,13 +482,15 @@ struct StatsView: View {
     /// The bars of both charts, in the light the roads are drawn in.
     private static let bar = LinearGradient(colors: [TrackMap.light, TrackMap.light.opacity(0.55)], startPoint: .top, endPoint: .bottom)
 
-    private func header(title: LocalizedStringKey, symbol: String, value: String, caption: String) -> some View {
+    private func header(title: LocalizedStringKey, symbol: String, isKnown: Bool, value: String, caption: String) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Label(title, systemImage: symbol).font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
             HStack(alignment: .firstTextBaseline, spacing: 6) {
                 Figure(text: value, size: 28, weight: .bold)
                 Text(caption).font(.subheadline).foregroundStyle(.secondary)
             }
+            // Not a nought before anything has been added up.
+            .opacity(isKnown ? 1 : 0)
         }
     }
 
@@ -650,6 +660,7 @@ private struct RoutesPanel: View {
             let distance = Format.distance(shown.reduce(0) { $0 + $1.distance })
             Figure(text: distance, size: 28, weight: .bold, unitColor: .primary.opacity(0.65))
                 .animation(Theme.quick, value: distance)
+                .opacity(atlas.isLoaded ? 1 : 0)
         }
         .padding(.horizontal, 18).padding(.top, 14)
         // Words read on the map without a dark band behind them.
@@ -661,7 +672,7 @@ private struct RoutesPanel: View {
 
     /// The stretch being recorded now isn't a saved chunk yet; it's drawn all the same.
     private var live: AtlasLine? {
-        let points = engine.pendingPoints
+        let points = engine.livePoints
         guard engine.isRecording, points.count > 1 else { return nil }
         return AtlasLine(points: points, mode: MotionClassifier.mode(forSpeeds: points.map(\.speed)))
     }

@@ -41,7 +41,10 @@ final class CloudSync {
             lastSync = event.endDate
             lastError = nil
             UserDefaults.standard.set(event.endDate, forKey: "cloud.lastSync")
-            if event.type == .import { RestoredRecords.settle(in: AppServices.shared.container) }
+            if event.type == .import {
+                RestoredRecords.settle(in: AppServices.shared.container)
+                PlaceSummaries.shared.cloudBroughtSomething()
+            }
         } else {
             lastError = event.error?.localizedDescription
         }

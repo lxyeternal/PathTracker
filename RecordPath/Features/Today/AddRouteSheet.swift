@@ -100,6 +100,12 @@ struct AddRouteSheet: View {
         _side = State(initialValue: start == nil ? .start : .end)
         var leave = gap.from?.at ?? gap.to.map { $0.at.addingTimeInterval(-1_800) }
             ?? (Calendar.current.isDateInToday(day) ? Date().addingTimeInterval(-3_600) : day.addingTimeInterval(12 * 3_600))
+        // A day without a record opens on the streets round the last place before it, not on the whole country.
+        if places.isEmpty, chunks.isEmpty, livePoints.isEmpty,
+           let last = PlaceSummaries.shared.marks.first(where: { $0.arrival < leave }) ?? PlaceSummaries.shared.marks.last {
+            let center = CLLocationCoordinate2D(latitude: last.latitude, longitude: last.longitude).onMap
+            _camera = State(initialValue: .region(MKCoordinateRegion(center: center, latitudinalMeters: 8_000, longitudinalMeters: 8_000)))
+        }
         var arrive = gap.to?.at ?? leave.addingTimeInterval(1_800)
         var arrivalFixed = gap.to != nil
         var departureFixed = true

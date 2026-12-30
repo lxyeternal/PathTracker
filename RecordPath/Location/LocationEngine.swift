@@ -31,8 +31,18 @@ final class LocationEngine {
     private(set) var isPreciseLocation = true
     private(set) var activity: Activity = .off
     private(set) var currentLocation: CLLocation?
-    /// Points recorded since the last chunk was written; drawn live on the map.
+    /// Points recorded since the last chunk was written, as they came in.
     private(set) var pendingPoints: [TrackPoint] = []
+    /// The way since the last chunk was written, put right as it will be when it's saved: drawn live on the map and
+    /// counted, so that neither the line nor the distance jumps back at that moment.
+    var livePoints: [TrackPoint] {
+        let points = pendingPoints
+        guard usesLiveUpdates, points.count > 2 else { return points }
+        if let live, live.raw.count == points.count, live.raw.last == points.last, live.raw.first == points.first { return live.settled }
+        let settled = TrackSettler.settled(points, joined: goesOn(points))
+        live = (points, settled)
+        return settled
+    }
     private(set) var openStay: Stay?
     private(set) var activeTripID: UUID?
 
@@ -86,7 +96,13 @@ final class LocationEngine {
     /// The best accuracy among the anchor's fixes, handed to the tagger with the stay.
     private var anchorAccuracy: CLLocationAccuracy = .infinity
     private var lastAcceptedLocation: CLLocation?
+    /// Notices where the way turns back between two points.
+    private var bends = BendFinder()
     private var rejectedJumps = 0
+    /// The end of the stretch saved last, while `pendingPoints` go on from it.
+    private var joint: TrackPoint?
+    /// `livePoints` as last worked out, and what from.
+    @ObservationIgnored private var live: (raw: [TrackPoint], settled: [TrackPoint])?
     private var dwellTask: Task<Void, Never>?
     private var resumeTask: Task<Void, Never>?
     /// When the last fix of any kind came in, to notice iOS putting the app to sleep.
@@ -99,6 +115,8 @@ final class LocationEngine {
     /// woke it; the way there came out as one straight line.
     private var isKeepingAlive = false
     private var keepAliveTask: Task<Void, Never>?
+    /// Runs for two minutes after the chip felt something, to see whether it is somebody leaving.
+    private var feltTask: Task<Void, Never>?
     private var settleTask: Task<Void, Never>?
     /// Keeps `RecordingWatch`'s notification ahead of us while GPS runs.
     private var watchTask: Task<Void, Never>?
@@ -1065,8 +1083,15 @@ final class LocationEngine {
             let gap = location.timestamp.timeIntervalSince(last.timestamp)
             if gap > Tuning.gapBreak { flushChunk(carryOver: false) }
             let step = location.distance(from: last)
-            guard step >= max(Tuning.minStepDistance, location.horizontalAccuracy * 0.5) || gap > Tuning.gapBreak else { return }
+            guard step >= max(Tuning.minStepDistance, location.horizontalAccuracy * 0.5) || gap > Tuning.gapBreak else {
+                if let bend = bends.bend(before: location, since: last) { keep(bend) }
+                return
+            }
         }
+        keep(location)
+    }
+
+    private func keep(_ location: CLLocation) {
         lastAcceptedLocation = location
         pendingPoints.append(TrackPoint(location))
         if pendingPoints.count % 10 == 0 { PendingTrackStore.save(pendingPoints) }
@@ -1077,32 +1102,48 @@ final class LocationEngine {
         }
     }
 
+    /// Whether the first of these is where the stretch saved last ended.
+    private func goesOn(_ points: [TrackPoint]) -> Bool { joint != nil && points.first == joint }
+
     /// Writes the pending points as a new chunk. With `carryOver`, the last point starts the
     /// next chunk so the line on the map stays continuous.
     private func flushChunk(carryOver: Bool) {
-        let points = pendingPoints
+        let points = pendingPoints, joined = goesOn(points)
         pendingPoints = carryOver ? Array(points.suffix(1)) : []
+        joint = pendingPoints.first
         if !carryOver { lastAcceptedLocation = nil }
         PendingTrackStore.save(pendingPoints)
         guard points.count >= 2, TrackPoint.distance(of: points) > 15 else { return }
 
-        // Saved right away so nothing is lost if iOS suspends us; split into legs afterwards.
-        let chunk = TrackChunk(points: points, mode: MotionClassifier.mode(forSpeeds: points.map(\.speed)), tripID: activeTripID)
+        // The battery saver's fixes come minutes and hundreds of metres apart: there's nothing in them to put right.
+        let settles = usesLiveUpdates
+        // Saved right away so nothing is lost if iOS suspends us; what the motion chip felt puts it right for good, and
+        // splits it into legs, a moment later.
+        let chunk = TrackChunk(points: settles ? TrackSettler.settled(points, joined: joined) : points,
+                               mode: MotionClassifier.mode(forSpeeds: points.map(\.speed)), tripID: activeTripID)
         context.insert(chunk)
         try? context.save()
         Task {
+            let felt = settles ? await classifier.felt(during: points) : .init()
+            let settled = settles ? TrackSettler.settled(points, felt: felt, joined: joined) : points
             // A walk to the bus stop and the ride after it are saved as two legs, not one.
-            let legs = await classifier.legs(of: points)
+            let legs = await classifier.legs(of: settled)
             guard chunk.modelContext != nil, !chunk.isDeleted else { return }
-            if legs.count > 1 {
+            // The stretch after this one goes on from where the line now ends.
+            if carryOver, let end = settled.last, pendingPoints.first == points.last { pendingPoints[0] = end; joint = end }
+            if TrackPoint.distance(of: settled) <= 15 {
+                // The GPS wandered about while the phone lay still, and that was all.
+                context.delete(chunk)
+            } else if legs.count > 1 {
                 for leg in legs where leg.points.count >= 2 {
                     context.insert(TrackChunk(points: leg.points, mode: leg.mode, tripID: chunk.tripID))
                 }
                 context.delete(chunk)
             } else if let leg = legs.first {
                 chunk.modeRaw = leg.mode.rawValue
+                if settles { chunk.take(settled) }
             }
-            Diagnostics.record("chunk points=\(points.count) distance=\(Int(TrackPoint.distance(of: points)))m legs=\(legs.map(\.mode.rawValue).joined(separator: ","))")
+            Diagnostics.record("chunk points=\(points.count)→\(settled.count) distance=\(Int(TrackPoint.distance(of: points)))→\(Int(TrackPoint.distance(of: settled)))m legs=\(legs.map(\.mode.rawValue).joined(separator: ","))")
             try? context.save()
             await joinJourney()
         }
@@ -1262,7 +1303,8 @@ final class LocationEngine {
     }
 
     /// The first way to notice leaving: stay running on coarse updates (cell towers and Wi-Fi,
-    /// no GPS) and ask the motion chip each minute whether we've set off.
+    /// no GPS) and ask the motion chip whether we've set off, as soon as it feels something and
+    /// each minute in any case.
     private func keepAliveWhileSettled() {
         guard hasAlwaysPermission, !isKeepingAlive else { return }
         quietManager.allowsBackgroundLocationUpdates = true
@@ -1276,18 +1318,40 @@ final class LocationEngine {
             while !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(60))
                 guard let self, !Task.isCancelled, self.isSettled else { return }
-                if await self.classifier.hasSetOff(), !Task.isCancelled, self.isSettled {
-                    Diagnostics.record("left by motion \(Diagnostics.battery)")
-                    self.leftFence()
-                    return
-                }
+                if await self.leaveIfSetOff() { return }
             }
+        }
+        classifier.watch { [weak self] in self?.feltMoving() }
+    }
+
+    /// Wakes the GPS if the phone has set off.
+    private func leaveIfSetOff(surely: Bool = false) async -> Bool {
+        guard await classifier.hasSetOff(surely: surely), !Task.isCancelled, isSettled else { return false }
+        Diagnostics.record("left by motion \(Diagnostics.battery)")
+        leftFence()
+        return true
+    }
+
+    /// The way before the GPS wakes is drawn as one straight line, and a car is half a kilometre
+    /// down the road by the next full minute: from the first step on, it's asked every few seconds.
+    private func feltMoving() {
+        guard isSettled, feltTask == nil else { return }
+        feltTask = Task { [weak self] in
+            for _ in 0..<12 {
+                try? await Task.sleep(for: .seconds(10))
+                guard let self, !Task.isCancelled, self.isSettled else { return }
+                if await self.leaveIfSetOff(surely: true) { return }
+            }
+            if !Task.isCancelled { self?.feltTask = nil }
         }
     }
 
     private func stopKeepingAlive() {
         keepAliveTask?.cancel()
         keepAliveTask = nil
+        feltTask?.cancel()
+        feltTask = nil
+        classifier.stopWatching()
         guard isKeepingAlive else { return }
         isKeepingAlive = false
         if !isUpdatingQuietly { quietManager.stopUpdatingLocation() }
@@ -1471,19 +1535,21 @@ enum TransitStations {
     /// the fixes on the way in and out are rough).
     static func isNearRailway(_ location: CLLocation) async -> Bool {
         await cached("rail", location) {
+            var asked = 0
             for query in ["火车站", "train station"] {
                 let request = MKLocalSearch.Request()
                 request.naturalLanguageQuery = query
                 request.region = MKCoordinateRegion(center: location.coordinate, latitudinalMeters: 3_000, longitudinalMeters: 3_000)
                 request.resultTypes = .pointOfInterest
-                guard let response = try? await MKLocalSearch(request: request).start() else { continue }
-                if response.mapItems.contains(where: { item in
+                guard let items = await found(MKLocalSearch(request: request)) else { continue }
+                asked += 1
+                if items.contains(where: { item in
                     item.pointOfInterestCategory == .publicTransport && isRail(item.name ?? "")
                         && CLLocation(latitude: item.placemark.coordinate.latitude, longitude: item.placemark.coordinate.longitude)
                             .distance(from: location) <= 1_000
                 }) { return true }
             }
-            return false
+            return asked == 2 ? false : nil
         }
     }
 
@@ -1493,8 +1559,7 @@ enum TransitStations {
         await cached("air", location) {
             let request = MKLocalPointsOfInterestRequest(center: location.coordinate, radius: 5_000)
             request.pointOfInterestFilter = MKPointOfInterestFilter(including: [.airport])
-            guard let response = try? await MKLocalSearch(request: request).start() else { return false }
-            return response.mapItems.contains { $0.pointOfInterestCategory == .airport }
+            return await found(MKLocalSearch(request: request))?.contains { $0.pointOfInterestCategory == .airport }
         }
     }
 
@@ -1510,11 +1575,23 @@ enum TransitStations {
 
     private static var answers: [String: Bool] = [:]
 
-    private static func cached(_ kind: String, _ location: CLLocation, _ ask: () async -> Bool) async -> Bool {
+    /// What the map knows there: empty when that is nothing, nil when it couldn't be asked.
+    private static func found(_ search: MKLocalSearch) async -> [MKMapItem]? {
+        do {
+            return try await search.start().mapItems
+        } catch let error as MKError where error.code == .placemarkNotFound {
+            return []
+        } catch {
+            return nil
+        }
+    }
+
+    /// `ask` says nil when it couldn't find out: with no network just off a train, that isn't a no to be remembered.
+    private static func cached(_ kind: String, _ location: CLLocation, _ ask: () async -> Bool?) async -> Bool {
         // About 1 km cells: the same station is asked about once.
         let key = "\(kind) \((location.coordinate.latitude * 100).rounded()) \((location.coordinate.longitude * 100).rounded())"
         if let known = answers[key] { return known }
-        let answer = await ask()
+        guard let answer = await ask() else { return false }
         answers[key] = answer
         return answer
     }

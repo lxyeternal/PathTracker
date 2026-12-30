@@ -16,9 +16,11 @@ struct CountryDetailView: View {
     @State private var recentre = 0
     @State private var openedPlace: PlaceVisits?
     @State private var openedCity: CityRoute?
+    @State private var roads: RoadsHere?
 
     init(country: CountrySummary) {
         self.country = country
+        _roads = State(initialValue: RoadsHere.ready("country|\(country.code)"))
     }
 
     /// Most days first.
@@ -48,6 +50,7 @@ struct CountryDetailView: View {
                     .padding(.horizontal, 4)
                     .padding(.top, -8)
 
+                    if let roads { RoadsRow(roads: roads) }
                     if !cities.isEmpty { NightCitiesRow(cities: cities) }
                     if !landmarks.isEmpty { NightSightsRow(sights: landmarks) }
                     if !borderStamps.isEmpty { passport }
@@ -78,6 +81,8 @@ struct CountryDetailView: View {
         places = told?.places ?? 0
         let runs = await summaries.grouped(mine).stints
         if !Task.isCancelled { stints = runs }
+        let found = await RoadsHere.find(.country, id: "country|\(country.code)", name: country.name) { $0.countryCode == country.code }
+        if !Task.isCancelled { withAnimation(roads == nil ? Theme.quick : nil) { roads = found } }
     }
 
     /// The stamps this country put in the passport, on the passport's own paper.

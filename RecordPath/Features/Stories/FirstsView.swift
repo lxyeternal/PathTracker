@@ -225,8 +225,6 @@ struct FirstPicture: View {
     @State private var asset: PHAsset?
     @Environment(\.colorScheme) private var colorScheme
 
-    private static let maps = NSCache<NSString, UIImage>()
-
     private var isCountry: Bool { first.kind == .country || first.kind == .abroad }
 
     var body: some View {
@@ -268,18 +266,16 @@ struct FirstPicture: View {
 
     /// The town from above, small.
     private static func map(of coordinate: CLLocationCoordinate2D, dark: Bool) async -> UIImage? {
-        let key = String(format: "%.3f,%.3f,%d", coordinate.latitude, coordinate.longitude, dark ? 1 : 0) as NSString
-        if let cached = maps.object(forKey: key) { return cached }
-        let options = MKMapSnapshotter.Options()
-        options.region = MKCoordinateRegion(center: coordinate.onMap, latitudinalMeters: 6_000, longitudinalMeters: 6_000)
-        options.size = CGSize(width: 144, height: 144)
-        options.traitCollection = UITraitCollection(userInterfaceStyle: dark ? .dark : .light)
-        let configuration = MKStandardMapConfiguration(elevationStyle: .flat, emphasisStyle: .muted)
-        configuration.pointOfInterestFilter = .excludingAll
-        options.preferredConfiguration = configuration
-        guard let image = try? await MKMapSnapshotter(options: options).start().image else { return nil }
-        maps.setObject(image, forKey: key)
-        return image
+        await PictureStore.image(String(format: "town-%.3f,%.3f,%d", coordinate.latitude, coordinate.longitude, dark ? 1 : 0)) {
+            let options = MKMapSnapshotter.Options()
+            options.region = MKCoordinateRegion(center: coordinate.onMap, latitudinalMeters: 6_000, longitudinalMeters: 6_000)
+            options.size = CGSize(width: 144, height: 144)
+            options.traitCollection = UITraitCollection(userInterfaceStyle: dark ? .dark : .light)
+            let configuration = MKStandardMapConfiguration(elevationStyle: .flat, emphasisStyle: .muted)
+            configuration.pointOfInterestFilter = .excludingAll
+            options.preferredConfiguration = configuration
+            return try? await MKMapSnapshotter(options: options).start().image
+        }
     }
 }
 

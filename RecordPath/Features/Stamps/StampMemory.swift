@@ -338,8 +338,8 @@ struct StampMemoryPage: View {
             predicate: #Predicate { $0.endDate >= start && $0.startDate < end }, sortBy: [SortDescriptor(\.startDate)]))) ?? []
         routeLines = StampMemory.route(chunks: chunks, stays: dayStays, in: day)
         if !routeLines.isEmpty {
-            route = await RouteImage.render(routeLines, size: CGSize(width: 360, height: Self.mapHeight), dark: true,
-                                            key: "stamp-memory-\(stamp.id)", minimumSpan: 1_500)
+            route = await RouteImage.kept(routeLines, size: CGSize(width: 360, height: Self.mapHeight), dark: true,
+                                          key: "stamp-memory-\(stamp.id)", minimumSpan: 1_500)
         }
         guard posted == nil, DayPhotos.canRead else { return }
         let found = StampMemory.libraryWindows(places, in: day).flatMap { DayPhotos.assets(in: $0.interval, near: $0.place) }

@@ -552,7 +552,15 @@ struct FootprintFigures<Places: View>: View {
             }
             .padding(.vertical, 6)
             places.padding(.bottom, 8)
-            explored
+            // How far there is to go is worth knowing by name: opens the list of what has been reached and what hasn't.
+            Group {
+                if scope == .china {
+                    NavigationLink(value: ChinaCitiesRoute()) { explored }
+                } else {
+                    NavigationLink(value: CountriesRoute()) { explored }
+                }
+            }
+            .buttonStyle(PressableStyle())
         }
         .animation(Theme.quick, value: scope)
     }
@@ -605,10 +613,12 @@ struct FootprintFigures<Places: View>: View {
                 Text(verbatim: "\(progress.reached.formatted(.number.locale(appLocale))) / \(progress.total.formatted(.number.locale(appLocale)))")
                     .monospacedDigit()
                     .contentTransition(.numericText())
+                Image(systemName: "chevron.forward").font(.caption2.weight(.semibold)).foregroundStyle(FootprintNight.tertiary)
             }
             .font(.footnote).foregroundStyle(FootprintNight.secondary)
         }
         .padding(.horizontal, 4)
+        .contentShape(.rect)
         .accessibilityElement(children: .combine)
     }
 
@@ -731,13 +741,17 @@ struct FootprintCollections: View {
     private var boxes = BlindBoxStore.shared
     private var summaries = PlaceSummaries.shared
     private var celebrations = Celebrations.shared
+    @State private var roads = RoadsHere.ready(RoadsHere.everywhere)
 
     init(book: StampBook) { self.book = book }
 
     var body: some View {
         VStack(spacing: 12) {
-            // The passport and its stamps keep a row of their own, then the visas beside it in
+            // The roads first, whatever the time and place: they are what everything else here is told from.
+            // Then the passport and its stamps keep a row of their own, then the visas beside it in
             // the same shape; the two kinds of travel ideas share the row below.
+            // Nobody whose places all come from photos has any.
+            if roads != nil || !RouteAtlas.shared.isCurrent { RoadsRow(roads: roads) }
             NavigationLink(value: StampBookRoute()) { passportRow }
             NavigationLink(value: VisaWalletRoute()) { visaRow }
             NavigationLink(value: MustSeeRoute()) { mustSeeRow }
@@ -745,6 +759,7 @@ struct FootprintCollections: View {
         }
         .buttonStyle(PressableStyle())
         .task(id: summaries.revision) { await mustSee.update() }
+        .task(id: RouteAtlas.shared.lines.count) { roads = await RoadsHere.findEverywhere() }
     }
 
     /// The two lists side by side, a hundred places each: China and the world are two goals,
@@ -961,7 +976,7 @@ struct NightPlate: View {
 }
 
 /// A full-width row in the same material as the tiles: a picture, two lines, something on the right.
-private struct WideRow<Art: View, Words: View, Trailing: View>: View {
+struct WideRow<Art: View, Words: View, Trailing: View>: View {
     @ViewBuilder var art: Art
     @ViewBuilder var text: Words
     @ViewBuilder var trailing: Trailing
@@ -993,13 +1008,17 @@ struct CityCard: View {
     let city: CitySummary
     @State private var snapshot: UIImage?
 
-    private static let cache = NSCache<NSString, UIImage>()
     private static let size = CGSize(width: 220, height: 150)
+
+    /// The middle of a city moves a little with each visit; its picture is the same until it has moved a mile or so.
+    private var pictureKey: String {
+        String(format: "city-%@-%.2f,%.2f", city.key, city.center.latitude, city.center.longitude)
+    }
 
     var body: some View {
         ZStack(alignment: .bottomLeading) {
             Color(red: 0.05, green: 0.08, blue: 0.14)
-            if let snapshot {
+            if let snapshot = snapshot ?? PictureStore.readyImage(pictureKey) {
                 Image(uiImage: snapshot).resizable().scaledToFill()
                     // The city from above, cooled to the page's night.
                     .overlay { Self.night.opacity(0.45).blendMode(.multiply) }
@@ -1024,9 +1043,10 @@ struct CityCard: View {
         .clipShape(.tile)
         .overlay { CityBeacon().offset(y: -28) }
         .contentShape(.tile)
-        .task(id: city.key) {
-            if let image = await Self.snapshot(of: city) {
-                withAnimation(Theme.quick) { snapshot = image }
+        .task(id: pictureKey) {
+            let atHand = PictureStore.readyImage(pictureKey) != nil, center = city.center
+            if let image = await PictureStore.image(pictureKey, draw: { await Self.snapshot(around: center) }) {
+                withAnimation(atHand ? nil : Theme.quick) { snapshot = image }
             }
         }
     }
@@ -1035,17 +1055,13 @@ struct CityCard: View {
 
     private var days: String { String(localized: "\(city.days) 天", bundle: .appLanguage) }
 
-    private static func snapshot(of city: CitySummary) async -> UIImage? {
-        let key = city.key as NSString
-        if let cached = cache.object(forKey: key) { return cached }
+    private static func snapshot(around center: CLLocationCoordinate2D) async -> UIImage? {
         let options = MKMapSnapshotter.Options()
-        options.region = MKCoordinateRegion(center: city.center.onMap, latitudinalMeters: 26_000, longitudinalMeters: 38_000)
+        options.region = MKCoordinateRegion(center: center.onMap, latitudinalMeters: 26_000, longitudinalMeters: 38_000)
         options.size = size
         // Satellite, so no road numbers or place names crowd the city's own name.
         options.preferredConfiguration = MKImageryMapConfiguration(elevationStyle: .flat)
-        guard let image = try? await MKMapSnapshotter(options: options).start().image else { return nil }
-        cache.setObject(image, forKey: key)
-        return image
+        return try? await MKMapSnapshotter(options: options).start().image
     }
 }
 

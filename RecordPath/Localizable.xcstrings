@@ -3498,24 +3498,24 @@
         }
       }
     },
-    "也可以随时在“今天”页右上角手动记录一段。": {
+    "也可以随时在“旅程”页点右上角的加号，手动记录一段。": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "You can also record a stretch manually anytime from the top right of Today."
+            "value": "You can also record a stretch by hand anytime: tap the plus at the top right of Trips."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "「今日」タブの右上から、いつでも手動で記録することもできます。"
+            "value": "「旅」タブの右上のプラスから、いつでも手動で記録することもできます。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "也可以隨時在「今天」頁右上角手動記錄一段。"
+            "value": "也可以隨時在「旅程」頁點右上角的加號，手動記錄一段。"
           }
         }
       }
@@ -6374,24 +6374,24 @@
         }
       }
     },
-    "可以开始了。在“今天”页右上角点“开始记录”，锁屏后也会继续记录，直到你结束。": {
+    "可以开始了。在“今天”页点“开始记录”，锁屏后也会继续记录，直到你结束。": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "You're all set. Tap “Start Recording” at the top right of Today; it keeps recording with the screen locked until you end it."
+            "value": "You're all set. Tap “Start Recording” on Today; it keeps recording with the screen locked until you end it."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "準備ができました。「今日」タブの右上で「記録を開始」をタップしてください。画面をロックしても、終了するまで記録は続きます。"
+            "value": "準備ができました。「今日」タブで「記録を開始」をタップしてください。画面をロックしても、終了するまで記録は続きます。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "可以開始了。在「今天」頁右上角點「開始記錄」，鎖定畫面後也會繼續記錄，直到你結束。"
+            "value": "可以開始了。在「今天」頁點「開始記錄」，鎖定畫面後也會繼續記錄，直到你結束。"
           }
         }
       }
@@ -12574,24 +12574,24 @@
         }
       }
     },
-    "手动记录使用更高的定位精度，和全天自动记录互不影响。结束后保存在“旅程”页的“记录”里。": {
+    "手动记录使用更高的定位精度，和全天自动记录互不影响。结束后保存在“旅程”页的“运动”里。": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Recordings use higher location precision and don't affect all-day recording. They're saved under Recordings on the Trips tab."
+            "value": "Recordings use higher location precision and don't affect all-day recording. They're saved under Workouts on the Trips tab."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "手動記録はより高精度の位置情報を使用し、終日の自動記録には影響しません。終了後は「旅」タブの「記録」に保存されます。"
+            "value": "手動記録はより高精度の位置情報を使用し、終日の自動記録には影響しません。終了後は「旅」タブの「ワークアウト」に保存されます。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "手動記錄使用更高的定位精度，和全天自動記錄互不影響。結束後儲存在「旅程」頁的「記錄」裡。"
+            "value": "手動記錄使用更高的定位精度，和全天自動記錄互不影響。結束後儲存在「旅程」頁的「運動」裡。"
           }
         }
       }
@@ -13110,28 +13110,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "搜尋地點"
-          }
-        }
-      }
-    },
-    "搜索地点、城市或国家": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Search places, cities or countries"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "場所、都市、国を検索"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "搜尋地點、城市或國家"
           }
         }
       }
@@ -30210,24 +30188,24 @@
         }
       }
     },
-    "徒步、跑步和骑行会出现在这里。在“今天”页右上角开始记录，在 Apple Watch 上记录，或者在设置里从“健康”导入。": {
+    "徒步、跑步和骑行会出现在这里。用手机或 Apple Watch 记录一次，或者在设置里从“健康”导入。": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your hikes, runs and rides appear here. Start one from the top right of Today or on your Apple Watch, or import them from Health in Settings."
+            "value": "Your hikes, runs and rides appear here. Record one with your iPhone or Apple Watch, or import them from Health in Settings."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "ハイキング、ランニング、サイクリングがここに表示されます。「今日」の右上から記録を始めるか、Apple Watchで記録するか、設定で「ヘルスケア」から読み込んでください。"
+            "value": "ハイキング、ランニング、サイクリングがここに表示されます。iPhoneかApple Watchで記録するか、設定で「ヘルスケア」から読み込んでください。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "徒步、跑步和騎行會出現在這裡。在「今天」頁右上角開始記錄，在 Apple Watch 上記錄，或者在設定裡從「健康」匯入。"
+            "value": "徒步、跑步和騎行會出現在這裡。用手機或 Apple Watch 記錄一次，或者在設定裡從「健康」匯入。"
           }
         }
       }
@@ -34462,6 +34440,116 @@
           "stringUnit": {
             "state": "translated",
             "value": "拷貝號碼"
+          }
+        }
+      }
+    },
+    "省份和城市": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Provinces & Cities"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "省と都市"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "省份和城市"
+          }
+        }
+      }
+    },
+    "直辖市和港澳": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Municipalities, HK & Macau"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "直轄市・香港・マカオ"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "直轄市和港澳"
+          }
+        }
+      }
+    },
+    "按时间和地点查找": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Find by time and place"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "時期と場所で探す"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按時間和地點查找"
+          }
+        }
+      }
+    },
+    "搜索省份或城市": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Search provinces or cities"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "省や都市を検索"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "搜尋省份或城市"
+          }
+        }
+      }
+    },
+    "搜索国家、省份、城市或地点": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Search countries, provinces, cities or places"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "国、省、都市、場所を検索"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "搜尋國家、省份、城市或地點"
           }
         }
       }

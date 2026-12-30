@@ -105,7 +105,7 @@ private struct TripDetailContent: View {
         .fullScreenCover(item: $viewingDayPosted) { PhotoPager(photos: $0.photos, selection: $0.id) }
         .fullScreenCover(isPresented: $showingMap) {
             DayMapScreen(title: trip.title, chunks: chunks, stays: stays,
-                         livePoints: trip.isActive ? engine.pendingPoints : [])
+                         livePoints: trip.isActive ? engine.livePoints : [])
                 .navigationTransition(.zoom(sourceID: "trip-map", in: namespace))
         }
         .confirmationDialog(trip.isRecording ? "结束这次记录？" : "结束这段旅程？", isPresented: $confirmingEnd, titleVisibility: .visible) {
@@ -190,7 +190,7 @@ private struct TripDetailContent: View {
         NightHero(title: "\(trip.coverEmoji) \(trip.title)", subtitle: cities.joined(separator: " → "),
                          recentreLabel: "查看地图", moved: false, onRecentre: {},
                          accessory: chunks.isEmpty && tripStays.isEmpty ? nil : AnyView(mapButton)) {
-            TrackMap(chunks: chunks, stays: tripStays, livePoints: trip.isActive ? engine.pendingPoints : [], interactive: false,
+            TrackMap(chunks: chunks, stays: tripStays, livePoints: trip.isActive ? engine.livePoints : [], interactive: false,
                      mapStyle: .standard(elevation: .flat, emphasis: .muted, pointsOfInterest: .excludingAll), glow: true)
                 .allowsHitTesting(false)
                 .overlay {
@@ -439,7 +439,7 @@ private struct TripDetailContent: View {
 
     private var mapCard: some View {
         Button { showingMap = true } label: {
-            TrackMap(chunks: chunks, stays: stays, livePoints: trip.isActive ? engine.pendingPoints : [], interactive: false)
+            TrackMap(chunks: chunks, stays: stays, livePoints: trip.isActive ? engine.livePoints : [], interactive: false)
                 .allowsHitTesting(false)
                 .frame(height: 280)
                 .clipShape(.card)
@@ -477,7 +477,7 @@ private struct TripDetailContent: View {
     }
 
     private var distance: Double {
-        chunks.reduce(0) { $0 + $1.distance } + (trip.isActive ? TrackPoint.distance(of: engine.pendingPoints) : 0)
+        chunks.reduce(0) { $0 + $1.distance } + (trip.isActive ? TrackPoint.distance(of: engine.livePoints) : 0)
     }
 
     /// Each stretch's climb, unpacked and added up once however often the page is drawn.

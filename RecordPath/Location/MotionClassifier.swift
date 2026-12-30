@@ -106,6 +106,25 @@ final class MotionClassifier {
         return Self.ridesThroughStepless(legs, stepRates: rates)
     }
 
+    /// When the chip was sure the phone lay still, and when it felt it move, while a stretch was recorded.
+    func felt(during points: [TrackPoint]) async -> TrackSettler.Felt {
+        guard let first = points.first, let last = points.last else { return .init() }
+        return Self.felt(await history(from: first.timestamp.addingTimeInterval(-600), to: last.timestamp), until: last.timestamp)
+    }
+
+    static func felt(_ readings: [Reading], until end: Date) -> TrackSettler.Felt {
+        let sorted = readings.sorted { $0.start < $1.start }
+        var felt = TrackSettler.Felt()
+        for (index, reading) in sorted.enumerated() where reading.still || reading.mode != nil {
+            let until = min(index + 1 < sorted.count ? sorted[index + 1].start : end, end)
+            guard until > reading.start else { continue }
+            // A car at a red light is both a car and still: for the GPS it's the second that counts.
+            if reading.still { felt.still.append(DateInterval(start: reading.start, end: until)) }
+            else { felt.moving.append(DateInterval(start: reading.start, end: until)) }
+        }
+        return felt
+    }
+
     /// Steps a second between two moments, from the step count iOS keeps for a week whether or
     /// not the app was running; nil when it can't be read.
     func stepRate(from start: Date, to end: Date) async -> Double? {
@@ -159,13 +178,15 @@ final class MotionClassifier {
     }
 
     /// Whether the phone has set off from a place: the motion chip has felt walking, running,
-    /// cycling or a ride for most of the last two minutes, and still does. Asked once a minute
-    /// while settled, so leaving is noticed after a minute or two on the way, not when the
-    /// geofence finally fires hundreds of metres later.
-    func hasSetOff() async -> Bool {
+    /// cycling or a ride for most of the last two minutes, and still does. Asked while settled,
+    /// every few seconds once something is felt and each minute in any case, so leaving is
+    /// noticed on the way, not when the geofence finally fires hundreds of metres later.
+    /// `surely` takes hardly a pause in it: asked that often, every round of the kitchen would
+    /// wake the GPS otherwise.
+    func hasSetOff(surely: Bool = false) async -> Bool {
         let now = Date()
         let readings = await history(from: now.addingTimeInterval(-30 * 60), to: now)
-        return Self.hasSetOff(readings, now: now)
+        return Self.hasSetOff(readings, now: now, window: surely ? 75 : 120)
     }
 
     static func hasSetOff(_ readings: [Reading], now: Date, window: TimeInterval = 120, needed: TimeInterval = 60) -> Bool {
@@ -176,10 +197,28 @@ final class MotionClassifier {
         for (index, reading) in sorted.enumerated() where reading.mode != nil && !reading.still {
             let end = index + 1 < sorted.count ? sorted[index + 1].start : now
             guard end > since else { continue }
-            moving += end.timeIntervalSince(max(reading.start, since))
+            // Nobody drives or cycles across the room, and in a minute they'd be half a kilometre
+            // down the road: a ride counts twice.
+            moving += end.timeIntervalSince(max(reading.start, since)) * (Self.isRide(reading.mode) ? 2 : 1)
         }
         return moving >= needed
     }
+
+    private static func isRide(_ mode: MovementMode?) -> Bool { mode == .automotive || mode == .cycling }
+
+    /// Says so whenever the chip begins to feel a walk or a ride, until told to stop. It costs
+    /// nothing while the phone lies still.
+    func watch(_ onMoving: @escaping @MainActor () -> Void) {
+        guard CMMotionActivityManager.isActivityAvailable(), CMMotionActivityManager.authorizationStatus() == .authorized else { return }
+        manager.startActivityUpdates(to: .main) { activity in
+            guard let activity else { return }
+            let reading = Self.reading(activity)
+            guard reading.mode != nil, !reading.still else { return }
+            MainActor.assumeIsolated { onMoving() }
+        }
+    }
+
+    func stopWatching() { manager.stopActivityUpdates() }
 
     /// Whether the phone is moving right now, as far as the motion chip can tell. GPS goes quiet
     /// on a train underground; the chip still feels the ride.
@@ -197,15 +236,17 @@ final class MotionClassifier {
                 continuation.resume(returning: activities ?? [])
             }
         }
-        return activities.map { activity in
-            let mode: MovementMode? =
-                activity.confidence == .low ? nil :
-                activity.automotive ? .automotive :
-                activity.cycling ? .cycling :
-                activity.running ? .running :
-                activity.walking ? .walking : nil
-            return Reading(start: activity.startDate, mode: mode, still: activity.stationary && activity.confidence != .low)
-        }
+        return activities.map(Self.reading)
+    }
+
+    private static func reading(_ activity: CMMotionActivity) -> Reading {
+        let mode: MovementMode? =
+            activity.confidence == .low ? nil :
+            activity.automotive ? .automotive :
+            activity.cycling ? .cycling :
+            activity.running ? .running :
+            activity.walking ? .walking : nil
+        return Reading(start: activity.startDate, mode: mode, still: activity.stationary && activity.confidence != .low)
     }
 
     // MARK: Working it out

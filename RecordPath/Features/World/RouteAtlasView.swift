@@ -51,11 +51,13 @@ enum RouteSpan: Hashable {
 /// The atlas as a screen of its own, for opening from anywhere.
 struct RouteAtlasScreen: View {
     var span: RouteSpan = .all
+    /// Opened from a country's, province's or city's own page: already narrowed to it.
+    var place: RoutePlace?
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         NavigationStack {
-            RouteAtlasView(span: span)
+            RouteAtlasView(span: span, place: place)
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbarBackground(.hidden, for: .navigationBar)
                 .toolbar {
@@ -89,8 +91,9 @@ struct RouteAtlasView: View {
     @State private var focus = ""
     @State private var appeared = false
 
-    init(span: RouteSpan = .all) {
+    init(span: RouteSpan = .all, place: RoutePlace? = nil) {
         _span = State(initialValue: span)
+        _place = State(initialValue: place)
     }
 
     var body: some View {
@@ -149,7 +152,7 @@ struct RouteAtlasView: View {
 
     /// The stretch being recorded now isn't a saved chunk yet; it's drawn all the same.
     private var live: AtlasLine? {
-        let points = engine.pendingPoints
+        let points = engine.livePoints
         guard engine.isRecording, points.count > 1 else { return nil }
         return AtlasLine(points: points, mode: MotionClassifier.mode(forSpeeds: points.map(\.speed)))
     }
@@ -190,8 +193,10 @@ struct RouteAtlasView: View {
     private var rangeText: String? {
         guard let interval = span.interval() else {
             if let place, let first = place.visits.first, let last = place.visits.last {
-                return place.visits.count == 1 ? RouteVisitList.dates(first)
-                    : Self.rangeText(DateInterval(start: first.start, end: last.end))
+                if place.visits.count == 1 { return RouteVisitList.dates(first) }
+                // Visits over the years: by the month, which fits beside the figures.
+                let end = max(first.start, last.end.addingTimeInterval(-1))
+                return (first.start..<end).formatted(Date.IntervalFormatStyle(locale: appLocale).year().month())
             }
             guard let first = atlas.lines.first?.start else { return nil }
             return String(localized: "从 \(first.formatted(.dateTime.year().month().locale(appLocale))) 至今", bundle: .appLanguage)

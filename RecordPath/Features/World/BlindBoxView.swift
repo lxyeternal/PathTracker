@@ -66,6 +66,8 @@ private struct BlindBoxSky: View {
 /// Chips that wrap onto the next line instead of running off the side.
 struct WrappingLayout: Layout {
     var spacing: CGFloat = 8
+    /// Between one line and the next; as much as between two on a line without it.
+    var lineSpacing: CGFloat?
     var centered = false
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
@@ -74,7 +76,7 @@ struct WrappingLayout: Layout {
         for subview in subviews {
             let size = subview.sizeThatFits(.unspecified)
             if x > 0, x + size.width > width {
-                y += row + spacing
+                y += row + (lineSpacing ?? spacing)
                 x = 0
                 row = 0
             }
@@ -107,7 +109,7 @@ struct WrappingLayout: Layout {
                 subviews[item.index].place(at: CGPoint(x: x, y: y), proposal: ProposedViewSize(item.size))
                 x += item.size.width + spacing
             }
-            y += height + spacing
+            y += height + (lineSpacing ?? spacing)
         }
     }
 }

@@ -150,7 +150,7 @@ struct StayDetailView: View {
             .buttonStyle(CardRowButtonStyle())
             .animation(Theme.quick, value: isEditing)
             .fullScreenCover(item: $viewingAsset) { AssetPager(assets: photos, selection: $0.id) }
-            .task { photos = DayPhotos.assets(in: DayPhotos.interval(of: stay), near: stay.location) }
+            .task { photos = await DayPhotos.taken(in: DayPhotos.interval(of: stay), near: stay.location) }
             // Writing a post can be where photo access is first given, and what was posted is now its picture.
             .sheet(isPresented: $composing, onDismiss: lookAgain) { PostComposer(stay: stay) }
             .fullScreenCover(item: $pagerStart) { PhotoPager(photos: posted, selection: $0.id) }
@@ -285,7 +285,7 @@ struct StayDetailView: View {
 
     /// Reads the library again and, unless a posted photo already heads the page, picks its picture again.
     private func lookAgain() {
-        photos = DayPhotos.assets(in: DayPhotos.interval(of: stay), near: stay.location)
+        Task { photos = await DayPhotos.taken(in: DayPhotos.interval(of: stay), near: stay.location) }
         guard stay.isLandmark else { return }
         if case .posted = picture { return }
         Task {

@@ -41,13 +41,15 @@ struct ExploreProgressTests {
         insights.countries = [mainland, hongKong, japan]
         insights.cityCount = 4
 
-        let china = ExploreProgress(scope: .china, world: insights, provinces: 3, countryTotal: 243, distance: 0)
+        // Its cities are told by the list of them, not by the names places go by.
+        let china = ExploreProgress(scope: .china, world: insights, provinces: 3, chinaCities: 5, countryTotal: 243, distance: 0)
         #expect(china.regions == 3)
-        #expect(china.cities == 3)
+        #expect(china.cities == 5)
+        #expect(china.reached == 5)
         #expect(china.days == 2)
         #expect(china.total == ExploreProgress.chinaCities)
 
-        let world = ExploreProgress(scope: .world, world: insights, provinces: 3, countryTotal: 243, distance: 0)
+        let world = ExploreProgress(scope: .world, world: insights, provinces: 3, chinaCities: 5, countryTotal: 243, distance: 0)
         #expect(world.regions == 3)
         #expect(world.cities == 4)
         #expect(world.total == 243)

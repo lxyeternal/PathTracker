@@ -149,6 +149,20 @@ struct WeekStory: Sendable, Identifiable {
         roads.isEmpty ? away.prefix(3).map { CLLocationCoordinate2D(latitude: $0.latitude, longitude: $0.longitude).onMap } : []
     }
 
+    /// What its map shows, told apart from any other: a road or a city more, and the picture kept of it is drawn again.
+    var looks: String {
+        var hash = StableHash()
+        for road in roads {
+            hash.mix(road.start)
+            hash.mix(road.distance)
+        }
+        for spot in spots {
+            hash.mix(spot.latitude)
+            hash.mix(spot.longitude)
+        }
+        return String(hash.value, radix: 36)
+    }
+
     /// "东京 · 京都".
     var cities: String? { away.isEmpty ? nil : away.prefix(3).map(\.name).joined(separator: " · ") }
 

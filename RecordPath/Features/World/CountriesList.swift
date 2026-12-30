@@ -5,7 +5,8 @@ struct FilterChips<Value: Hashable>: View {
     struct Option: Identifiable {
         let value: Value
         let title: String
-        let count: Int
+        /// Nil where a number would say nothing.
+        let count: Int?
         var id: Value { value }
     }
 
@@ -22,7 +23,7 @@ struct FilterChips<Value: Hashable>: View {
                     } label: {
                         HStack(spacing: 5) {
                             Text(verbatim: option.title).font(.subheadline.weight(.semibold))
-                            Text(verbatim: "\(option.count)").font(.caption.weight(.bold)).opacity(0.7).monospacedDigit()
+                            if let count = option.count { Text(verbatim: "\(count)").font(.caption.weight(.bold)).opacity(0.7).monospacedDigit() }
                         }
                         .padding(.horizontal, 14).padding(.vertical, 7)
                         // The same capsules as on the footprints page: the chosen one white.

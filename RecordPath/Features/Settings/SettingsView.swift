@@ -586,7 +586,7 @@ struct SettingsView: View {
         case .balanced: mode = String(localized: "均衡：移动时记录完整路线，静止时自动暂停定位。适合大多数人。", bundle: .appLanguage)
         case .precise: mode = String(localized: "精细：路线最贴合街道，耗电更多，适合徒步和骑行爱好者。", bundle: .appLanguage)
         }
-        let manual = String(localized: "也可以随时在“今天”页右上角手动记录一段。", bundle: .appLanguage)
+        let manual = String(localized: "也可以随时在“旅程”页点右上角的加号，手动记录一段。", bundle: .appLanguage)
         // Chinese sentences sit side by side; languages with spaces need one between them.
         let separator = mode.last.map { "。！？".contains($0) } == true ? "" : " "
         return mode + separator + manual
@@ -643,6 +643,12 @@ struct SettingsView: View {
         photoImportRun = 0
         DeletedPhotoVisits.clear()
         RestoredRecords.forget()
+        TripCards.forgetAll()
+        WorkoutCards.forgetAll()
+        Travelled.shared.forget()
+        RoadsHere.forgetAll()
+        WeeksView.forget()
+        PictureStore.removeAll()
         for key in ["echo.current", "echo.shownAt", "echo.seen"] { UserDefaults.standard.removeObject(forKey: key) }
         #if DEBUG
         UserDefaults.standard.removeObject(forKey: "debug.demoSteps")

@@ -12,6 +12,8 @@ struct RecordedDayCalendar: View {
     @Environment(\.modelContext) private var context
     @State private var month: Date
     @State private var recorded: Set<Date> = []
+    /// The month those days are in: for a moment after paging it's still the one before.
+    @State private var countedMonth: Date?
     /// The day tapped once, with its line showing under the calendar.
     @State private var focused: Date?
     /// The tapped day's line, with three places down to one: the longest that fits is shown.
@@ -68,9 +70,13 @@ struct RecordedDayCalendar: View {
         CalendarDiary.firstVisits(entries: summaries.stamps.passport, cities: summaries.stamps.cities, calendar: calendar)
     }
 
-    /// The tapped day, when it has something to show.
+    /// The tapped day, with its line to show. One without a record says so, and opens as well: a route can be put in there.
+    /// Not the one already open, which has just said it.
     private var glancing: Date? {
-        guard let focused, recorded.contains(focused), glance.contains(where: { !$0.isEmpty }) else { return nil }
+        guard let focused else { return nil }
+        if recorded.contains(focused) { return glance.contains(where: { !$0.isEmpty }) ? focused : nil }
+        guard countedMonth == month, calendar.isDate(focused, equalTo: month, toGranularity: .month),
+              !calendar.isDate(focused, inSameDayAs: selection) else { return nil }
         return focused
     }
 
@@ -161,6 +167,8 @@ struct RecordedDayCalendar: View {
     @ViewBuilder
     private func footer(trip: CalendarDiary.TripSpan?) -> some View {
         if let day = glancing {
+            let isRecorded = recorded.contains(day)
+            let lines = isRecorded ? glance : [String(localized: "没有记录", bundle: .appLanguage)]
             Button { open(day) } label: {
                 HStack(spacing: 10) {
                     VStack(alignment: .leading, spacing: 3) {
@@ -172,13 +180,13 @@ struct RecordedDayCalendar: View {
                         }
                         // Whole places dropped rather than a name cut in half.
                         ViewThatFits(in: .horizontal) {
-                            ForEach(Array(glance.enumerated()), id: \.offset) { index, line in
+                            ForEach(Array(lines.enumerated()), id: \.offset) { index, line in
                                 Text(line).lineLimit(1)
-                                    .fixedSize(horizontal: index < glance.count - 1, vertical: false)
+                                    .fixedSize(horizontal: index < lines.count - 1, vertical: false)
                             }
                         }
                         .font(.subheadline)
-                        .foregroundStyle(.primary)
+                        .foregroundStyle(isRecorded ? .primary : .secondary)
                     }
                     Spacer(minLength: 0)
                     Image(systemName: "chevron.forward")
@@ -212,7 +220,7 @@ struct RecordedDayCalendar: View {
         let isFuture = day > Date()
         let hasData = recorded.contains(day)
         return Button {
-            tap(day, hasData: hasData)
+            tap(day)
         } label: {
             VStack(spacing: 2) {
                 ZStack {
@@ -253,7 +261,7 @@ struct RecordedDayCalendar: View {
         .disabled(isFuture)
         .accessibilityLabel(day.formatted(Date.FormatStyle(date: .complete, time: .omitted, locale: appLocale)))
         .accessibilityValue(accessibilityValue(hasData: hasData, first: first, trip: trip))
-        .accessibilityHint(isFocused && hasData ? Text("打开这一天") : Text(verbatim: ""))
+        .accessibilityHint(isFocused ? Text("打开这一天") : Text(verbatim: ""))
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
@@ -271,9 +279,9 @@ struct RecordedDayCalendar: View {
         return parts.joined(separator: ", ")
     }
 
-    /// The first tap on a recorded day shows its line; a second one opens it.
-    private func tap(_ day: Date, hasData: Bool) {
-        if hasData, let focused, calendar.isDate(day, inSameDayAs: focused) {
+    /// The first tap on a day shows its line; a second one opens it.
+    private func tap(_ day: Date) {
+        if let focused, calendar.isDate(day, inSameDayAs: focused) {
             open(day)
         } else {
             withAnimation(Theme.quick) { focused = day }
@@ -323,6 +331,7 @@ struct RecordedDayCalendar: View {
             }
         }
         recorded = days
+        countedMonth = start
     }
 
     /// Every month with something in it, told from the whole history: worked out in the background.

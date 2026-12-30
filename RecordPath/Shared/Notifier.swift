@@ -139,17 +139,17 @@ final class Notifier {
 
     // MARK: Milestones and the weekly look back
 
-    /// Checks at most every half hour, from wherever the app happens to be running.
+    /// Postcards due and the week gone by: at most every half hour, from wherever the app happens to be running.
     func checkPeriodically() {
         guard Date().timeIntervalSince(lastCheck) > 30 * 60 else { return }
         lastCheck = Date()
-        checkMilestones()
         PostcardMail.deliverDue()
         Task { await scheduleWeeklySummaryIfDue() }
     }
 
-    func checkMilestones() {
-        let progress = currentMilestones()
+    /// Told each time they have been worked out again in the background. Reading every place and every track here
+    /// instead held up the first second of each opening.
+    func checkMilestones(_ progress: MilestoneProgress) {
         let reached = Set(progress.reached.map(\.id))
         let defaults = UserDefaults.standard
         guard let known = defaults.stringArray(forKey: Keys.knownMilestones).map(Set.init) else {
@@ -220,12 +220,6 @@ final class Notifier {
         default:
             return (String(localized: "\(stamp.value ?? "")，新年快乐", bundle: .appLanguage), String(localized: "这一年，从\(place)开始。", bundle: .appLanguage))
         }
-    }
-
-    func currentMilestones() -> MilestoneProgress {
-        let stays = (try? context.fetch(FetchDescriptor<Stay>())) ?? []
-        let chunks = (try? context.fetch(FetchDescriptor<TrackChunk>())) ?? []
-        return MilestoneProgress(stays: stays, movements: chunks.filter { $0.mode != .flying }.map { ($0.startDate, $0.distance) })
     }
 
     /// On Monday (or Tuesday, if the app didn't run on Monday), last week in one line.

@@ -111,7 +111,8 @@ struct LifeExtremes: Sendable {
 enum LifeFirsts {
     /// `country` is the person's own: going anywhere else is going abroad. The town of any home
     /// (`homes` are the ones set in Settings) is no city they came to for the first time.
-    static func find(stays: [Stay], home: HomeBase?, country: String?, homes: [Home] = []) -> (firsts: [LifeFirst], extremes: LifeExtremes) {
+    static func find(stays: [Stay], home: HomeBase?, country: String?, homes: [Home] = [],
+                     basics: PlaceBasics? = nil) -> (firsts: [LifeFirst], extremes: LifeExtremes) {
         let ordered = stays.sorted { $0.arrival < $1.arrival }
         var firsts: [LifeFirst] = []
         var extremes = LifeExtremes()
@@ -129,11 +130,11 @@ enum LifeFirsts {
         let homeCountry = country ?? home?.countryCode
         var countries = Set<String>(), cities = Set<String>()
         var wentAbroad = false
-        let cityNames = CityNames.canonical(for: stays)
+        let basics = basics ?? PlaceBasics(stays)
+        let cityNames = basics.cityNames, passingThrough = basics.passingThrough
         var homeCities = Set([home?.cityName(in: cityNames)].compactMap { $0 })
         for stay in ordered where stay.categoryRaw == "home" { if let city = CityNames.key(stay).flatMap({ cityNames[$0] }) { homeCities.insert(city) } }
         for home in homes { if let city = home.city { homeCities.insert(cityNames["\(home.countryCode ?? "")|\(city)"] ?? city) } }
-        let passingThrough = StampBook.passingThrough(stays)
         for stay in ordered {
             let counted = !passingThrough.contains(stay.persistentModelID)
             if counted, let code = stay.countryCode, countries.insert(code).inserted, code != homeCountry, homeCountry != nil {
@@ -282,7 +283,7 @@ struct TravellerPortrait: Sendable {
 
     init() {}
 
-    init(stays: [Stay], chunks: [TrackChunk], home: HomeBase?, now: Date = Date()) {
+    init(stays: [Stay], chunks: [TrackChunk], home: HomeBase?, now: Date = Date(), basics: PlaceBasics? = nil) {
         let calendar = Calendar.current
         let yearAgo = now.addingTimeInterval(-365 * 86_400)
         let ground = chunks.filter { $0.startDate >= yearAgo && $0.mode != .flying }
@@ -297,9 +298,9 @@ struct TravellerPortrait: Sendable {
             cycling = share { $0.mode == .cycling }
             riding = share { $0.mode == .automotive || $0.mode == .subway || $0.mode == .train || $0.mode == .boat }
         }
-        let passingThrough = StampBook.passingThrough(stays)
-        let year = stays.filter { $0.arrival >= yearAgo && !passingThrough.contains($0.persistentModelID) }
-        let cityNames = CityNames.canonical(for: stays)
+        let basics = basics ?? PlaceBasics(stays)
+        let cityNames = basics.cityNames
+        let year = stays.filter { $0.arrival >= yearAgo && !basics.passingThrough.contains($0.persistentModelID) }
         cities = Set(year.compactMap { CityNames.key($0).flatMap { cityNames[$0] } }).count
         countries = Set(year.compactMap(\.countryCode)).count
 
@@ -339,10 +340,10 @@ struct Echo: Identifiable, Sendable, Equatable {
 }
 
 enum Echoes {
-    static func find(stays: [Stay], home: HomeBase?, now: Date = Date()) -> [Echo] {
+    static func find(stays: [Stay], home: HomeBase?, now: Date = Date(), cityNames: [String: String]? = nil) -> [Echo] {
         var echoes: [Echo] = []
         let calendar = Calendar.current
-        let cityNames = CityNames.canonical(for: stays)
+        let cityNames = cityNames ?? CityNames.canonical(for: stays)
         func city(_ stay: Stay) -> String? { CityNames.key(stay).flatMap { cityNames[$0] } ?? stay.city }
 
         // Back in a city at the same time of year.

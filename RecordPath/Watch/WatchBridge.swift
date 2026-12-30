@@ -104,7 +104,7 @@ final class WatchBridge: NSObject {
                                 arrival: $0.arrival, departure: $0.departure)
         }
         snapshot.distance = chunks.reduce(0) { $0 + Self.distance(of: $1, from: start, to: end) }
-            + TrackPoint.distance(of: engine.pendingPoints.filter { $0.timestamp >= start && $0.timestamp < end })
+            + TrackPoint.distance(of: engine.livePoints.filter { $0.timestamp >= start && $0.timestamp < end })
         // Until Health is read again after midnight, `today` is still yesterday.
         snapshot.steps = Calendar.current.isDate(activity.today.day, inSameDayAs: now) ? activity.today.steps : 0
         snapshot.isEnabled = engine.isEnabled
@@ -126,7 +126,7 @@ final class WatchBridge: NSObject {
     }
 
     private func pendingStretch() -> (Date, Date, [TrackPoint]) {
-        let points = engine.pendingPoints
+        let points = engine.livePoints
         return (points.first?.timestamp ?? .distantPast, points.last?.timestamp ?? .distantPast, points)
     }
 

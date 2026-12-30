@@ -45,19 +45,11 @@ struct RoutePlace: Identifiable, Hashable {
 
     /// Every place there are visits in, the most lived-in first.
     static func all(from stays: [Stay], now: Date = .now, calendar: Calendar = .current) -> [RoutePlace] {
-        struct Draft { var level: Level; var name: String; var days: Set<Date> = []; var coordinates: [CLLocationCoordinate2D] = [] }
         var drafts: [String: Draft] = [:]
         let cityNames = CityNames.canonical(for: stays)
         for stay in stays {
             guard let code = stay.countryCode else { continue }
-            var days: [Date] = []
-            var day = calendar.startOfDay(for: stay.arrival)
-            let last = max(stay.departure ?? now, stay.arrival)
-            while day <= last, days.count < 3_660 {
-                days.append(day)
-                guard let next = calendar.date(byAdding: .day, value: 1, to: day) else { break }
-                day = next
-            }
+            let days = days(from: stay.arrival, to: stay.departure ?? now, calendar)
             var keys: [(String, Level, String)] = [("country|\(code)", .country, WorldInsights.countryName(code: code, fallback: stay.country))]
             if let province = Province.containing(countryCode: code, region: stay.region, city: stay.city) {
                 keys.append(("province|\(province.id)", .province, province.name))
@@ -72,9 +64,29 @@ struct RoutePlace: Identifiable, Hashable {
                 drafts[key] = draft
             }
         }
-        return drafts.map { key, draft in
+        return drafts.map { $1.place(id: $0, calendar) }.sorted { ($0.days, $1.name) > ($1.days, $0.name) }
+    }
+
+    /// One of them alone, from the places in it: the way into its roads from its own page.
+    static func one(_ level: Level, id: String, name: String, marks: [PlaceDigest], now: Date = .now, calendar: Calendar = .current) -> RoutePlace? {
+        guard !marks.isEmpty else { return nil }
+        var draft = Draft(level: level, name: name)
+        for mark in marks {
+            draft.days.formUnion(days(from: mark.arrival, to: mark.departure ?? now, calendar))
+            draft.coordinates.append(mark.coordinate)
+        }
+        return draft.place(id: id, calendar)
+    }
+
+    private struct Draft {
+        var level: Level
+        var name: String
+        var days: Set<Date> = []
+        var coordinates: [CLLocationCoordinate2D] = []
+
+        func place(id: String, _ calendar: Calendar) -> RoutePlace {
             var visits: [DateInterval] = []
-            for day in draft.days.sorted() {
+            for day in days.sorted() {
                 let end = calendar.date(byAdding: .day, value: 1, to: day) ?? day.addingTimeInterval(86_400)
                 if let last = visits.last, last.end >= day {
                     visits[visits.count - 1] = DateInterval(start: last.start, end: end)
@@ -82,9 +94,19 @@ struct RoutePlace: Identifiable, Hashable {
                     visits.append(DateInterval(start: day, end: end))
                 }
             }
-            return RoutePlace(level: draft.level, id: key, name: draft.name, visits: visits,
-                              box: AtlasBox(draft.coordinates, padding: reach(draft.level)))
+            return RoutePlace(level: level, id: id, name: name, visits: visits, box: AtlasBox(coordinates, padding: reach(level)))
         }
-        .sorted { ($0.days, $1.name) > ($1.days, $0.name) }
+    }
+
+    private static func days(from arrival: Date, to departure: Date, _ calendar: Calendar) -> [Date] {
+        var days: [Date] = []
+        var day = calendar.startOfDay(for: arrival)
+        let last = max(departure, arrival)
+        while day <= last, days.count < 3_660 {
+            days.append(day)
+            guard let next = calendar.date(byAdding: .day, value: 1, to: day) else { break }
+            day = next
+        }
+        return days
     }
 }

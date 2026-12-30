@@ -149,6 +149,116 @@ struct SmoothnessTests {
         let cities = await TripCards.cities(from: start, to: end, in: container)
         #expect(cities.map(\.name) == CityGlow.glows(for: Array(visits.prefix(3))).map(\.name))
         #expect(Set(cities.map(\.name)) == ["上海", "杭州"])
+        // Kept on disk and read back, a card names the same cities in the same spots.
+        let told = try JSONDecoder().decode(TripCards.Told.self, from: JSONEncoder().encode(TripCards.Told(.init(cities: cities, photoCount: 12))))
+        #expect(told.content.photoCount == 12)
+        #expect(told.content.cities.map(\.name) == cities.map(\.name))
+        #expect(told.content.cities.map(\.center.latitude) == cities.map(\.center.latitude))
+        #expect(told.content.cities.map(\.days) == cities.map(\.days))
+    }
+
+    // MARK: What the pages open with
+
+    private func folder() throws -> URL {
+        let folder = URL.temporaryDirectory.appending(path: "kept-\(UUID().uuidString)", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        return folder
+    }
+
+    @Test func whatAPageSaidLastTimeComesBack() async throws {
+        let folder = try folder(), file = folder.appending(path: "said.json")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        func kept() -> KeptFile<[String: Double]> { KeptFile("said.json", empty: [:], in: folder) }
+        let first = kept()
+        #expect(first.value.isEmpty)
+        first.value["world"] = 1_203
+        first.value["china"] = 1_150
+        // Written once, a moment later.
+        for _ in 0..<100 where !FileManager.default.fileExists(atPath: file.path) { try await Task.sleep(for: .milliseconds(100)) }
+        #expect(kept().value == ["world": 1_203, "china": 1_150])
+        first.remove()
+        #expect(first.value.isEmpty && !FileManager.default.fileExists(atPath: file.path))
+        // A file cut short is no reason to stop: the page starts from nothing.
+        try Data("{\"world\":".utf8).write(to: file)
+        #expect(kept().value.isEmpty)
+    }
+
+    @Test func workoutFactsNoticeACorrectedTrack() throws {
+        let container = try container(), context = container.mainContext
+        let run = UUID(), ride = UUID()
+        for (hours, id) in [(0.0, run), (1, run), (5, ride)] {
+            let track = chunk(hours)
+            track.tripID = id
+            context.insert(track)
+        }
+        context.insert(chunk(9))
+        try context.save()
+        let facts = WorkoutCards.facts(in: ModelContext(container))
+        #expect(Set(facts.keys) == [run, ride])
+        let whole = TrackPoint.distance(of: chunk(0).points)
+        #expect(abs((facts[run]?.distance ?? 0) - 2 * whole) < 0.01)
+        #expect(facts[run]?.mark != facts[ride]?.mark && facts[ride]?.mark.isEmpty == false)
+
+        let id: UUID? = ride
+        let track = try #require(try context.fetch(FetchDescriptor<TrackChunk>(predicate: #Predicate { $0.tripID == id })).first)
+        track.take(chunk(5, length: 12).points)
+        try context.save()
+        let after = WorkoutCards.facts(in: ModelContext(container))
+        #expect(after[ride]?.mark != facts[ride]?.mark && after[run] == facts[run])
+    }
+
+    @Test func oldPicturesMakeRoomForNewOnes() throws {
+        let folder = try folder()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        for (index, name) in ["old", "newer", "newest"].enumerated() {
+            for kind in ["jpg", "json"] {
+                let file = folder.appending(path: "\(name).\(kind)")
+                try Data(count: kind == "jpg" ? 1_000 : 10).write(to: file)
+                try FileManager.default.setAttributes([.modificationDate: start.addingTimeInterval(Double(index) * 60)], ofItemAtPath: file.path)
+            }
+        }
+        PictureStore.trim(to: 10_000, in: folder)
+        #expect(try FileManager.default.contentsOfDirectory(atPath: folder.path).count == 6)
+        PictureStore.trim(to: 2_100, in: folder)
+        #expect(try FileManager.default.contentsOfDirectory(atPath: folder.path).sorted() == ["newer.jpg", "newer.json", "newest.jpg", "newest.json"])
+    }
+
+    @Test func photosAreReadNoLargerThanShown() throws {
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        let photo = UIGraphicsImageRenderer(size: CGSize(width: 1_200, height: 800), format: format).image { $0.fill(CGRect(x: 0, y: 0, width: 600, height: 800)) }
+        let data = try #require(photo.jpegData(compressionQuality: 0.8))
+        let fitted = try #require(ImageDecoder.thumbnail(data, pixels: 300, fillsSquare: false))
+        #expect(fitted.size == CGSize(width: 300, height: 200))
+        // To fill a square, the shorter side is the one that has to reach.
+        let filled = try #require(ImageDecoder.thumbnail(data, pixels: 300, fillsSquare: true))
+        #expect(filled.size == CGSize(width: 450, height: 300))
+        #expect(ImageDecoder.thumbnail(Data("no picture".utf8), pixels: 300, fillsSquare: true) == nil)
+    }
+
+    @Test func hardWorkIsNotRepeatedAtOnce() {
+        // Three seconds of work wait twelve since the last; an instant's work doesn't wait, and nothing waits for ever.
+        #expect(PlaceSummaries.delay(active: true, sinceLast: 2, took: 3) == 10)
+        #expect(PlaceSummaries.delay(active: true, sinceLast: 60, took: 3) == 1.5)
+        #expect(PlaceSummaries.delay(active: true, sinceLast: 0, took: 0.1) == 1.5)
+        #expect(PlaceSummaries.delay(active: true, sinceLast: 0, took: 90) == 20)
+    }
+
+    /// The city names and stopovers are worked out once and handed round: every count comes out as it did on its own.
+    @Test func sharedBasicsChangeNoCount() {
+        let blip = stay(3.5, latitude: 22.5, city: "香港", code: "HK")
+        blip.departure = blip.arrival.addingTimeInterval(600)
+        let stays = [stay(9, latitude: 35.7, city: "东京", code: "JP"), stay(8.9, latitude: 35.68, city: "东京都", code: "JP"),
+                     stay(8.8, latitude: 35.6, city: "东京", code: "JP"), stay(4, latitude: 30.25, city: "杭州"), blip, stay(1, city: "上海市"), stay(0)]
+        let basics = PlaceBasics(stays)
+        #expect(basics.passingThrough == [blip.persistentModelID])
+        let world = WorldInsights(stays: stays), shared = WorldInsights(stays: stays, basics: basics)
+        #expect(world.countries.map(\.code) == shared.countries.map(\.code) && world.cityCount == shared.cityCount && world.trackedDays == shared.trackedDays)
+        #expect(LightUpInsights(stays: stays).countries == LightUpInsights(stays: stays, basics: basics).countries)
+        #expect(StampBook(stays: stays, nationality: "CN").cities.count == StampBook(stays: stays, nationality: "CN", basics: basics).cities.count)
+        #expect(MilestoneProgress(stays: stays, movements: []).reached.map(\.id) == MilestoneProgress(stays: stays, movements: [], basics: basics).reached.map(\.id))
+        #expect(LifeFirsts.find(stays: stays, home: nil, country: "CN").firsts.map(\.title)
+            == LifeFirsts.find(stays: stays, home: nil, country: "CN", basics: basics).firsts.map(\.title))
     }
 }
 

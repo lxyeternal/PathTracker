@@ -41,13 +41,38 @@ final class PlaceSummaries {
     /// Goes up every time the summaries are worked out again, for screens that derive from them.
     private(set) var revision = 0
 
+    /// False for the first moment after opening, while there's nothing here yet to show, which is not the same as nothing recorded.
+    var isTold: Bool { revision > 0 }
+
+    /// The figures at the head of the statistics page.
+    struct Lifetime: Codable, Equatable, Sendable {
+        var firstDay: Date?
+        var countries = 0, cities = 0, days = 0, visits = 0
+    }
+
+    /// As they were last time, until the places have been read: a row of noughts for a moment says it's all gone.
+    var lifetime: Lifetime {
+        isTold ? Lifetime(firstDay: world.firstDay, countries: world.countries.count, cities: world.cityCount, days: world.trackedDays, visits: stays.count)
+            : lifetimeKept.value
+    }
+    @ObservationIgnored private let lifetimeKept = KeptFile<Lifetime>("lifetime.json", empty: Lifetime())
+
+    /// Returns once there is something here: for work at launch that can wait, and would only take the store from the places.
+    func untilTold() async {
+        while !isTold, !Task.isCancelled { try? await Task.sleep(for: .milliseconds(100)) }
+    }
+
     /// Told whenever the stamps have been worked out again, to notice new ones.
     @ObservationIgnored var onStamps: ((StampBook) -> Void)?
+    /// The same for the milestones, which take in the tracks as well.
+    @ObservationIgnored var onMilestones: ((MilestoneProgress) -> Void)?
     @ObservationIgnored private var context: ModelContext?
     @ObservationIgnored private var pending: Task<Void, Never>?
     @ObservationIgnored private var observer: NSObjectProtocol?
     @ObservationIgnored private var activeObserver: NSObjectProtocol?
     @ObservationIgnored private var lastRefresh = Date.distantPast
+    /// How long the last one worked, in seconds.
+    @ObservationIgnored private var lastTook: TimeInterval = 0
     /// With nobody looking, the summaries only feed notifications (a new city, a milestone),
     /// which can wait a few minutes. Recording saves every few minutes all day, and working
     /// out every place and every track each time was most of what the app did in the background.
@@ -91,7 +116,7 @@ final class PlaceSummaries {
     /// Asks for a refresh soon; asking again before it runs changes nothing.
     func setNeedsRefresh() {
         guard pending == nil else { return }
-        let wait = Self.delay(active: UIApplication.shared.applicationState == .active, sinceLast: Date().timeIntervalSince(lastRefresh))
+        let wait = Self.delay(active: UIApplication.shared.applicationState == .active, sinceLast: Date().timeIntervalSince(lastRefresh), took: lastTook)
         pending = Task { [weak self] in
             try? await Task.sleep(for: .seconds(wait))
             guard !Task.isCancelled else { return }
@@ -100,10 +125,23 @@ final class PlaceSummaries {
         }
     }
 
-    /// How long a refresh waits: a moment while the app is in front, and in the background
-    /// long enough that there's at most one every few minutes.
-    nonisolated static func delay(active: Bool, sinceLast: TimeInterval) -> TimeInterval {
-        active ? 1.5 : max(1.5, backgroundInterval - sinceLast)
+    /// The app has come to the front, where anything may have changed while it was away. At launch that's a moment after
+    /// everything has been asked for already, and asking again only had it all worked out twice.
+    func cameToFront() {
+        if Date().timeIntervalSince(lastRefresh) > 10 { setNeedsRefresh() }
+    }
+
+    /// iCloud has brought something in: places from another device are taken in as they come, not at the next opening.
+    func cloudBroughtSomething() {
+        guard isTold, let there = try? context?.fetchCount(FetchDescriptor<Stay>()), there != stays.count else { return }
+        setNeedsRefresh()
+    }
+
+    /// How long a refresh waits: a moment while the app is in front, longer when the last one was hard work and only just
+    /// done (a photo import being named saves every few seconds), and in the background long enough that there's at most
+    /// one every few minutes.
+    nonisolated static func delay(active: Bool, sinceLast: TimeInterval, took: TimeInterval = 0) -> TimeInterval {
+        active ? max(1.5, min(20, took * 4) - sinceLast) : max(1.5, backgroundInterval - sinceLast)
     }
 
     @ObservationIgnored private var isRefreshing = false
@@ -135,59 +173,70 @@ final class PlaceSummaries {
         let container = context.container, shown = shown, travelled = travelled
         Task {
             let started = Date()
-            let result = await Task.detached(priority: .userInitiated) { Computed(container: container, shown: shown, travelled: travelled) }.value
-            defer {
-                isRefreshing = false
-                if needsAnother {
-                    needsAnother = false
-                    setNeedsRefresh()
-                }
+            // The pages wait for the places alone. What takes in the tracks as well comes after them.
+            let read = await Task.detached(priority: .userInitiated) { Reading(container: container, shown: shown) }.value
+            show(read, started: started)
+            let made = await Task.detached(priority: travelled == nil ? .userInitiated : .utility) { read.travelled(known: travelled) }.value
+            if let told = made.told {
+                milestones = told.milestones
+                portrait = told.portrait
+                onMilestones?(told.milestones)
             }
-            if let made = result.travelled {
-                milestones = made.milestones
-                portrait = made.portrait
+            self.travelled = made.print
+            isRefreshing = false
+            lastTook = Date().timeIntervalSince(started)
+            // Thousands of places are let go of away from the main thread too.
+            Task.detached(priority: .utility) { withExtendedLifetime(read) {} }
+            if needsAnother {
+                needsAnother = false
+                setNeedsRefresh()
             }
-            self.travelled = result.travelledPrint
-            // Something left the page meanwhile (a place deleted): what's shown isn't what
-            // was compared against any more, and the next refresh, already asked for, sees to it.
-            guard let places = result.places else {
-                if mustSwap { (self.shown, mustSwap) = (nil, false) }
-                return
-            }
-            let mainStarted = Date()
-            // A place deleted while this was worked out still gets an object from `model(for:)`,
-            // one with nothing behind it; only places that are still there are kept.
-            let alive = (try? context.fetchIdentifiers(FetchDescriptor<Stay>())).map(Set.init)
-            func isThere(_ id: PersistentIdentifier) -> Bool { alive?.contains(id) ?? true }
-            let there = places.marks.compactMap { mark in
-                isThere(mark.id) ? (context.model(for: mark.id) as? Stay).map { (stay: $0, mark: mark) } : nil
-            }
-            stays = there.map(\.stay)
-            marks = there.map(\.mark)
-            var rehomed = places.world.rehomed(in: context)
-            rehomed.landmarks.removeAll { !isThere($0.persistentModelID) }
-            rehomed.frequentPlaces.removeAll { !isThere($0.representative.persistentModelID) }
-            world = rehomed
-            lightUp = places.lightUp
-            stamps = places.stamps
-            onStamps?(places.stamps)
-            dots = places.dots
-            legs = places.legs
-            foundTrips = places.foundTrips
-            home = places.home
-            firsts = places.firsts
-            extremes = places.extremes
-            echoes = places.echoes
-            unnamed = places.unnamed
-            self.shown = mustSwap ? nil : result.placesPrint
-            mustSwap = false
-            revision += 1
-            #if DEBUG
-            Diagnostics.record("summaries background=\(Int(mainStarted.timeIntervalSince(started) * 1000))ms main=\(Int(Date().timeIntervalSince(mainStarted) * 1000))ms")
-            #endif
-            let ms = Int(Date().timeIntervalSince(started) * 1000)
-            if ms > 1500 { Diagnostics.record("summaries stays=\(places.marks.count) took=\(ms)ms") }
         }
+    }
+
+    /// Swaps in what was worked out from the places, if anything.
+    private func show(_ read: Reading, started: Date) {
+        guard let context else { return }
+        // Something left the page meanwhile (a place deleted): what's shown isn't what
+        // was compared against any more, and the next refresh, already asked for, sees to it.
+        guard let places = read.places else {
+            if mustSwap { (shown, mustSwap) = (nil, false) }
+            return
+        }
+        let mainStarted = Date()
+        // A place deleted while this was worked out still gets an object from `model(for:)`,
+        // one with nothing behind it; only places that are still there are kept.
+        let alive = (try? context.fetchIdentifiers(FetchDescriptor<Stay>())).map(Set.init)
+        func isThere(_ id: PersistentIdentifier) -> Bool { alive?.contains(id) ?? true }
+        let there = places.marks.compactMap { mark in
+            isThere(mark.id) ? (context.model(for: mark.id) as? Stay).map { (stay: $0, mark: mark) } : nil
+        }
+        stays = there.map(\.stay)
+        marks = there.map(\.mark)
+        var rehomed = places.world.rehomed(in: context)
+        rehomed.landmarks.removeAll { !isThere($0.persistentModelID) }
+        rehomed.frequentPlaces.removeAll { !isThere($0.representative.persistentModelID) }
+        world = rehomed
+        lightUp = places.lightUp
+        stamps = places.stamps
+        onStamps?(places.stamps)
+        dots = places.dots
+        legs = places.legs
+        foundTrips = places.foundTrips
+        home = places.home
+        firsts = places.firsts
+        extremes = places.extremes
+        echoes = places.echoes
+        unnamed = places.unnamed
+        shown = mustSwap ? nil : read.print
+        mustSwap = false
+        revision += 1
+        lifetimeKept.value = lifetime
+        #if DEBUG
+        Diagnostics.record("summaries background=\(Int(mainStarted.timeIntervalSince(started) * 1000))ms main=\(Int(Date().timeIntervalSince(mainStarted) * 1000))ms")
+        #endif
+        let ms = Int(Date().timeIntervalSince(started) * 1000)
+        if ms > 1500 { Diagnostics.record("summaries stays=\(places.marks.count) took=\(ms)ms") }
     }
 
     /// The stays whose marks pass, newest first.
@@ -251,11 +300,12 @@ final class PlaceSummaries {
         world.landmarks.removeAll { ids.contains($0.persistentModelID) }
         world.frequentPlaces.removeAll { ids.contains($0.representative.persistentModelID) }
         dots.removeAll { ids.contains($0.id) }
+        if stays.isEmpty { lifetimeKept.remove() }
         setNeedsRefresh()
     }
 
-    /// The background half: its own context, its own copies of the places.
-    private struct Computed: @unchecked Sendable {
+    /// The background half: its own context, its own copies of the places. One step at a time, never two at once.
+    private final class Reading: @unchecked Sendable {
         /// Everything told from the places alone.
         struct Places {
             var marks: [PlaceDigest]
@@ -272,54 +322,56 @@ final class PlaceSummaries {
             var unnamed: Int
         }
 
-        let placesPrint: UInt64
-        let travelledPrint: UInt64
+        /// What the places were worked out from.
+        let print: UInt64
         /// Nil when the places are as they were.
-        var places: Places?
-        /// What takes in the tracks as well; nil when neither has changed.
-        var travelled: (milestones: MilestoneProgress, portrait: TravellerPortrait)?
+        private(set) var places: Places?
+        private let context: ModelContext
+        private let stays: [Stay]
+        private lazy var basics = PlaceBasics(stays)
+        private lazy var home = HomeBase.find(in: stays)
 
-        init(container: ModelContainer, shown: UInt64?, travelled known: UInt64?) {
-            let context = ModelContext(container)
-            let all = (try? context.fetch(FetchDescriptor<Stay>(sortBy: [SortDescriptor(\.arrival, order: .reverse)]))) ?? []
+        init(container: ModelContainer, shown: UInt64?) {
+            context = ModelContext(container)
+            stays = (try? context.fetch(FetchDescriptor<Stay>(sortBy: [SortDescriptor(\.arrival, order: .reverse)]))) ?? []
+            print = PlaceSummaries.print(of: stays)
+            if print != shown { places = told() }
+        }
+
+        private func told() -> Places {
+            let homes = Homes.stored
+            let stamps = StampBook(stays: stays, basics: basics)
+            let life = LifeFirsts.find(stays: stays, home: home, country: stamps.home, homes: homes, basics: basics)
+            let pending = TagState.pending.rawValue
+            let marks = stays.map { PlaceDigest($0, cityNames: basics.cityNames) }
+            let visits = zip(stays, marks).map { stay, mark in
+                TripFinder.Visit(arrival: mark.arrival, departure: mark.departure ?? mark.arrival, latitude: mark.latitude,
+                                 longitude: mark.longitude, city: mark.city ?? stay.city, countryCode: mark.countryCode)
+            }
+            return Places(
+                marks: marks,
+                world: WorldInsights(stays: stays, basics: basics),
+                lightUp: LightUpInsights(stays: stays, basics: basics),
+                stamps: stamps,
+                dots: MapDot.dots(for: stays),
+                legs: LongLeg.find(zip(marks, visits).filter { !basics.passingThrough.contains($0.0.id) }.map(\.1)),
+                foundTrips: TripFinder.find(visits, homes: HomeArea.all(marked: stays, set: homes)),
+                home: home, firsts: life.0, extremes: life.1,
+                echoes: Echoes.find(stays: stays, home: home, cityNames: basics.cityNames),
+                unnamed: stays.count { $0.tagStateRaw == pending })
+        }
+
+        /// What takes in the tracks as well; `told` is nil when neither they nor the places have changed.
+        func travelled(known: UInt64?) -> (print: UInt64, told: (milestones: MilestoneProgress, portrait: TravellerPortrait)?) {
             var tracks = FetchDescriptor<TrackChunk>()
             tracks.propertiesToFetch = [\.startDate, \.endDate, \.distance, \.pointCount, \.modeRaw]
             let chunks = (try? context.fetch(tracks)) ?? []
-
-            let print = PlaceSummaries.print(of: all)
-            placesPrint = print
             var seen = RouteAtlas.Seen()
             for chunk in chunks { seen.add(chunk) }
-            travelledPrint = print ^ (seen.sum &* 31)
-            guard print != shown || travelledPrint != known else { return }
-
-            let homes = Homes.stored
-            let home = HomeBase.find(in: all)
-            travelled = (MilestoneProgress(stays: all, movements: chunks.filter { $0.mode != .flying }.map { ($0.startDate, $0.distance) }),
-                         TravellerPortrait(stays: all, chunks: chunks, home: home))
-            guard print != shown else { return }
-
-            let cityNames = CityNames.canonical(for: all)
-            let stamps = StampBook(stays: all)
-            let life = LifeFirsts.find(stays: all, home: home, country: stamps.home, homes: homes)
-            let pending = TagState.pending.rawValue
-            let visits = all.map {
-                TripFinder.Visit(arrival: $0.arrival, departure: $0.departure ?? $0.arrival, latitude: $0.latitude,
-                                 longitude: $0.longitude, city: CityNames.key($0).flatMap { cityNames[$0] } ?? $0.city,
-                                 countryCode: $0.countryCode)
-            }
-            let passingThrough = StampBook.passingThrough(all)
-            places = Places(
-                marks: all.map { PlaceDigest($0, cityNames: cityNames) },
-                world: WorldInsights(stays: all),
-                lightUp: LightUpInsights(stays: all),
-                stamps: stamps,
-                dots: MapDot.dots(for: all),
-                legs: LongLeg.find(zip(all, visits).filter { !passingThrough.contains($0.0.persistentModelID) }.map(\.1)),
-                foundTrips: TripFinder.find(visits, homes: HomeArea.all(marked: all, set: homes)),
-                home: home, firsts: life.0, extremes: life.1,
-                echoes: Echoes.find(stays: all, home: home),
-                unnamed: all.count { $0.tagStateRaw == pending })
+            let now = print ^ (seen.sum &* 31)
+            guard now != known else { return (now, nil) }
+            return (now, (MilestoneProgress(stays: stays, movements: chunks.filter { $0.mode != .flying }.map { ($0.startDate, $0.distance) }, basics: basics),
+                          TravellerPortrait(stays: stays, chunks: chunks, home: home, basics: basics)))
         }
     }
 

@@ -32,7 +32,7 @@ struct RecordPathApp: App {
                 services.tagger.enqueue()
                 services.liveRecording.refreshNow()
                 services.notifier.checkPeriodically()
-                PlaceSummaries.shared.setNeedsRefresh()
+                PlaceSummaries.shared.cameToFront()
                 Task {
                     await services.activity.refreshToday()
                     await services.notifier.refreshAuthorization()
@@ -88,8 +88,8 @@ final class AppServices {
             notifier.placeTagged(stay)
             notifier.checkPeriodically()
         }
-        tagger.onPhotosTagged = { [notifier] in notifier.checkMilestones() }
         PlaceSummaries.shared.onStamps = { [notifier] book in notifier.checkStamps(book) }
+        PlaceSummaries.shared.onMilestones = { [notifier] progress in notifier.checkMilestones(progress) }
         #if DEBUG
         // Launched with -stressData on an empty store: thousands of places, for checking long lists.
         // -demoData does the same with the sample days alone, for screenshots.

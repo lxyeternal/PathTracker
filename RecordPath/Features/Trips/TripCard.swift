@@ -12,11 +12,9 @@ struct TripCard: View {
     @State private var content: TripCards.Content?
     @State private var map: MapBackdrop?
 
-    private let height: CGFloat = 150
-
     var body: some View {
         let shown = shown, cities = shown.cities, photos = shown.photos, photoCount = shown.photoCount
-        let map = map ?? PictureStore.ready(pictureKey(cities))
+        let map = map ?? PictureStore.ready(TripCards.pictureKey(TripCards.key(trip), cities: cities, dark: colorScheme == .dark))
         VStack(spacing: 0) {
             GeometryReader { geo in
                 ZStack(alignment: .topLeading) {
@@ -30,7 +28,7 @@ struct TripCard: View {
                     }
                 }
             }
-            .frame(height: height)
+            .frame(height: TripCards.mapHeight)
             .clipped()
 
             // Two lines, both sides used: the name and its cities on the left, how long and
@@ -119,39 +117,28 @@ struct TripCard: View {
     /// back to is whole in its first frame.
     private var shown: TripCards.Content { content ?? TripCards.ready(TripCards.key(trip)) ?? .init() }
 
-    private func pictureKey(_ cities: [CityGlow]) -> String {
-        // The pins are drawn in the cities' order, which changes as places are added or renamed.
-        let places = cities.prefix(4).map { "\($0.center.latitude),\($0.center.longitude)" }.joined(separator: ";")
-        return "\(TripCards.key(trip))-\(colorScheme == .dark)-\(Int(Self.size.width))-\(appLocale.identifier)-\(places)"
-    }
-
-    private static var size: CGSize { CGSize(width: UIScreen.main.bounds.width - 32, height: 150) }
-
+    /// Shows what was known last time with its map, then looks each part up again.
     private func load() async {
-        let key = TripCards.key(trip), posted = (trip.photos ?? []).count
+        let key = TripCards.key(trip), start = trip.startDate, end = trip.endDate ?? Date(), interval = trip.interval
+        let posted = (trip.photos ?? []).count
         var next = shown
         next.photoCount = max(next.photoCount, posted)
-        if TripCards.isCurrent(key) {
-            content = next
-        } else {
-            next.cities = await TripCards.cities(from: trip.startDate, to: trip.endDate ?? Date(), in: context.container)
+        content = next
+        await showMap(key, of: next.cities)
+        if !TripCards.isCurrent(key) {
+            let cities = await TripCards.cities(from: start, to: end, in: context.container)
             guard !Task.isCancelled else { return }
-            content = next
-        }
-
-        let picture = pictureKey(next.cities), pins = Array(next.cities.prefix(4).map(\.center)), dark = colorScheme == .dark
-        if let ready = PictureStore.ready(picture) {
-            map = ready
-        } else if let region = Self.region(around: pins) {
-            let drawn = await PictureStore.picture(picture) {
-                await MapBackdrop.render(region: region, size: Self.size, pins: pins, dark: dark)
+            let before = TripCards.Told(next)
+            next.cities = cities
+            if TripCards.Told(next) != before {
+                content = next
+                await showMap(key, of: cities)
             }
-            guard !Task.isCancelled else { return }
-            if let drawn { withAnimation(Theme.quick) { map = drawn } }
         }
+        guard !Task.isCancelled else { return }
 
         // The library is asked again each time: photos are taken and deleted outside the app.
-        let found = await TripCards.photos(in: trip.interval)
+        let found = await TripCards.photos(in: interval)
         guard !Task.isCancelled else { return }
         next.photoCount = max(posted, found.count)
         let changed = next.photos.map(\.localIdentifier) != found.picked.map(\.localIdentifier)
@@ -160,26 +147,13 @@ struct TripCard: View {
         if changed || content?.photoCount != next.photoCount { withAnimation(Theme.quick) { content = next } }
     }
 
-    /// The cities with room around them; the right side is kept clear for the photos.
-    private static func region(around coordinates: [CLLocationCoordinate2D]) -> MKCoordinateRegion? {
-        let lats = coordinates.map(\.latitude)
-        guard let minLat = lats.min(), let maxLat = lats.max() else { return nil }
-        // Longitudes wrap: San Francisco and Shanghai are closest across the Pacific.
-        let lons = coordinates.map(\.longitude).sorted()
-        var widest = lons[0] + 360 - lons[lons.count - 1], west = lons[0]
-        for (a, b) in zip(lons, lons.dropFirst()) where b - a > widest {
-            widest = b - a
-            west = b
+    private func showMap(_ key: String, of cities: [CityGlow]) async {
+        let dark = colorScheme == .dark
+        if let ready = PictureStore.ready(TripCards.pictureKey(key, cities: cities, dark: dark)) {
+            map = ready
+        } else if let drawn = await TripCards.picture(key, cities: cities, dark: dark), !Task.isCancelled {
+            withAnimation(Theme.quick) { map = drawn }
         }
-        let covered = 360 - widest
-        let lonSpan = max(covered * (covered > 60 ? 1.6 : 2.0), 0.35)
-        let latSpan = max((maxLat - minLat) * 2.4, lonSpan * 0.45)
-        // Shifted right and down so the date badge in the top left covers nothing.
-        var centerLon = west + covered / 2 - lonSpan * 0.1
-        if centerLon > 180 { centerLon -= 360 }
-        return MKCoordinateRegion(center: CLLocationCoordinate2D(latitude: (minLat + maxLat) / 2 + latSpan * 0.06,
-                                                                 longitude: centerLon),
-                                  span: MKCoordinateSpan(latitudeDelta: min(latSpan, 120), longitudeDelta: min(lonSpan, 300)))
     }
 }
 

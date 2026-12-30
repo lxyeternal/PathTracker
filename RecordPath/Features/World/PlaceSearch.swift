@@ -69,6 +69,24 @@ struct PlaceSearchResults: View {
         countries.filter { $0.name.localizedStandardContains(query) || $0.code.localizedStandardContains(query) }
     }
 
+    /// Provinces and cities been to, each opening its own page: where its roads are, and every visit.
+    private var matchingProvinces: [(province: Province, days: Int)] {
+        let visits = PlaceSummaries.shared.lightUp.provinces
+        return Province.all.compactMap { province in
+            guard let visit = visits[province.id], province.matches(search: query) else { return nil }
+            return (province, visit.days.count)
+        }
+        .sorted { $0.days > $1.days }
+    }
+
+    private var matchingCities: [CitySummary] {
+        // Beijing is found once, as the province it is.
+        let whole = Set(Province.all.filter { ChinaCities.whole.contains($0.id) }.map(\.name))
+        return PlaceSummaries.shared.world.cities.filter { city in
+            city.name.localizedStandardContains(query) && !(ExploreProgress.chinaCodes.contains(city.countryCode) && whole.contains(city.name))
+        }
+    }
+
     /// The places found, and what for. Going through every place takes long enough to hold up
     /// the keyboard, so it is done in the background while the last answer stays on screen.
     @State private var found: (query: String, places: [PlaceVisits])?
@@ -97,9 +115,9 @@ struct PlaceSearchResults: View {
 
     var body: some View {
         let places = found?.places ?? []
-        let countries = matchingCountries
+        let countries = matchingCountries, provinces = matchingProvinces, cities = matchingCities
         VStack(alignment: .leading, spacing: 10) {
-            if let found, found.query == query, places.isEmpty && countries.isEmpty {
+            if let found, found.query == query, places.isEmpty, countries.isEmpty, provinces.isEmpty, cities.isEmpty {
                 ContentUnavailableView.search(text: query)
                     .padding(.top, 40)
             }
@@ -107,17 +125,28 @@ struct PlaceSearchResults: View {
                 SectionHeader(title: "国家和地区")
                 VStack(spacing: 0) {
                     ForEach(countries) { country in
-                        NavigationLink(value: country) {
-                            HStack(spacing: 14) {
-                                Text(country.flag).font(.system(size: 30))
-                                Text(country.name).font(.body.weight(.semibold))
-                                Spacer()
-                                Text("\(country.days.count) 天").foregroundStyle(.secondary)
-                                Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(.tertiary)
-                            }
-                            .padding(.horizontal, 16)
-                            .padding(.vertical, 10)
-                            .contentShape(.rect)
+                        NavigationLink(value: country) { row(country.flag, country.name, days: country.days.count) }.buttonStyle(.plain)
+                    }
+                }
+                .padding(.vertical, 6)
+                .background(.background.secondary, in: .card)
+            }
+            if !provinces.isEmpty {
+                SectionHeader(title: "省份")
+                VStack(spacing: 0) {
+                    ForEach(provinces, id: \.province.id) { found in
+                        NavigationLink(value: found.province) { row(nil, found.province.name, days: found.days) }.buttonStyle(.plain)
+                    }
+                }
+                .padding(.vertical, 6)
+                .background(.background.secondary, in: .card)
+            }
+            if !cities.isEmpty {
+                SectionHeader(title: "城市")
+                VStack(spacing: 0) {
+                    ForEach(cities) { city in
+                        NavigationLink(value: CityRoute(key: city.key, name: city.name)) {
+                            row(.flag(for: city.countryCode), city.name, days: city.days)
                         }
                         .buttonStyle(.plain)
                     }
@@ -139,6 +168,19 @@ struct PlaceSearchResults: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .task(id: query) { await search() }
+    }
+
+    private func row(_ flag: String?, _ name: String, days: Int) -> some View {
+        HStack(spacing: 14) {
+            if let flag { Text(verbatim: flag).font(.system(size: 30)) }
+            Text(verbatim: name).font(.body.weight(.semibold)).lineLimit(1)
+            Spacer()
+            Text("\(days) 天").foregroundStyle(.secondary)
+            Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(.tertiary)
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, flag == nil ? 14 : 10)
+        .contentShape(.rect)
     }
 }
 

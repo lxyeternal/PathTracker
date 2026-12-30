@@ -19,7 +19,7 @@ struct WidgetSnapshot: Codable, Equatable {
     var countryTotal = 243
     var chinaProvinces = 0
     var chinaCities = 0
-    var chinaCityTotal = 361
+    var chinaCityTotal = 391
     /// Everything travelled, in metres.
     var distance = 0.0
     /// The part of it on the ground in China.

@@ -46,8 +46,7 @@ enum TripAlbum {
         let names = names ?? CityNames.canonical(for: stays)
         var seen = Set<String>()
         return stays.sorted { $0.arrival < $1.arrival }.compactMap { stay -> String? in
-            guard let city = stay.city else { return nil }
-            let name = CityNames.key(stay).flatMap { names[$0] } ?? city
+            guard let name = CityNames.key(stay).flatMap({ names[$0] }) ?? stay.city else { return nil }
             return seen.insert(name).inserted ? name : nil
         }
     }

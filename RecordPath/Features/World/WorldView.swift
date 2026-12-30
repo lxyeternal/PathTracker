@@ -13,15 +13,14 @@ struct WorldView: View {
     /// Only people from China get the switch to China; for everyone else the page is the world.
     private var showsChina: Bool { ExploreProgress.showsChina(home: summaries.stamps.home) }
     private var shownScope: ExploreProgress.Scope { showsChina ? scope : .world }
-    @State private var travelled: [ExploreProgress.Scope: Double] = [:]
     private var progress: ExploreProgress {
         let total = Continent.all.reduce(0) { $0 + $1.regions.count }
         if let year = lookBack, let world = yearly[year], let end = Self.end(of: year) {
             return ExploreProgress(scope: shownScope, world: world, provinces: summaries.stamps.provinces.count { $0.date < end },
-                                   countryTotal: total, distance: yearlyTravelled[year]?[shownScope] ?? 0)
+                                   chinaCities: summaries.lightUp.chinaCities(by: end), countryTotal: total, distance: yearlyTravelled[year]?[shownScope] ?? 0)
         }
         return ExploreProgress(scope: shownScope, world: insights, provinces: summaries.stamps.provinces.count,
-                               countryTotal: total, distance: travelled[shownScope] ?? 0)
+                               chinaCities: summaries.lightUp.chinaCities.count, countryTotal: total, distance: Travelled.shared.distances[shownScope] ?? 0)
     }
     /// Looking back at the end of a year on the globe and its figures; nil is now.
     @State private var lookBack: Int?
@@ -52,7 +51,10 @@ struct WorldView: View {
                 // Lazy: sections further down are built when they come into view, so the tab
                 // opens at once however many places there are.
                 LazyVStack(alignment: .leading, spacing: 34) {
-                    if stays.isEmpty {
+                    if stays.isEmpty, !summaries.isTold {
+                        // A moment after opening, the places are still being read: the night sky, not "nothing here yet".
+                        Color.clear.frame(height: 1)
+                    } else if stays.isEmpty {
                         ContentUnavailableView("足迹会在这里出现",
                                                systemImage: "globe.asia.australia",
                                                description: Text("去过的国家、城市和景点会被自动整理出来。"))
@@ -68,12 +70,7 @@ struct WorldView: View {
                                              showsScopes: showsChina) { places }
                                 .padding(.top, 4)
                                 .animation(Theme.quick, value: progress)
-                                .task(id: stays.count) {
-                                    await RouteAtlas.shared.load()
-                                    let lines = RouteAtlas.shared.lines
-                                    let distances = await summaries.compute { ExploreProgress.distances(lines: lines, stays: $0) }
-                                    if let distances, !Task.isCancelled { travelled = distances }
-                                }
+                                .task(id: stays.count) { await Travelled.shared.update() }
                                 .task(id: globeYears) { await lookBackFigures() }
                         }
                         FootprintCollections(book: summaries.stamps)
@@ -119,6 +116,7 @@ struct WorldView: View {
                 CountryDetailView(country: country)
             }
             .navigationDestination(for: CountriesRoute.self) { CountriesListView(route: $0) }
+            .navigationDestination(for: ChinaCitiesRoute.self) { _ in ChinaCitiesView() }
             .navigationDestination(for: CityRoute.self) { CityDetailView(route: $0) }
             .navigationDestination(item: $openedCity) { CityDetailView(route: $0) }
             // Leaving the page brings the globe back to now.
@@ -369,7 +367,7 @@ private struct FootprintSearch: ViewModifier {
     func body(content: Content) -> some View {
         if active {
             content.searchable(text: $text, isPresented: $active,
-                               placement: .navigationBarDrawer(displayMode: .always), prompt: "搜索地点、城市或国家")
+                               placement: .navigationBarDrawer(displayMode: .always), prompt: "搜索国家、省份、城市或地点")
                 .onChange(of: active) { _, open in if !open { text = "" } }
         } else {
             content

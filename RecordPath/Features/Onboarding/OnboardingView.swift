@@ -201,7 +201,7 @@ struct OnboardingView: View {
     private var locationExplanation: LocalizedStringKey {
         switch engine.authorization {
         case .authorizedWhenInUse where !needsAlways:
-            "可以开始了。在“今天”页右上角点“开始记录”，锁屏后也会继续记录，直到你结束。"
+            "可以开始了。在“今天”页点“开始记录”，锁屏后也会继续记录，直到你结束。"
         case .authorizedWhenInUse:
             "选择“始终允许”后，即使你没有打开 App，轨迹也会被记录下来，记录更完整，灵动岛上也不会一直显示定位图标。手机静止时会自动暂停定位，尽量省电。"
         case .denied, .restricted:

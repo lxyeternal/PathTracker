@@ -95,7 +95,7 @@ struct CityGlow: Identifiable {
     static func glows(for stays: [Stay]) -> [CityGlow] {
         let names = CityNames.canonical(for: stays)
         let calendar = Calendar.current
-        let groups = Dictionary(grouping: stays.filter { $0.city != nil }) { CityNames.key($0).flatMap { names[$0] } ?? $0.city! }
+        let groups = Dictionary(grouping: stays.filter { CityNames.key($0) != nil }) { CityNames.key($0).flatMap { names[$0] } ?? "" }
         return groups.map { name, members in
             let lat = members.map(\.latitude).reduce(0, +) / Double(members.count)
             let lon = members.map(\.longitude).reduce(0, +) / Double(members.count)

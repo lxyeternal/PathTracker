@@ -3,60 +3,48 @@ import Photos
 import SwiftData
 import MapKit
 
-/// A trip's picture: its first photo, else its route drawn on a quiet map.
+/// A workout's picture: its first photo, else its route drawn on a quiet map.
 struct TripCover: View {
     let trip: Trip
+    /// Which tracks the route is drawn from: nil until that is known, empty when there are none.
+    let mark: String?
     @Environment(\.modelContext) private var context
     @Environment(\.colorScheme) private var colorScheme
     @State private var route: UIImage?
-    @State private var noRoute = false
-    @State private var tripStays: [Stay] = []
 
     var body: some View {
+        let posted = (trip.photos ?? []).min { $0.takenAt < $1.takenAt }
         GeometryReader { proxy in
             ZStack {
                 LinearGradient(colors: [Theme.brand.opacity(0.08), Theme.brand.opacity(0.16)], startPoint: .topLeading, endPoint: .bottomTrailing)
-                if let photo = (trip.photos ?? []).min(by: { $0.takenAt < $1.takenAt }) {
-                    PhotoThumbnail(photo: photo, square: false)
-                } else if let route {
-                    Image(uiImage: route).resizable().scaledToFill().transition(.opacity)
-                } else if noRoute {
-                    // Nothing posted and no track (a trip from photos): its photos, else its cities.
-                    TimeCover(interval: trip.interval, stays: tripStays, key: "trip-\(trip.id)")
+                if let posted {
+                    PhotoThumbnail(photo: posted, square: false, pixels: 1100)
+                } else if let picture = route ?? ready(proxy.size) {
+                    Image(uiImage: picture).resizable().scaledToFill().transition(.opacity)
+                } else if mark == "" {
+                    // Nothing posted and no track: the photos of that time, else its cities.
+                    TimeCover(interval: trip.interval, stays: stays, key: "trip-\(trip.id)")
                 }
             }
             .frame(width: proxy.size.width, height: proxy.size.height)
-            .task(id: "\(trip.id)-\(trip.endDate?.timeIntervalSince1970 ?? 0)-\(colorScheme)-\(Int(proxy.size.width))") {
-                guard (trip.photos ?? []).isEmpty else { return }
-                let image = await routeImage(size: proxy.size)
-                guard !Task.isCancelled else { return }
-                withAnimation(Theme.quick) { route = image }
-                if image == nil {
-                    let start = trip.startDate, end = trip.endDate ?? Date()
-                    tripStays = (try? context.fetch(FetchDescriptor<Stay>(predicate: #Predicate { $0.arrival >= start && $0.arrival < end }))) ?? []
-                    noRoute = true
-                }
+            .task(id: "\(trip.id)-\(mark ?? "?")-\(colorScheme)-\(Int(proxy.size.width))") {
+                guard posted == nil, let mark, !mark.isEmpty else { return }
+                let atHand = ready(proxy.size)
+                let image = await WorkoutCards.route(of: trip.id, mark: mark, dark: colorScheme == .dark, size: proxy.size, in: context.container)
+                guard !Task.isCancelled, let image else { return }
+                withAnimation(atHand == nil ? Theme.quick : nil) { route = image }
             }
         }
         .clipped()
     }
 
-    private func routeImage(size: CGSize) async -> UIImage? {
-        let key = "trip-\(trip.id)-\(trip.endDate?.timeIntervalSince1970 ?? 0)", dark = colorScheme == .dark
-        if let drawn = RouteImage.ready(key: key, size: size, dark: dark) { return drawn }
-        let start = trip.startDate, end = trip.endDate ?? Date(), isRecording = trip.isRecording
-        let id: UUID? = trip.id
-        let container = context.container
-        let lines = await Task.detached(priority: .userInitiated) {
-            let context = ModelContext(container)
-            let chunks = isRecording
-                ? (try? context.fetch(FetchDescriptor<TrackChunk>(predicate: #Predicate { $0.tripID == id }))) ?? []
-                : (try? context.fetch(FetchDescriptor<TrackChunk>(predicate: #Predicate { $0.endDate >= start && $0.startDate <= end }))) ?? []
-            return chunks.filter { $0.mode != .flying }.sorted { $0.startDate < $1.startDate }
-                .map { RouteImage.Line(coordinates: $0.points.simplified(tolerance: 20).map(\.coordinate), color: $0.mode.color) }
-        }.value
-        guard !Task.isCancelled else { return nil }
-        return await RouteImage.render(lines, size: size, dark: dark, key: key)
+    private func ready(_ size: CGSize) -> UIImage? {
+        mark.flatMap { PictureStore.readyImage(WorkoutCards.routeKey(trip.id, mark: $0, dark: colorScheme == .dark, size: size)) }
+    }
+
+    private var stays: [Stay] {
+        let start = trip.startDate, end = trip.endDate ?? Date()
+        return (try? context.fetch(FetchDescriptor<Stay>(predicate: #Predicate { $0.arrival >= start && $0.arrival < end }))) ?? []
     }
 }
 

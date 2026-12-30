@@ -155,27 +155,42 @@ struct LightUpInsights {
         var firstVisit = Date.distantFuture
 
         var topCities: [String] { cities.sorted { $0.value > $1.value }.map(\.key) }
+
+        mutating func add(_ days: some Sequence<Date>, city: String?, since arrival: Date) {
+            self.days.formUnion(days)
+            if let city { cities[city, default: 0] += 1 }
+            firstVisit = min(firstVisit, arrival)
+        }
     }
 
     var provinces: [String: Visit] = [:]
+    /// China's cities by `ChinaCity.id`. A visit's own `cities` are the names the places there go by: 昆山 in 苏州.
+    var chinaCities: [Int: Visit] = [:]
     var countries: Set<String> = []
 
     init() {}
 
-    init(stays: [Stay]) {
+    init(stays: [Stay], basics: PlaceBasics? = nil) {
         let calendar = Calendar.current
-        let cityNames = CityNames.canonical(for: stays)
-        let passingThrough = StampBook.passingThrough(stays)
+        let basics = basics ?? PlaceBasics(stays)
+        let cityNames = basics.cityNames, passingThrough = basics.passingThrough
         for stay in stays {
             guard let code = stay.countryCode, !passingThrough.contains(stay.persistentModelID) else { continue }
             countries.insert(code)
             guard let province = Province.containing(countryCode: code, region: stay.region, city: stay.city) else { continue }
-            var visit = provinces[province.id] ?? Visit()
-            visit.days.formUnion(calendar.days(in: DateInterval(start: stay.arrival, end: max(stay.departure ?? Date(), stay.arrival))))
-            if let key = CityNames.key(stay), let city = cityNames[key] { visit.cities[city, default: 0] += 1 }
-            visit.firstVisit = min(visit.firstVisit, stay.arrival)
-            provinces[province.id] = visit
+            let days = calendar.days(in: DateInterval(start: stay.arrival, end: max(stay.departure ?? Date(), stay.arrival)))
+            let name = CityNames.key(stay).flatMap { cityNames[$0] }
+            provinces[province.id, default: Visit()].add(days, city: name, since: stay.arrival)
+            if let city = ChinaCities.containing(stay.coordinate, province: province, city: stay.city) {
+                chinaCities[city.id, default: Visit()].add(days, city: name, since: stay.arrival)
+            }
         }
+    }
+
+    /// How many of China's cities had been reached by a moment; all so far without one.
+    func chinaCities(by end: Date?) -> Int {
+        guard let end else { return chinaCities.count }
+        return chinaCities.values.count { $0.firstVisit < end }
     }
 
     var continentsVisited: Int {

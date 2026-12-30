@@ -13,6 +13,8 @@ final class RouteAtlas {
 
     private(set) var lines: [AtlasLine] = []
     private(set) var isLoaded = false
+    /// Whether a page has asked for the roads and they have been compared with the store since the app opened.
+    private(set) var isCurrent = false
     /// Set while the first, full build runs, which can take a few seconds after years of tracking.
     private(set) var isBuilding = false
 
@@ -31,17 +33,27 @@ final class RouteAtlas {
     func load() async {
         if let loading { return await loading.value }
         guard let container else { return }
-        let known = seen.map { (lines: lines, seen: $0) }
-        if known == nil { isBuilding = !FileManager.default.fileExists(atPath: Self.url.path) }
         let task = Task {
+            // The roads as they were last time are on the page at once; whatever is new joins them a moment later.
+            await warm(priority: .userInitiated)
+            if seen == nil { isBuilding = true }
+            let known = seen.map { (lines: lines, seen: $0) }
             let result = await Task.detached(priority: .userInitiated) { Self.build(container: container, known: known) }.value
             if let result { (lines, seen) = (result.lines, result.seen) }
             isLoaded = true
             isBuilding = false
+            isCurrent = true
         }
         loading = task
         await task.value
         loading = nil
+    }
+
+    /// Reads last time's roads back, if there are any, before a page asks for them.
+    func warm(priority: TaskPriority = .background) async {
+        guard seen == nil, let kept = await Task.detached(priority: priority, operation: { Self.read(Self.url) }).value, seen == nil else { return }
+        (lines, seen) = (kept.lines, kept.seen)
+        isLoaded = true
     }
 
     /// Tracks were rewritten rather than added to: nothing cached matches them any more.
@@ -49,6 +61,7 @@ final class RouteAtlas {
         lines = []
         seen = nil
         isLoaded = false
+        isCurrent = false
         try? FileManager.default.removeItem(at: Self.url)
     }
 

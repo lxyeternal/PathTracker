@@ -261,7 +261,7 @@ private struct TripRecordingRow: View {
     }
 
     private var distance: Double {
-        chunks.reduce(0) { $0 + $1.distance } + TrackPoint.distance(of: engine.pendingPoints)
+        chunks.reduce(0) { $0 + $1.distance } + TrackPoint.distance(of: engine.livePoints)
     }
 
     var body: some View {

@@ -13,8 +13,9 @@ struct TripsView: View {
     @State private var year = 0
     /// The kind of workout shown, or nil for every kind.
     @State private var activity: ActivityType?
-    /// How far each workout went, by its ID.
-    @State private var distances: [UUID: Double] = [:]
+    /// How far each workout went, by its ID: as it was last time, until its tracks have been read.
+    @State private var facts = WorkoutCards.known
+    @State private var readFacts = false
     @Environment(\.modelContext) private var context
     @State private var importingPhotos = false
     @AppStorage("photoImport.lastRun") private var photoImportRun: Double = 0
@@ -70,7 +71,7 @@ struct TripsView: View {
                         emptyState
                     } else {
                         if list == .recordings {
-                            WorkoutSummary(workouts: shown(items), distances: distances)
+                            WorkoutSummary(workouts: shown(items), facts: facts)
                             if Set(recordings.compactMap(\.activity)).count > 1 || years.count > 1 { workoutFilter(items) }
                         } else if years.count > 1 {
                             yearFilter(items)
@@ -81,7 +82,7 @@ struct TripsView: View {
                                 Section {
                                     ForEach(group.trips) { trip in
                                         NavigationLink(value: trip) {
-                                            if list == .trips { TripCard(trip: trip) } else { TripRow(trip: trip, distance: distances[trip.id] ?? 0) }
+                                            if list == .trips { TripCard(trip: trip) } else { TripRow(trip: trip, facts: facts[trip.id] ?? (readFacts ? WorkoutFacts() : nil)) }
                                         }
                                         .buttonStyle(PressableStyle())
                                         .transition(.opacity.combined(with: .scale(scale: 0.97)))
@@ -112,7 +113,10 @@ struct TripsView: View {
                 }
             }
             .onChange(of: list) { year = 0 }
-            .task(id: recordings.map(\.id)) { distances = await Self.distances(in: context.container) }
+            .task(id: recordings.map(\.id)) {
+                facts = await WorkoutCards.read(in: context.container)
+                readFacts = true
+            }
             .navigationDestination(for: Trip.self) { TripDetailView(trip: $0) }
             .sheet(isPresented: $showingNewTrip) { NewTripSheet() }
             .sheet(isPresented: $showingNewRecording) { NewRecordingSheet() }
@@ -122,21 +126,6 @@ struct TripsView: View {
 
     /// What the year picked leaves of the list.
     private func shown(_ items: [Trip]) -> [Trip] { byYear(items).flatMap(\.trips) }
-
-    /// Every recording's distance: the tracks filed under it.
-    private static func distances(in container: ModelContainer) async -> [UUID: Double] {
-        await Task.detached(priority: .userInitiated) { distances(in: ModelContext(container)) }.value
-    }
-
-    nonisolated private static func distances(in context: ModelContext) -> [UUID: Double] {
-        var descriptor = FetchDescriptor<TrackChunk>(predicate: #Predicate { $0.tripID != nil })
-        descriptor.propertiesToFetch = [\.tripID, \.distance]
-        var sums: [UUID: Double] = [:]
-        for chunk in (try? context.fetch(descriptor)) ?? [] {
-            if let id = chunk.tripID { sums[id, default: 0] += chunk.distance }
-        }
-        return sums
-    }
 
     /// One row for the workouts: the kinds to pick from, and the year at its end.
     private func workoutFilter(_ items: [Trip]) -> some View {
@@ -243,7 +232,7 @@ struct TripsView: View {
                 .foregroundStyle(.tertiary)
             Text(list == .trips
                  ? "旅程把几天的轨迹、地点和照片收在一起。也可以为已经过去的日子补建旅程，轨迹会自动归入。"
-                 : "徒步、跑步和骑行会出现在这里。在“今天”页右上角开始记录，在 Apple Watch 上记录，或者在设置里从“健康”导入。")
+                 : "徒步、跑步和骑行会出现在这里。用手机或 Apple Watch 记录一次，或者在设置里从“健康”导入。")
                 .font(.footnote)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
@@ -311,7 +300,7 @@ private struct ActiveTripCard: View {
                     statistic(title: "用时", value: Format.duration(context.date.timeIntervalSince(trip.startDate)), splits: false)
                 }
                 statistic(title: "距离", value: Format.distance(chunks.reduce(0) { $0 + $1.distance }
-                                                             + TrackPoint.distance(of: engine.pendingPoints)))
+                                                             + TrackPoint.distance(of: engine.livePoints)))
             }
         }
         .padding(18)
@@ -335,7 +324,7 @@ private struct ActiveTripCard: View {
 /// The workouts on show in three figures: how many, how far, how long.
 private struct WorkoutSummary: View {
     let workouts: [Trip]
-    let distances: [UUID: Double]
+    let facts: [UUID: WorkoutFacts]
 
     var body: some View {
         let count = workouts.count
@@ -343,7 +332,7 @@ private struct WorkoutSummary: View {
             DayFigure(value: "\(count)", label: count == 1 && appLocalization == "en" ? "workout" : "次运动",
                       symbol: "figure.run", tint: .orange)
             Divider().frame(height: 34)
-            DayFigure(value: Format.distance(workouts.reduce(0) { $0 + (distances[$1.id] ?? 0) }), label: "距离",
+            DayFigure(value: Format.distance(workouts.reduce(0) { $0 + (facts[$1.id]?.distance ?? 0) }), label: "距离",
                       symbol: "point.topright.arrow.triangle.backward.to.point.bottomleft.scurvepath", tint: Theme.brand)
             Divider().frame(height: 34)
             DayFigure(value: time, label: "用时", symbol: "clock.fill", tint: .secondary)
@@ -366,14 +355,15 @@ private struct WorkoutSummary: View {
 /// one line with what and where on the left and when on the right.
 struct TripRow: View {
     let trip: Trip
-    var distance: Double = 0
+    /// What its tracks say, or nil until they have been read.
+    var facts: WorkoutFacts?
     @Environment(\.modelContext) private var context
     @State private var city: String?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            TripCover(trip: trip)
-                .frame(height: 132)
+            TripCover(trip: trip, mark: facts?.mark)
+                .frame(height: WorkoutCards.mapHeight)
                 .overlay(alignment: .topLeading) {
                     Text(trip.coverEmoji)
                         .font(.title3)
@@ -408,14 +398,14 @@ struct TripRow: View {
         .clipShape(.tile)
         .contentShape(.tile)
         .foregroundStyle(.primary)
-        .task(id: trip.id) { city = await Self.city(of: trip.id, in: context.container) }
+        .task(id: trip.id) { city = await WorkoutCards.city(of: trip.id, in: context.container) }
     }
 
     /// The name it was given; one that was never named ("骑行 · 10月22日") reads as what it was
     /// and where, since the date stands beside it.
     private var name: String {
         guard let activity = trip.activity, Self.isUnnamed(trip.title) else { return trip.title }
-        return city.map { "\($0) · \(activity.title)" } ?? activity.title
+        return (city ?? WorkoutCards.knownCity(of: trip.id)).map { "\($0) · \(activity.title)" } ?? activity.title
     }
 
     /// "10月22日 09:00–10:00": the year is the heading the card sits under.
@@ -427,7 +417,7 @@ struct TripRow: View {
 
     private var figures: String {
         let time = Format.duration(trip.interval.duration)
-        return distance > 0 ? "\(Format.distance(distance)) · \(time)" : time
+        return facts.map(\.distance).flatMap { $0 > 0 ? "\(Format.distance($0)) · \(time)" : nil } ?? time
     }
 
     /// Whether a title is the one given when none was typed: a kind, a dot and a date, in
@@ -435,30 +425,6 @@ struct TripRow: View {
     static func isUnnamed(_ title: String) -> Bool {
         let parts = title.components(separatedBy: " · ")
         return parts.count == 2 && !parts[0].contains(where: \.isNumber) && parts[1].contains(where: \.isNumber) && parts[1].count <= 20
-    }
-
-    private static var cities: [UUID: String] = [:]
-
-    /// The city of the nearest named place to where the workout began, if one is close by.
-    @MainActor
-    private static func city(of trip: UUID, in container: ModelContainer) async -> String? {
-        if let known = cities[trip] { return known }
-        let city = await Task.detached(priority: .userInitiated) { () -> String? in
-            let context = ModelContext(container)
-            let id: UUID? = trip
-            var first = FetchDescriptor<TrackChunk>(predicate: #Predicate { $0.tripID == id }, sortBy: [SortDescriptor(\.startDate)])
-            first.fetchLimit = 1
-            guard let chunk = try? context.fetch(first).first else { return nil }
-            let latitude = (chunk.minLatitude + chunk.maxLatitude) / 2, longitude = (chunk.minLongitude + chunk.maxLongitude) / 2
-            let south = latitude - 0.3, north = latitude + 0.3, west = longitude - 0.3, east = longitude + 0.3
-            let near = (try? context.fetch(FetchDescriptor<Stay>(predicate: #Predicate {
-                $0.city != nil && $0.latitude > south && $0.latitude < north && $0.longitude > west && $0.longitude < east
-            }))) ?? []
-            let here = CLLocation(latitude: latitude, longitude: longitude)
-            return near.min { $0.location.distance(from: here) < $1.location.distance(from: here) }?.city
-        }.value
-        cities[trip] = city
-        return city
     }
 }
 

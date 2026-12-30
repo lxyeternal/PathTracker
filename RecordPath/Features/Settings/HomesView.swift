@@ -216,8 +216,6 @@ private struct HomePicture: View {
     var isArea = false
     @State private var picture: UIImage?
 
-    private static let cache = NSCache<NSString, UIImage>()
-
     var body: some View {
         ZStack {
             Color(red: 0.05, green: 0.07, blue: 0.13)
@@ -237,19 +235,17 @@ private struct HomePicture: View {
     }
 
     private static func make(_ coordinate: CLLocationCoordinate2D, across metres: CLLocationDistance) async -> UIImage? {
-        let key = "\(coordinate.latitude)|\(coordinate.longitude)|\(metres)" as NSString
-        if let kept = cache.object(forKey: key) { return kept }
-        let options = MKMapSnapshotter.Options()
-        options.region = MKCoordinateRegion(center: coordinate.onMap, latitudinalMeters: metres, longitudinalMeters: metres)
-        // Drawn larger than shown, so names on the map aren't cut off or louder than the house.
-        options.size = CGSize(width: 168, height: 168)
-        options.traitCollection = UITraitCollection(userInterfaceStyle: .dark)
-        let configuration = MKStandardMapConfiguration(elevationStyle: .flat, emphasisStyle: .muted)
-        configuration.pointOfInterestFilter = .excludingAll
-        options.preferredConfiguration = configuration
-        guard let image = try? await MKMapSnapshotter(options: options).start().image else { return nil }
-        cache.setObject(image, forKey: key)
-        return image
+        await PictureStore.image("home-\(coordinate.latitude)|\(coordinate.longitude)|\(metres)") {
+            let options = MKMapSnapshotter.Options()
+            options.region = MKCoordinateRegion(center: coordinate.onMap, latitudinalMeters: metres, longitudinalMeters: metres)
+            // Drawn larger than shown, so names on the map aren't cut off or louder than the house.
+            options.size = CGSize(width: 168, height: 168)
+            options.traitCollection = UITraitCollection(userInterfaceStyle: .dark)
+            let configuration = MKStandardMapConfiguration(elevationStyle: .flat, emphasisStyle: .muted)
+            configuration.pointOfInterestFilter = .excludingAll
+            options.preferredConfiguration = configuration
+            return try? await MKMapSnapshotter(options: options).start().image
+        }
     }
 }
 

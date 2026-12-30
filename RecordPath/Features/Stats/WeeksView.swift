@@ -6,7 +6,11 @@ import MapKit
 struct WeeksView: View {
     private var atlas = RouteAtlas.shared
     private var summaries = PlaceSummaries.shared
-    @State private var stories: [WeekStory]?
+    @State private var stories = Self.told
+    /// The weeks as last told, there at once when the page is opened again.
+    private static var told: [WeekStory]?
+
+    static func forget() { told = nil }
 
     var body: some View {
         ScrollView {
@@ -53,7 +57,9 @@ struct WeeksView: View {
                 let names = CityNames.canonical(for: stays)
                 return WeekStory.tell(WeekRecap.weeks(stays: stays, lines: lines).map { WeekRecap.make(week: $0, stays: stays, lines: lines, cityNames: names) }, lines: lines)
             }
-            if let told, !Task.isCancelled { stories = told }
+            guard let told, !Task.isCancelled else { return }
+            stories = told
+            Self.told = told
         }
     }
 }
@@ -176,16 +182,19 @@ private struct WeekMap: View {
     var detail: CGFloat = 1
     @State private var picture: UIImage?
 
+    private func key(_ size: CGSize) -> String { WeekPicture.key(story, size: CGSize(width: size.width * detail, height: size.height * detail)) }
+
     var body: some View {
         GeometryReader { proxy in
             ZStack {
                 Color(red: 0.05, green: 0.07, blue: 0.13)
-                if let picture { Image(uiImage: picture).resizable().transition(.opacity) }
+                if let picture = picture ?? PictureStore.readyImage(key(proxy.size)) { Image(uiImage: picture).resizable().transition(.opacity) }
             }
-            .task(id: "\(story.start.timeIntervalSince1970)-\(story.roads.count)-\(Int(proxy.size.width))") {
+            .task(id: key(proxy.size)) {
+                let atHand = PictureStore.readyImage(key(proxy.size)) != nil
                 let made = await WeekPicture.make(story, size: proxy.size, insets: insets, lineWidth: lineWidth, detail: detail)
                 guard !Task.isCancelled else { return }
-                withAnimation(Theme.quick) { picture = made }
+                withAnimation(atHand ? nil : Theme.quick) { picture = made }
             }
         }
         .accessibilityHidden(true)
@@ -193,18 +202,19 @@ private struct WeekMap: View {
 }
 
 enum WeekPicture {
-    private static let cache: NSCache<NSString, UIImage> = {
-        let cache = NSCache<NSString, UIImage>()
-        cache.countLimit = 120
-        return cache
-    }()
+    static func key(_ story: WeekStory, size: CGSize) -> String {
+        "week-\(story.start.timeIntervalSince1970)-\(story.looks)-\(Int(size.width))x\(Int(size.height))"
+    }
 
     @MainActor
     static func make(_ story: WeekStory, size shown: CGSize, insets: EdgeInsets, lineWidth: CGFloat, detail: CGFloat = 1) async -> UIImage? {
         let size = CGSize(width: shown.width * detail, height: shown.height * detail)
         guard size.width > 0, size.height > 0, !story.roads.isEmpty || !story.spots.isEmpty else { return nil }
-        let key = "\(story.start.timeIntervalSince1970)-\(story.roads.count)-\(Int(story.distance))-\(Int(size.width))x\(Int(size.height))" as NSString
-        if let kept = cache.object(forKey: key) { return kept }
+        return await PictureStore.image(key(story, size: size)) { await draw(story, size: size, insets: insets, lineWidth: lineWidth, detail: detail) }
+    }
+
+    @MainActor
+    private static func draw(_ story: WeekStory, size: CGSize, insets: EdgeInsets, lineWidth: CGFloat, detail: CGFloat) async -> UIImage? {
         let room = CGRect(x: insets.leading * detail, y: insets.top * detail,
                           width: size.width - (insets.leading + insets.trailing) * detail, height: size.height - (insets.top + insets.bottom) * detail)
         let options = MKMapSnapshotter.Options()
@@ -217,9 +227,7 @@ enum WeekPicture {
         guard let snapshot = try? await MKMapSnapshotter(options: options).start(), !Task.isCancelled else { return nil }
         struct Scene: @unchecked Sendable { let snapshot: MKMapSnapshotter.Snapshot; let roads: [AtlasLine]; let spots: [CLLocationCoordinate2D] }
         let scene = Scene(snapshot: snapshot, roads: story.roads, spots: story.spots)
-        let image = await Task.detached(priority: .userInitiated) { paint(scene.roads, scene.spots, on: scene.snapshot, size: size, lineWidth: lineWidth * detail, detail: detail) }.value
-        cache.setObject(image, forKey: key)
-        return image
+        return await Task.detached(priority: .userInitiated) { paint(scene.roads, scene.spots, on: scene.snapshot, size: size, lineWidth: lineWidth * detail, detail: detail) }.value
     }
 
     /// The part of the map that puts the roads in `room` of a picture of `size`.

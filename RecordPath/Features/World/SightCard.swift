@@ -14,8 +14,6 @@ struct PlacePicture: View {
     @State private var cover: UIImage?
     @Environment(\.colorScheme) private var colorScheme
 
-    private static let cache = NSCache<NSString, UIImage>()
-
     var body: some View {
         GeometryReader { proxy in
             ZStack {
@@ -69,19 +67,18 @@ struct PlacePicture: View {
 
     private static func snapshot(of stay: Stay, size: CGSize, dark: Bool) async -> UIImage? {
         guard size.width > 0, size.height > 0 else { return nil }
-        let key = "\(stay.latitude),\(stay.longitude),\(Int(size.width))x\(Int(size.height)),\(dark)" as NSString
-        if let cached = cache.object(forKey: key) { return cached }
-        let options = MKMapSnapshotter.Options()
-        options.region = MKCoordinateRegion(center: stay.coordinate.onMap, latitudinalMeters: 700, longitudinalMeters: 700)
-        options.size = size
-        options.traitCollection = UITraitCollection(userInterfaceStyle: dark ? .dark : .light)
-        let configuration = MKStandardMapConfiguration(elevationStyle: .flat, emphasisStyle: .muted)
-        // Other places' names would read as this one's.
-        configuration.pointOfInterestFilter = .excludingAll
-        options.preferredConfiguration = configuration
-        guard let image = try? await MKMapSnapshotter(options: options).start().image else { return nil }
-        cache.setObject(image, forKey: key)
-        return image
+        let center = stay.coordinate
+        return await PictureStore.image("place-\(center.latitude),\(center.longitude)-\(Int(size.width))x\(Int(size.height))-\(dark)") {
+            let options = MKMapSnapshotter.Options()
+            options.region = MKCoordinateRegion(center: center.onMap, latitudinalMeters: 700, longitudinalMeters: 700)
+            options.size = size
+            options.traitCollection = UITraitCollection(userInterfaceStyle: dark ? .dark : .light)
+            let configuration = MKStandardMapConfiguration(elevationStyle: .flat, emphasisStyle: .muted)
+            // Other places' names would read as this one's.
+            configuration.pointOfInterestFilter = .excludingAll
+            options.preferredConfiguration = configuration
+            return try? await MKMapSnapshotter(options: options).start().image
+        }
     }
 }
 

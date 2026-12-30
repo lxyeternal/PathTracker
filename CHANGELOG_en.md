@@ -14,11 +14,31 @@ What changed in each version of Waytrace: what's new, what was adjusted and what
 - Going back to any of your homes is no longer a trip, and you're no longer asked to save it as one; neither is a city where you change trains on the way from one home to another. Going somewhere from your hometown still is.
 - Trips you kept that were only going home are listed on the Home page, to be removed one by one or all together. Your tracks and places stay.
 - When Today says it looks like you're in some city, you can tell it that you're home.
+- A day with nothing recorded can have a route added too: go to that day in Today, or tap it twice in the calendar, and Add a Route is there below.
+- Every Road is now on Places, and on the page of each country, province and city: it opens on the roads you took there, to be narrowed to one visit, a year or any stretch of time. The roads of some city at some time no longer have to be looked for in Stats.
+- Provinces & Cities: switch Places to China and tap the line that says how much of it you've explored, and you'll see which cities of each province you've been to and which you haven't. Tap one you haven't to add a visit from before you had the app. A province's page lists what's left of it too.
+- Search on Places finds provinces and cities.
 
 **Changed**
 
 - Choosing Home as the type under Edit on a place makes it one of your homes too, under any name you write.
 - Your firsts no longer include cities where you have a home, and Parallel Footprints never shares anything within 2 km of a home set in Settings.
+- The app opens faster, and the pause just after opening is shorter. Trip and workout cards, small maps, photos and the figures on Places and Stats start with what you saw last time and update if anything has changed, instead of filling in from blank or from zero. The more places you have, the more you'll notice it.
+- New routes are more accurate: fixes that stray while GPS is still waking up, or leap aside and back, are left out; GPS wandering while you stay put no longer counts as walking; lines that tremble between tall buildings are steadier; and on a mountain path the tips of the hairpin bends are kept, so far less of the distance goes missing. The same goes for the route and distance while you're recording. What you recorded before stays as it is.
+- Setting off is noticed sooner with all-day recording on: soon after your phone feels you walking or riding, so the straight line at the start of a journey is much shorter.
+- The launch screen is dark, like the app.
+- How much of China you've explored is counted out of 391 cities, and every place you've been belongs to one of them: Kunshan counts as Suzhou, and the counties and cities a province runs directly, like Wanning in Hainan or Shihezi in Xinjiang, are included (it was 361, without them). The widgets count the same way.
+
+**Fixed**
+
+- A few explanations still pointed to where things used to be: where to start recording, and where a recording is kept. They now say where they are.
+- Adding a route to a day without one no longer makes that day's distance smaller: if your phone counted more on foot, that's what is shown.
+- A station or airport that couldn't be looked up without a network is no longer taken as not being there: once you're online, whether it was a train or a flight is worked out again.
+- Places synced from another device show up on Places as they arrive, not the next time you open the app.
+- Towns of Beijing, Shanghai, Tianjin and Chongqing are no longer taken for cities of their own.
+- Some places in China were only known by their province, such as Sichuan. They now belong to the city they're in, and count in your city cards, city totals and stamps.
+- Two cities side by side, such as Guangzhou and Foshan, are no longer taken for one.
+- Deleting all data in Settings also deletes the small map pictures kept on your phone.
 
 ## 1.2.0 · 2026-12-25
 

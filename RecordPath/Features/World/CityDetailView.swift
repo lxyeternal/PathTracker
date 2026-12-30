@@ -16,6 +16,7 @@ struct CityDetailView: View {
     @State private var opened: PlaceVisits?
     /// A place been to once opens straight on that visit.
     @State private var openedVisit: Stay?
+    @State private var roads: RoadsHere?
     @Environment(\.placeTagger) private var tagger
     /// Lights on the map: past this a city is a blot, not a picture.
     private static let lights = 80
@@ -46,6 +47,7 @@ struct CityDetailView: View {
                     hero
                     Group {
                         figures
+                        if let roads { RoadsRow(roads: roads) }
                         if !sights.isEmpty { sightsRow }
                         if !others.isEmpty { placesList }
                         VStack(alignment: .leading, spacing: 14) { StintsByYear(stints: stints, showsCity: false) }
@@ -84,6 +86,11 @@ struct CityDetailView: View {
         stints = grouped.stints
         days = counted ?? 0
         loaded = true
+        guard let code = mine.first?.countryCode else { return }
+        let id = "city|\(code)|\(route.name)"
+        if roads == nil { roads = RoadsHere.ready(id) }
+        let found = await RoadsHere.find(.city, id: id, name: route.name) { $0.city == route.name && $0.countryCode == code }
+        if !Task.isCancelled { withAnimation(roads == nil ? Theme.quick : nil) { roads = found } }
     }
 
     // MARK: The city

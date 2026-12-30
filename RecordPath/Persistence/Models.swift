@@ -29,17 +29,22 @@ final class TrackChunk {
     @Attribute(.externalStorage) var pointsData: Data?
 
     init(points: [TrackPoint], mode: MovementMode, tripID: UUID?) {
-        self.startDate = points.first?.timestamp ?? Date()
-        self.endDate = points.last?.timestamp ?? Date()
-        self.pointCount = points.count
-        self.distance = TrackPoint.distance(of: points)
         self.modeRaw = mode.rawValue
         self.tripID = tripID
-        self.minLatitude = points.map(\.latitude).min() ?? 0
-        self.maxLatitude = points.map(\.latitude).max() ?? 0
-        self.minLongitude = points.map(\.longitude).min() ?? 0
-        self.maxLongitude = points.map(\.longitude).max() ?? 0
-        self.pointsData = TrackCodec.encode(points)
+        take(points)
+    }
+
+    /// Its way from now on, with everything told from it.
+    func take(_ points: [TrackPoint]) {
+        startDate = points.first?.timestamp ?? Date()
+        endDate = points.last?.timestamp ?? Date()
+        pointCount = points.count
+        distance = TrackPoint.distance(of: points)
+        minLatitude = points.map(\.latitude).min() ?? 0
+        maxLatitude = points.map(\.latitude).max() ?? 0
+        minLongitude = points.map(\.longitude).min() ?? 0
+        maxLongitude = points.map(\.longitude).max() ?? 0
+        pointsData = TrackCodec.encode(points)
     }
 
     var mode: MovementMode { MovementMode(rawValue: modeRaw) ?? .unknown }

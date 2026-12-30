@@ -14,9 +14,6 @@ final class WidgetFeed {
     private var lastSaved: WidgetSnapshot?
     /// What each picture was last drawn from, so it's drawn again only when that changes.
     private var drawn: [WidgetSnapshot.Picture: String] = [:]
-    /// The distances take a pass over every route; they're worked out again when a route is added.
-    private var travelled: [ExploreProgress.Scope: Double]?
-    private var travelledKey = -1
     private static let interval: TimeInterval = 5 * 60
 
     private init() {}
@@ -42,7 +39,8 @@ final class WidgetFeed {
         let total = Continent.all.reduce(0) { $0 + $1.regions.count }
         // Before the summaries are in there's nothing to say; keep what the widgets have.
         if !summaries.stays.isEmpty {
-            let china = ExploreProgress(scope: .china, world: world, provinces: summaries.stamps.provinces.count, countryTotal: total, distance: 0)
+            let china = ExploreProgress(scope: .china, world: world, provinces: summaries.stamps.provinces.count,
+                                        chinaCities: summaries.lightUp.chinaCities.count, countryTotal: total, distance: 0)
             snapshot.countries = world.countries.count
             snapshot.cities = world.cityCount
             snapshot.sights = world.landmarks.count
@@ -51,14 +49,11 @@ final class WidgetFeed {
             snapshot.chinaProvinces = china.regions
             snapshot.chinaCities = china.cities
             snapshot.chinaCityTotal = ExploreProgress.chinaCities
-            if RouteAtlas.shared.isLoaded, travelledKey != RouteAtlas.shared.lines.count {
-                travelledKey = RouteAtlas.shared.lines.count
-                let lines = RouteAtlas.shared.lines
-                if let distances = await summaries.compute({ ExploreProgress.distances(lines: lines, stays: $0) }) { travelled = distances }
-            }
-            if let travelled {
-                snapshot.distance = travelled[.world] ?? 0
-                snapshot.chinaDistance = travelled[.china] ?? 0
+            // Every road is read for the distances: not for the widgets alone, only once a page has them.
+            if RouteAtlas.shared.isCurrent { await Travelled.shared.update() }
+            if let distance = Travelled.shared.distances[.world] {
+                snapshot.distance = distance
+                snapshot.chinaDistance = Travelled.shared.distances[.china] ?? 0
             }
         }
         snapshot.todayDistance = today.distance

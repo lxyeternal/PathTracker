@@ -34,7 +34,7 @@ struct NewRecordingSheet: View {
                     .cardRowInsets(EdgeInsets(top: 12, leading: 12, bottom: 12, trailing: 12))
                     TextField(defaultTitle, text: $title)
                 } footer: {
-                    Text("手动记录使用更高的定位精度，和全天自动记录互不影响。结束后保存在“旅程”页的“记录”里。")
+                    Text("手动记录使用更高的定位精度，和全天自动记录互不影响。结束后保存在“旅程”页的“运动”里。")
                 }
 
                 if hasWatch {
